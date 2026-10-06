@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { Camera, CloudUpload, MapPin, PartyPopper, RefreshCw, Search } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { Emoji } from "~/components/emoji";
 import { CATEGORY_ICON } from "~/components/icons";
 import { Text } from "~/components/text";
 import { Body, Button, Field, Header, IconTile, Notice, Screen, Segmented, Step, Title } from "~/components/ui";
@@ -150,16 +151,16 @@ export default function NewReport() {
         ) : (
           <Pressable
             onPress={capture}
-            className="h-52 items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-border bg-card active:opacity-80"
+            className="h-52 items-center justify-center gap-3 rounded-3xl border-2 border-dashed border-blue bg-blue-soft active:opacity-80"
           >
-            <IconTile size={60} tone="green" icon={<Camera color={colors.primary} size={28} />} />
-            <Text className="text-base font-bold text-ink">{t("report.takePhoto")}</Text>
+            <Emoji name="camera" size={72} />
+            <Text className="text-[16px] font-black uppercase tracking-wide text-blue-dark">{t("report.takePhoto")}</Text>
           </Pressable>
         )}
       </Step>
 
       <Step n={2} title={t("reportX.stepPlace")}>
-        <View className="flex-row items-center gap-3 rounded-2xl bg-card p-3">
+        <View className="flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-border bg-card p-3">
           <IconTile size={44} tone="red" icon={<MapPin color={colors.red} size={20} />} />
           {fix ? (
             <View className="flex-1">
@@ -188,10 +189,10 @@ export default function NewReport() {
                 onPress={() => setCategory(c)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                className={`w-[23.5%] items-center gap-1.5 rounded-2xl border-2 px-1 py-3 ${on ? "border-primary bg-primary-soft" : "border-transparent bg-card"}`}
+                className={`w-[23.5%] items-center gap-1.5 rounded-2xl border-2 border-b-4 px-1 py-3 ${on ? "border-blue bg-blue-soft" : "border-border bg-card"}`}
               >
-                <Icon color={on ? colors.primary : colors.muted} size={24} />
-                <Text className={`text-[12px] ${on ? "font-bold text-primary-dark" : "font-semibold text-muted"}`} numberOfLines={1}>
+                <Icon color={on ? colors.blueDark : colors.muted} size={26} strokeWidth={2.5} />
+                <Text className={`text-[12px] ${on ? "font-black text-blue-dark" : "font-extrabold text-muted"}`} numberOfLines={1}>
                   {t(`report.categories.${c}`)}
                 </Text>
               </Pressable>

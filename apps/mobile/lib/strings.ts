@@ -24,7 +24,7 @@ const ht = {
     step3: "Fè kominote w monte nan klasman an",
   },
   homeX: {
-    hi: "Bonjou, {name} 👋",
+    hi: "Bonjou, {name}!",
     nearby: "Toupre w",
     noNearby: "Pa gen anyen toupre w pou kounye a. Siyale premye kote ki sal la!",
     seeMap: "Wè kat la",

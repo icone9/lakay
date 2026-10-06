@@ -1,6 +1,5 @@
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { Sparkles } from "lucide-react-native";
 import { useEffect, useMemo } from "react";
 import { useWindowDimensions, View } from "react-native";
 import Animated, {
@@ -14,17 +13,18 @@ import Animated, {
 import { resolveMediaUrl } from "~/lib/config";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
+import { Emoji } from "./emoji";
 import { Text } from "./text";
-import { Stat } from "./ui";
+import { CountUp } from "./ui";
 
-const CONFETTI = [colors.primary, colors.gold, colors.red, colors.blue];
+const CONFETTI = [colors.primary, colors.gold, colors.red, colors.blue, colors.purple, colors.orange];
 
 /** Twenty-four flat pieces, falling once. Felt, not decorative wallpaper. */
 function Confetti() {
   const { width } = useWindowDimensions();
   const pieces = useMemo(
     () =>
-      Array.from({ length: 24 }, (_, i) => ({
+      Array.from({ length: 36 }, (_, i) => ({
         x: Math.random() * width,
         delay: Math.random() * 300,
         color: CONFETTI[i % CONFETTI.length]!,
@@ -75,20 +75,28 @@ export function Celebration({
 }) {
   const { t } = useI18n();
   const pop = useSharedValue(0.6);
+  const party = useSharedValue(0);
 
   useEffect(() => {
-    pop.value = withDelay(250, withSpring(1, { damping: 9, stiffness: 140 }));
+    pop.value = withDelay(450, withSpring(1, { damping: 8, stiffness: 140 }));
+    party.value = withSpring(1, { damping: 6, stiffness: 120 });
     if (pointsEarned > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   }, [pop, pointsEarned]);
 
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
+  const partyStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: party.value }, { rotate: `${(1 - party.value) * -40}deg` }],
+  }));
 
   return (
     <View className="gap-5">
       <Confetti />
       <View className="items-center gap-1 pt-2">
-        <Text className="text-[30px] font-extrabold text-primary-dark">{t("cleanup.verifiedTitle")}</Text>
-        <Text className="text-base font-semibold text-muted">{title}</Text>
+        <Animated.View style={partyStyle}>
+          <Emoji name="partyPopper" size={96} />
+        </Animated.View>
+        <Text className="text-[32px] font-black text-primary-dark">{t("cleanup.verifiedTitle")}</Text>
+        <Text className="text-[16px] font-bold text-muted">{title}</Text>
       </View>
 
       <View className="flex-row gap-2">
@@ -96,21 +104,19 @@ export function Celebration({
         <Labeled label={t("cleanup.after")} tone={colors.primary} url={afterUrl} />
       </View>
 
-      <View className="flex-row rounded-3xl bg-card px-5 py-4">
-        <Stat value={people} label={t("cleanupX.people")} />
-        <Stat value={bags} label={t("cleanupX.bags")} />
+      <View className="flex-row gap-3">
+        <Tile emoji="peopleHugging" value={people} label={t("cleanupX.people")} tone="bg-blue-soft border-blue" />
+        <Tile emoji="shoppingBags" value={bags} label={t("cleanupX.bags")} tone="bg-purple-soft border-purple" />
       </View>
 
       {pointsEarned > 0 ? (
         // Animated.View only carries the transform; NativeWind classes don't reach it.
         <Animated.View style={popStyle}>
-          <View className="flex-row items-center gap-4 rounded-3xl bg-gold px-5 py-4">
-            <View className="h-12 w-12 items-center justify-center rounded-full bg-white/40">
-              <Sparkles color={colors.primaryDark} size={26} />
-            </View>
+          <View className="flex-row items-center gap-4 rounded-3xl border-b-[6px] border-gold-shadow bg-gold px-5 py-4">
+            <Emoji name="gemStone" size={56} />
             <View>
-              <Text className="text-[30px] font-extrabold leading-9 text-primary-dark">+{pointsEarned}</Text>
-              <Text className="text-[14px] font-bold text-primary-dark">{t("cleanupX.pointsEarned")}</Text>
+              <CountUp value={pointsEarned} format={(n) => `+${n}`} duration={1200} className="text-[38px] font-black leading-[42px] text-ink" />
+              <Text className="text-[15px] font-extrabold text-ink/75">{t("cleanupX.pointsEarned")}</Text>
             </View>
           </View>
         </Animated.View>
@@ -125,6 +131,18 @@ function Labeled({ label, tone, url }: { label: string; tone: string; url: strin
       <Image source={{ uri: resolveMediaUrl(url) }} style={{ height: 200, borderRadius: 22, backgroundColor: colors.border }} contentFit="cover" />
       <View style={{ backgroundColor: tone }} className="absolute left-2.5 top-2.5 rounded-full px-3 py-1">
         <Text className="text-[12px] font-bold text-white">{label}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Tile({ emoji, value, label, tone }: { emoji: "peopleHugging" | "shoppingBags"; value: number; label: string; tone: string }) {
+  return (
+    <View className={`flex-1 flex-row items-center gap-3 rounded-3xl border-2 border-b-4 px-4 py-3 ${tone}`}>
+      <Emoji name={emoji} size={40} />
+      <View>
+        <Text className="text-[26px] font-black text-ink">{value}</Text>
+        <Text className="-mt-1 text-[13px] font-extrabold text-muted">{label}</Text>
       </View>
     </View>
   );

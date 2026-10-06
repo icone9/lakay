@@ -78,6 +78,13 @@ The map is MapLibre + OpenStreetMap ([OpenFreeMap](https://openfreemap.org)) in 
 no Google Maps key, no tile key, no usage limits. The style URL lives in
 `apps/mobile/components/map/html.ts` if you ever want another provider.
 
+## Design
+
+Bold & playful: Nunito, white screens, saturated colours with a darker "3D" edge on every
+button and card (`apps/mobile/components/ui.tsx`, colours in `apps/mobile/lib/palette.js`).
+The 3D icons are [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
+(MIT licence), bundled as PNGs in `apps/mobile/assets/emoji/`.
+
 ## Not built yet (on purpose)
 
 The roadmap order is rewards marketplace and sponsors, then badges and challenges,

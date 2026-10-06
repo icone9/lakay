@@ -1,12 +1,13 @@
 import { DEPARTMENTS, type Department } from "@lakay/db/communities";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { MapPin, ShoppingBag, Sparkles, Users } from "lucide-react-native";
+import { MapPin } from "lucide-react-native";
+import { Emoji, type EmojiName } from "~/components/emoji";
 import { useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "~/components/text";
-import { Avatar, Button, Chip, Header, Notice } from "~/components/ui";
+import { Avatar, Button, Chip, CountUp, EmptyState, Header } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { resolveMediaUrl } from "~/lib/config";
 import { formatDay, formatNumber } from "~/lib/format";
@@ -58,21 +59,22 @@ export function GalleryScreen({ tab = false }: { tab?: boolean }) {
             </View>
 
             {/* Totals */}
-            <View className="gap-5 rounded-3xl bg-primary-dark p-5">
-              <View>
-                <Text className="text-[13px] font-bold uppercase tracking-widest text-white/60">
-                  {department ?? t("gallery.allHaiti")}
-                </Text>
-                <Text className="text-[56px] font-extrabold leading-[62px] tracking-tight text-white">
-                  {formatNumber(s?.cleanups ?? 0)}
-                </Text>
-                <Text className="text-base font-bold text-gold">{t("gallery.cleanups")}</Text>
+            <View className="gap-4 rounded-3xl border-b-[6px] border-primary-shadow bg-primary p-5">
+              <View className="flex-row items-center gap-3">
+                <Emoji name="globeShowingAmericas" size={60} />
+                <View className="flex-1">
+                  <Text className="text-[13px] font-black uppercase tracking-widest text-white/80">
+                    {department ?? t("gallery.allHaiti")}
+                  </Text>
+                  <CountUp value={s?.cleanups ?? 0} format={formatNumber} className="text-[48px] font-black leading-[52px] text-white" />
+                  <Text className="-mt-1 text-[16px] font-extrabold text-white/90">{t("gallery.cleanups")}</Text>
+                </View>
               </View>
-              <View className="flex-row flex-wrap gap-y-4">
-                <Total icon={<ShoppingBag color={colors.gold} size={18} />} value={s?.bags ?? 0} label={t("gallery.bags")} />
-                <Total icon={<Users color={colors.gold} size={18} />} value={s?.people ?? 0} label={t("gallery.people")} />
-                <Total icon={<MapPin color={colors.gold} size={18} />} value={s?.communes ?? 0} label={t("gallery.communes")} />
-                <Total icon={<Sparkles color={colors.gold} size={18} />} value={s?.hotspotsCleaned ?? 0} label={t("gallery.hotspots")} />
+              <View className="flex-row flex-wrap justify-between gap-y-2.5">
+                <Total emoji="shoppingBags" value={s?.bags ?? 0} label={t("gallery.bags")} />
+                <Total emoji="peopleHugging" value={s?.people ?? 0} label={t("gallery.people")} />
+                <Total emoji="roundPushpin" value={s?.communes ?? 0} label={t("gallery.communes")} />
+                <Total emoji="sparkles" value={s?.hotspotsCleaned ?? 0} label={t("gallery.hotspots")} />
               </View>
             </View>
 
@@ -92,18 +94,18 @@ export function GalleryScreen({ tab = false }: { tab?: boolean }) {
           feed.isPending ? (
             <ActivityIndicator color={colors.primary} className="py-10" />
           ) : (
-            <Notice tone="muted">{t("gallery.empty")}</Notice>
+            <EmptyState emoji="seedling" message={t("gallery.empty")} />
           )
         }
         ListFooterComponent={feed.isFetchingNextPage ? <ActivityIndicator color={colors.primary} className="py-6" /> : null}
         renderItem={({ item }) => (
-          <Pressable onPress={() => router.push(`/cleanup/${item.id}`)} className="gap-3 rounded-3xl bg-card p-2.5 active:opacity-90">
+          <Pressable onPress={() => router.push(`/cleanup/${item.id}`)} className="gap-3 rounded-3xl border-2 border-b-4 border-border bg-card p-2.5 active:opacity-90">
             <View className="flex-row gap-1.5">
               <Shot url={item.beforeUrl} label={t("cleanup.before")} tone={colors.red} />
               <Shot url={item.afterUrl} label={t("cleanup.after")} tone={colors.primary} />
             </View>
             <View className="gap-2 px-2 pb-2">
-              <Text className="text-[17px] font-extrabold text-ink" numberOfLines={1}>{item.title}</Text>
+              <Text className="text-[18px] font-black text-ink" numberOfLines={1}>{item.title}</Text>
               <View className="flex-row items-center gap-1">
                 <MapPin color={colors.muted} size={14} />
                 <Text className="flex-1 text-[13px] font-semibold text-muted" numberOfLines={1}>
@@ -128,14 +130,14 @@ export function GalleryScreen({ tab = false }: { tab?: boolean }) {
   );
 }
 
-function Total({ icon, value, label }: { icon: React.ReactNode; value: number; label: string }) {
+function Total({ emoji, value, label }: { emoji: EmojiName; value: number; label: string }) {
   return (
-    <View className="w-1/2 gap-1 pr-3">
-      <View className="flex-row items-center gap-2">
-        {icon}
-        <Text className="text-[22px] font-extrabold text-white">{formatNumber(value)}</Text>
+    <View className="w-[48.5%] flex-row items-center gap-2.5 rounded-2xl bg-white/15 px-3 py-2.5">
+      <Emoji name={emoji} size={32} />
+      <View className="flex-1">
+        <Text className="text-[20px] font-black text-white">{formatNumber(value)}</Text>
+        <Text className="-mt-0.5 text-[12px] font-bold leading-4 text-white/85" numberOfLines={2}>{label}</Text>
       </View>
-      <Text className="text-[12px] font-semibold leading-4 text-white/70">{label}</Text>
     </View>
   );
 }
@@ -153,8 +155,8 @@ function Shot({ url, label, tone }: { url: string | null; label: string; tone: s
 
 function Stat({ label }: { label: string }) {
   return (
-    <View className="rounded-full bg-primary-soft px-2.5 py-1">
-      <Text className="text-[12px] font-bold text-primary-dark">{label}</Text>
+    <View className="rounded-xl bg-primary-soft px-2.5 py-1">
+      <Text className="text-[12px] font-black text-primary-dark">{label}</Text>
     </View>
   );
 }

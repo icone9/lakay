@@ -2,6 +2,8 @@
 // NativeWind v4 requires Tailwind v3. Colours live in lib/palette.js.
 const p = require("./lib/palette.js");
 
+const kebab = (s) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+
 module.exports = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   presets: [require("nativewind/preset")],
@@ -10,26 +12,9 @@ module.exports = {
   darkMode: "class",
   theme: {
     extend: {
-      colors: {
-        background: p.background,
-        card: p.card,
-        ink: p.ink,
-        muted: p.muted,
-        faint: p.faint,
-        border: p.border,
-        primary: p.primary,
-        "primary-dark": p.primaryDark,
-        "primary-soft": p.primarySoft,
-        blue: p.blue,
-        "blue-soft": p.blueSoft,
-        red: p.red,
-        "red-soft": p.redSoft,
-        amber: p.amber,
-        "amber-soft": p.amberSoft,
-        gold: p.gold,
-        "gold-soft": p.goldSoft,
-      },
-      borderRadius: { xl: "14px", "2xl": "20px", "3xl": "28px" },
+      // Every palette entry becomes a class: primaryShadow → bg-primary-shadow, etc.
+      colors: Object.fromEntries(Object.entries(p).map(([k, v]) => [kebab(k), v])),
+      borderRadius: { xl: "14px", "2xl": "18px", "3xl": "24px" },
     },
   },
   plugins: [],

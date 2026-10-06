@@ -87,7 +87,7 @@ export default function Onboarding() {
         {suggested && suggested.slug !== communityId ? (
           <Pressable
             onPress={() => setCommunityId(suggested.slug)}
-            className="flex-row items-center gap-3 rounded-2xl bg-primary-soft p-4 active:opacity-80"
+            className="flex-row items-center gap-3 rounded-2xl border-2 border-b-4 border-primary bg-primary-soft p-4 active:opacity-80"
           >
             <LocateFixed color={colors.primary} size={20} />
             <Text className="flex-1 text-[15px] font-bold text-primary-dark">
@@ -97,7 +97,7 @@ export default function Onboarding() {
           </Pressable>
         ) : null}
 
-        <View className="h-14 flex-row items-center gap-2 rounded-2xl border border-border bg-card px-4">
+        <View className="h-14 flex-row items-center gap-2 rounded-2xl border-2 border-border bg-surface px-4">
           <Search color={colors.faint} size={20} />
           <TextInput
             value={query}
@@ -115,7 +115,7 @@ export default function Onboarding() {
         {groups.map((g) => (
           <View key={g.department} className="gap-1.5">
             <Text className="px-1 pt-2 text-[12px] font-bold uppercase tracking-widest text-muted">{g.department}</Text>
-            <View className="rounded-3xl bg-card px-4">
+            <View className="rounded-3xl border-2 border-b-4 border-border bg-card px-4">
               {g.communes.map((c, i) => {
                 const selected = c.slug === communityId;
                 return (
@@ -128,11 +128,11 @@ export default function Onboarding() {
                       className="min-h-14 flex-row items-center gap-3 py-2.5 active:opacity-70"
                     >
                       <View className="flex-1">
-                        <Text className={`text-[15px] font-bold ${selected ? "text-primary" : "text-ink"}`}>{c.name}</Text>
+                        <Text className={`text-[16px] font-black ${selected ? "text-blue-dark" : "text-ink"}`}>{c.name}</Text>
                         {c.name !== c.official ? <Text className="text-[12px] text-muted">{c.official}</Text> : null}
                       </View>
                       {selected ? (
-                        <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                        <View className="h-7 w-7 items-center justify-center rounded-full border-b-2 border-blue-shadow bg-blue">
                           <Check color="#fff" size={14} strokeWidth={3} />
                         </View>
                       ) : null}

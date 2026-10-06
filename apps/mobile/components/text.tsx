@@ -1,18 +1,20 @@
 import { Text as RNText, type TextProps } from "react-native";
 
 /**
- * Plus Jakarta Sans, loaded at runtime (works in Expo Go). React Native picks a
- * custom font by family, not weight, so the usual `font-bold`-style classes are mapped
- * to the matching family here and removed — leaving them would make Android fake-bold
- * an already bold face.
+ * Nunito: round, chunky, friendly — the Duolingo-ish voice of the app. Loaded at runtime
+ * (works in Expo Go). React Native picks a custom font by family, not weight, so the
+ * usual `font-bold`-style classes map to the matching family here and are removed —
+ * leaving them would make Android fake-bold an already bold face.
+ *
+ * Body text sits at 600: on white, Nunito's lighter weights read thin outdoors.
  */
 const FAMILY: Record<string, string> = {
-  normal: "PlusJakartaSans_400Regular",
-  medium: "PlusJakartaSans_500Medium",
-  semibold: "PlusJakartaSans_600SemiBold",
-  bold: "PlusJakartaSans_700Bold",
-  extrabold: "PlusJakartaSans_800ExtraBold",
-  black: "PlusJakartaSans_800ExtraBold",
+  normal: "Nunito_600SemiBold",
+  medium: "Nunito_700Bold",
+  semibold: "Nunito_700Bold",
+  bold: "Nunito_800ExtraBold",
+  extrabold: "Nunito_900Black",
+  black: "Nunito_900Black",
 };
 
 const WEIGHT = /(^|\s)font-(normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;

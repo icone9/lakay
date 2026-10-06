@@ -1,26 +1,45 @@
 /**
  * The one colour source, read by tailwind.config.js and lib/theme.ts.
  *
- * Light only, on purpose: the app is used outdoors, in sun, mid-cleanup.
- * One brand green. Red and blue are never decoration — red means "trash here",
- * blue means "people gathering". Gold is reserved for points and levels.
+ * Bold & playful: white screens, saturated colours, and a darker "shadow" shade per
+ * colour for the chunky 3D edge on buttons and cards. Meaning still holds: green is
+ * Lakay and "clean", red is "trash here", blue is "people gathering", gold is points.
  */
 module.exports = {
-  background: "#F5F7F4",
+  background: "#FFFFFF",
   card: "#FFFFFF",
-  ink: "#0E1A13",
-  muted: "#66736B",
-  faint: "#9AA59E",
-  border: "#E4E9E5",
-  primary: "#12854F",
-  primaryDark: "#0B4F30",
-  primarySoft: "#E3F3E9",
-  blue: "#1D3FBF",
-  blueSoft: "#E7ECFB",
-  red: "#D21034",
-  redSoft: "#FCE8EC",
-  amber: "#B26A00",
-  amberSoft: "#FFF2DB",
-  gold: "#F2B705",
-  goldSoft: "#FFF6D6",
+  surface: "#F7F7F5",
+  ink: "#1F2A24",
+  muted: "#6F7A74",
+  faint: "#AFB6B1",
+  border: "#E5E7E5",
+  borderDark: "#D2D6D3",
+
+  primary: "#2DC26B",
+  primaryShadow: "#1F9A52",
+  primaryDark: "#13803F",
+  primarySoft: "#DDF7E6",
+
+  blue: "#1CB0F6",
+  blueShadow: "#1690CC",
+  blueDark: "#0B6FA3",
+  blueSoft: "#DDF4FF",
+
+  red: "#FF4B4B",
+  redShadow: "#D93535",
+  redSoft: "#FFE1E1",
+
+  gold: "#FFC800",
+  goldShadow: "#E0A800",
+  goldSoft: "#FFF5CC",
+
+  orange: "#FF9600",
+  orangeShadow: "#D97E00",
+  orangeSoft: "#FFEED6",
+  amber: "#C97700",
+  amberSoft: "#FFEED6",
+
+  purple: "#CE82FF",
+  purpleShadow: "#A665D6",
+  purpleSoft: "#F4E6FF",
 };

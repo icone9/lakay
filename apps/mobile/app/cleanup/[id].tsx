@@ -8,6 +8,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from "react
 import { LakayMap } from "~/components/map/lakay-map";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Celebration } from "~/components/celebration";
+import { Emoji, type EmojiName } from "~/components/emoji";
 import { ShareImpactButton } from "~/components/share-card";
 import { Text } from "~/components/text";
 import {
@@ -216,10 +217,10 @@ export default function CleanupDetail() {
           </Card>
 
           {c.status !== "verified" ? (
-            <View className="flex-row rounded-3xl bg-card px-5 py-4">
-              <Stat value={people} label={t("cleanupX.joining")} />
-              <Stat value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} />
-              <Stat value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} />
+            <View className="flex-row gap-2">
+              <StatTile emoji="peopleHugging" value={people} label={t("cleanupX.joining")} tone="border-blue bg-blue-soft" />
+              <StatTile emoji="checkMarkButton" value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} tone="border-primary bg-primary-soft" />
+              <StatTile emoji="shoppingBags" value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} tone="border-purple bg-purple-soft" />
             </View>
           ) : null}
 
@@ -337,6 +338,16 @@ function Shot({ label, url }: { label: string; url: string }) {
     <View className="flex-1 gap-1.5">
       <Image source={{ uri: resolveMediaUrl(url) }} style={{ height: 150, borderRadius: 20, backgroundColor: colors.border }} contentFit="cover" />
       <Text className="text-center text-[13px] font-semibold text-muted">{label}</Text>
+    </View>
+  );
+}
+
+function StatTile({ emoji, value, label, tone }: { emoji: EmojiName; value: React.ReactNode; label: string; tone: string }) {
+  return (
+    <View className={`flex-1 items-center gap-1 rounded-3xl border-2 border-b-4 px-2 py-3 ${tone}`}>
+      <Emoji name={emoji} size={34} />
+      <Text className="text-[22px] font-black text-ink">{value}</Text>
+      <Text className="-mt-1 text-[12px] font-extrabold text-muted">{label}</Text>
     </View>
   );
 }

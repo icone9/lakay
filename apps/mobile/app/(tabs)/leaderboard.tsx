@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Emoji } from "~/components/emoji";
 import { Text } from "~/components/text";
-import { Avatar, Chip, Notice, Segmented, Title } from "~/components/ui";
+import { Avatar, Chip, EmptyState, Segmented, Title } from "~/components/ui";
 import { formatNumber } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
@@ -14,9 +15,9 @@ type Entry = { key: string; name: string; sub: string; points: number; mine: boo
 
 /** Podium order is 2 · 1 · 3, with heights and colours that say who's first at a glance. */
 const PODIUM = [
-  { place: 2, height: 64, base: "bg-border", text: "text-muted" },
-  { place: 1, height: 92, base: "bg-gold", text: "text-primary-dark" },
-  { place: 3, height: 48, base: "bg-amber-soft", text: "text-amber" },
+  { place: 2, height: 70, base: "bg-border border-border-dark", medal: "medalSilver" },
+  { place: 1, height: 100, base: "bg-gold border-gold-shadow", medal: "medalGold" },
+  { place: 3, height: 54, base: "bg-orange border-orange-shadow", medal: "medalBronze" },
 ] as const;
 
 export default function Leaderboard() {
@@ -76,11 +77,11 @@ export default function Leaderboard() {
               ))}
             </View>
 
-            {!query.isPending && rows.length === 0 ? <Notice tone="muted">{t("leaderboard.empty")}</Notice> : null}
+            {!query.isPending && rows.length === 0 ? <EmptyState emoji="trophy" message={t("leaderboard.empty")} /> : null}
 
             {top.length > 0 ? (
               <View className="flex-row items-end gap-2 pt-4">
-                {PODIUM.map(({ place, height, base, text }) => {
+                {PODIUM.map(({ place, height, base, medal }) => {
                   const e = top[place - 1];
                   if (!e) return <View key={place} className="flex-1" />;
                   return (
@@ -88,8 +89,8 @@ export default function Leaderboard() {
                       {badge(e, place === 1 ? 60 : 48)}
                       <Text className={`text-center text-[14px] font-bold ${e.mine ? "text-primary" : "text-ink"}`} numberOfLines={1}>{e.name}</Text>
                       <Text className="text-[13px] font-semibold text-muted">{formatNumber(e.points)}</Text>
-                      <View style={{ height }} className={`w-full items-center justify-center rounded-t-2xl ${base}`}>
-                        <Text className={`text-[24px] font-extrabold ${text}`}>{place}</Text>
+                      <View style={{ height }} className={`w-full items-center justify-start rounded-t-3xl border-b-0 border-t-4 pt-2 ${base}`}>
+                        <Emoji name={medal} size={place === 1 ? 46 : 38} />
                       </View>
                     </View>
                   );
@@ -113,14 +114,14 @@ export default function Leaderboard() {
 
 function Line({ entry, rank, badge }: { entry: Entry; rank: number; badge: React.ReactNode }) {
   return (
-    <View className={`flex-row items-center gap-3 rounded-2xl px-3 py-2.5 ${entry.mine ? "bg-primary-soft" : "bg-card"}`}>
-      <Text className="w-7 text-center text-[15px] font-extrabold text-muted">{rank}</Text>
+    <View className={`flex-row items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${entry.mine ? "border-primary bg-primary-soft" : "border-border bg-card"}`}>
+      <Text className="w-7 text-center text-[16px] font-black text-muted">{rank}</Text>
       {badge}
       <View className="flex-1">
         <Text className="text-[15px] font-bold text-ink" numberOfLines={1}>{entry.name}</Text>
         {entry.sub ? <Text className="text-[12px] text-muted" numberOfLines={1}>{entry.sub}</Text> : null}
       </View>
-      <Text className="text-[16px] font-extrabold text-ink">{formatNumber(entry.points)}</Text>
+      <Text className="text-[17px] font-black text-ink">{formatNumber(entry.points)}</Text>
     </View>
   );
 }

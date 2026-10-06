@@ -121,7 +121,7 @@ export default function NewCleanup() {
       </Section>
 
       <Section title={t("cleanupNew.where")}>
-        <View className="overflow-hidden rounded-3xl bg-card">
+        <View className="overflow-hidden rounded-3xl border-2 border-b-4 border-border bg-card">
           {coords ? (
             <LakayMap
               style={{ height: 150 }}

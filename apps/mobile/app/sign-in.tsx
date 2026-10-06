@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ChevronRight, Images } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
+import { Emoji } from "~/components/emoji";
+import { FloatingEmoji } from "~/components/floating-emoji";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Wordmark } from "~/components/logo";
@@ -41,32 +43,21 @@ export default function SignIn() {
   }
 
   return (
-    <View className="flex-1 bg-primary-dark">
+    <View className="flex-1 bg-primary">
       <SafeAreaView edges={["top"]} className="flex-1">
-        <View className="flex-1 justify-between px-6 pb-8 pt-6">
+        <View className="flex-1 px-6 pb-8 pt-3">
           <Wordmark light />
-          <View className="gap-6">
-            <Text className="text-[34px] font-extrabold leading-[40px] tracking-tight text-white">
-              {t("welcome.headline")}
-            </Text>
-            <View className="gap-3.5">
-              {(["welcome.step1", "welcome.step2", "welcome.step3"] as const).map((key, i) => (
-                <View key={key} className="flex-row items-center gap-3">
-                  <View className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
-                    <Text className="text-[14px] font-extrabold text-gold">{i + 1}</Text>
-                  </View>
-                  <Text className="flex-1 text-[15px] font-semibold text-white/85">{t(key)}</Text>
-                </View>
-              ))}
-            </View>
+          <FloatingEmoji />
+          <View className="gap-4">
+            <Text className="text-[32px] font-black leading-[38px] text-white">{t("welcome.headline")}</Text>
             <Pressable
               onPress={() => router.push("/gallery")}
               accessibilityRole="button"
-              className="flex-row items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2.5 active:opacity-80"
+              className="flex-row items-center gap-2 self-start rounded-2xl border-b-4 border-primary-shadow bg-white/20 px-4 py-2.5 active:opacity-80"
             >
-              <Images color={colors.gold} size={18} />
-              <Text className="text-[14px] font-bold text-white">{t("gallery.open")}</Text>
-              <ChevronRight color="#ffffff99" size={16} />
+              <Emoji name="framedPicture" size={22} />
+              <Text className="text-[15px] font-black text-white">{t("gallery.open")}</Text>
+              <ChevronRight color="#fff" size={18} strokeWidth={3} />
             </Pressable>
           </View>
         </View>
@@ -75,7 +66,7 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <SafeAreaView edges={["bottom"]} className="rounded-t-3xl bg-background">
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 px-6 pb-4 pt-7">
-            <Text className="text-[22px] font-extrabold text-ink">{t("signIn.title")}</Text>
+            <Text className="text-[24px] font-black text-ink">{t("signIn.title")}</Text>
             <Body muted>{phone ? t("signIn.codeSent", { phone }) : t("signIn.subtitle")}</Body>
 
             {error ? <Notice tone="red">{error}</Notice> : null}
@@ -97,8 +88,8 @@ export default function SignIn() {
                   placeholder="••••••"
                   placeholderTextColor={colors.faint}
                   accessibilityLabel={t("signIn.codeLabel")}
-                  className="h-16 rounded-2xl border border-border bg-card text-center text-[28px] text-ink"
-                  style={{ fontFamily: FONT.bold, letterSpacing: 12 }}
+                  className="h-16 rounded-2xl border-2 border-border bg-surface text-center text-[28px] text-ink"
+                  style={{ fontFamily: FONT.extrabold, letterSpacing: 12 }}
                 />
                 <Button label={t("signIn.verify")} onPress={() => verify()} loading={busy} disabled={code.length < 6} />
                 <Button
@@ -113,9 +104,9 @@ export default function SignIn() {
               </>
             ) : (
               <>
-                <View className="h-14 flex-row items-center rounded-2xl border border-border bg-card">
-                  <View className="h-full justify-center border-r border-border px-4">
-                    <Text className="text-base font-bold text-ink">🇭🇹 +509</Text>
+                <View className="h-14 flex-row items-center rounded-2xl border-2 border-border bg-surface">
+                  <View className="h-full justify-center border-r-2 border-border px-4">
+                    <Text className="text-[17px] font-black text-ink">🇭🇹 +509</Text>
                   </View>
                   <TextInput
                     value={phoneInput}
@@ -126,7 +117,7 @@ export default function SignIn() {
                     autoComplete="tel"
                     accessibilityLabel={t("signIn.phoneLabel")}
                     className="h-full flex-1 px-4 text-[17px] text-ink"
-                    style={{ fontFamily: FONT.semibold }}
+                    style={{ fontFamily: FONT.bold }}
                   />
                 </View>
                 <Button label={t("signIn.sendCode")} onPress={sendCode} loading={busy} />
