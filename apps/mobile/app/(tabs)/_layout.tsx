@@ -1,5 +1,5 @@
 import { Redirect, router, Tabs } from "expo-router";
-import { House, Map, Plus, Trophy, User } from "lucide-react-native";
+import { House, Images, Map, Plus, Trophy } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { FONT } from "~/components/text";
 import { Loading } from "~/components/ui";
@@ -66,12 +66,12 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="leaderboard"
-        options={{ title: t("tabs.leaderboard"), tabBarIcon: ({ color }) => <Trophy color={color} size={24} /> }}
+        name="impact"
+        options={{ title: t("tabs.gallery"), tabBarIcon: ({ color }) => <Images color={color} size={24} /> }}
       />
       <Tabs.Screen
-        name="profile"
-        options={{ title: t("tabs.profile"), tabBarIcon: ({ color }) => <User color={color} size={24} /> }}
+        name="leaderboard"
+        options={{ title: t("tabs.leaderboard"), tabBarIcon: ({ color }) => <Trophy color={color} size={24} /> }}
       />
     </Tabs>
   );

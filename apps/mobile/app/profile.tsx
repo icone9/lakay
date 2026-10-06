@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { Crown, Flame, Lock, MapPin, Sparkles, Sprout, Users, type LucideIcon } from "lucide-react-native";
 import { View } from "react-native";
 import { Text } from "~/components/text";
-import { Avatar, Body, Button, Card, Divider, IconTile, ProgressBar, Row, Screen, Section, Stat } from "~/components/ui";
+import { Avatar, Body, Button, Card, Divider, Header, IconTile, ProgressBar, Row, Screen, Section, Stat } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { type BadgeKey, badgesFor } from "~/lib/badges";
 import { formatNumber, formatWhen } from "~/lib/format";
@@ -44,6 +44,7 @@ export default function Profile() {
 
   return (
     <Screen>
+      <Header />
       <View className="flex-row items-center gap-4 pt-2">
         <Avatar name={m?.name ?? ""} seed={m?.id} size={72} />
         <View className="flex-1 gap-1">

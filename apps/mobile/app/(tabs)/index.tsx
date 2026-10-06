@@ -59,7 +59,9 @@ export default function Home() {
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
       {/* Greeting */}
       <View className="flex-row items-center gap-3 pt-1">
-        <Avatar name={m?.name ?? ""} seed={m?.id} size={46} />
+        <Pressable onPress={() => router.push("/profile")} accessibilityRole="button" accessibilityLabel={t("tabs.profile")} hitSlop={6}>
+          <Avatar name={m?.name ?? ""} seed={m?.id} size={46} />
+        </Pressable>
         <View className="flex-1">
           <Text className="text-[20px] font-extrabold text-ink">{t("homeX.hi", { name: m?.name.split(" ")[0] ?? "" })}</Text>
           <View className="flex-row items-center gap-1">
@@ -175,7 +177,7 @@ export default function Home() {
         <Section
           title={t("home.recentWins")}
           action={
-            <Pressable onPress={() => router.push("/gallery")} hitSlop={8}>
+            <Pressable onPress={() => router.push("/impact")} hitSlop={8}>
               <Text className="text-[14px] font-bold text-primary">{t("gallery.seeAll")}</Text>
             </Pressable>
           }

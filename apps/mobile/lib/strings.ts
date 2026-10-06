@@ -94,6 +94,7 @@ const ht = {
     home: "Lakay",
     map: "Kat",
     action: "Aji",
+    gallery: "Galri",
     leaderboard: "Rang",
     profile: "Pwofil",
   },
