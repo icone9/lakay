@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true
+  dtrace-provider: false
+overrides:
+  # One workers-types for the whole tree, or drizzle-orm forks into peer-distinct
+  # copies whose SQL/Column types don't match each other.
+  '@cloudflare/workers-types': ^5.20261001.1

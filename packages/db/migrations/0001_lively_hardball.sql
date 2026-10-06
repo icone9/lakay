@@ -1,0 +1,1 @@
+ALTER TABLE `communities` ADD `official` text DEFAULT '' NOT NULL;

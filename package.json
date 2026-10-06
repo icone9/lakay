@@ -1,0 +1,22 @@
+{
+  "name": "lakay",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:api": "turbo -F @lakay/api dev",
+    "dev:mobile": "turbo -F @lakay/mobile dev",
+    "db:generate": "turbo -F @lakay/db db:generate",
+    "db:migrate": "turbo -F @lakay/db db:migrate",
+    "db:seed": "pnpm -F @lakay/db db:seed",
+    "db:seed-demo": "pnpm -F @lakay/db db:seed-demo",
+    "db:studio": "turbo -F @lakay/db db:studio",
+    "check-types": "turbo check-types",
+    "test": "turbo test"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.6",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

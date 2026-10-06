@@ -1,0 +1,14 @@
+node_modules
+.turbo
+dist
+.expo
+.env
+.env.*
+!.env.example
+.dev.vars
+*.db
+*.db-*
+apps/api/uploads
+apps/mobile/android
+apps/mobile/ios
+.wrangler

@@ -1,0 +1,36 @@
+{
+  "name": "@lakay/api",
+  "private": true,
+  "type": "module",
+  "main": "src/node.ts",
+  "scripts": {
+    "dev": "tsx watch src/node.ts",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run",
+    "cf:dev": "wrangler dev",
+    "cf:deploy": "wrangler deploy",
+    "cf:tail": "wrangler tail"
+  },
+  "dependencies": {
+    "@better-auth/expo": "^1.7.1",
+    "@hono/node-server": "^1.14.4",
+    "@hono/trpc-server": "^0.4.0",
+    "@lakay/db": "workspace:*",
+    "@libsql/client": "^0.15.15",
+    "@trpc/server": "^11.4.2",
+    "better-auth": "^1.7.1",
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.1",
+    "hono": "^4.8.2",
+    "nanoid": "^5.0.9",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261003.1",
+    "@types/node": "^24.1.0",
+    "tsx": "^4.19.2",
+    "typescript": "5.9.3",
+    "vitest": "^4.1.10",
+    "wrangler": "^4.114.0"
+  }
+}
