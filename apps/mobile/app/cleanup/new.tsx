@@ -3,7 +3,7 @@ import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import { LakayMap } from "~/components/map/lakay-map";
 import { Text } from "~/components/text";
 import { Button, Chip, Field, Header, Notice, Screen, Section, Title } from "~/components/ui";
 import { formatDay } from "~/lib/format";
@@ -123,18 +123,13 @@ export default function NewCleanup() {
       <Section title={t("cleanupNew.where")}>
         <View className="overflow-hidden rounded-3xl bg-card">
           {coords ? (
-            <MapView
+            <LakayMap
               style={{ height: 150 }}
-              region={{ latitude: coords.lat, longitude: coords.lng, latitudeDelta: 0.006, longitudeDelta: 0.006 }}
-              scrollEnabled={false}
-              zoomEnabled={false}
-              rotateEnabled={false}
-              pitchEnabled={false}
-              toolbarEnabled={false}
-              liteMode
-            >
-              <Marker coordinate={{ latitude: coords.lat, longitude: coords.lng }} pinColor={colors.blue} />
-            </MapView>
+              center={coords}
+              zoom={16}
+              interactive={false}
+              pins={[{ id: "site", lat: coords.lat, lng: coords.lng, color: colors.blue, icon: "users" }]}
+            />
           ) : (
             <View style={{ height: 150 }} className="bg-border" />
           )}

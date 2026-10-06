@@ -2,85 +2,97 @@ import { communeBySlug } from "@lakay/db/places";
 import { distanceM } from "@lakay/db/rules";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { Check, LocateFixed, Trash2, Users, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { LocateFixed, Users, X } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import MapView, { Marker, type Region } from "react-native-maps";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CATEGORY_ICON } from "~/components/icons";
+import { type Bounds, LakayMap, type LakayMapHandle, type Pin } from "~/components/map/lakay-map";
 import { Text } from "~/components/text";
 import { Button, Chip, IconTile, Pill } from "~/components/ui";
 import { resolveMediaUrl } from "~/lib/config";
 import { formatDistance, formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
-import { type Coords, currentPosition, lastKnownPosition } from "~/lib/location";
+import { type Coords, currentPosition, currentPositionIfAllowed, lastKnownPosition } from "~/lib/location";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
 type Filter = "all" | "hotspots" | "cleanups" | "cleaned";
-type Bounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
 type Selected = { kind: "report"; id: string } | { kind: "cleanup"; id: string } | null;
 
-const ZOOM = { latitudeDelta: 0.035, longitudeDelta: 0.035 };
+/** Street level around the viewer; commune level when we don't know where they are. */
+const ZOOM = 15;
+const COMMUNE_ZOOM = 13;
 
-function boundsOf(r: Region): Bounds {
-  // The API refuses areas wider than 2°; a zoomed-out map just shows the middle.
-  const lat = Math.min(r.latitudeDelta, 2) / 2;
-  const lng = Math.min(r.longitudeDelta, 2) / 2;
-  return { minLat: r.latitude - lat, maxLat: r.latitude + lat, minLng: r.longitude - lng, maxLng: r.longitude + lng };
-}
-
-/**
- * Custom marker views are snapshotted on Android; tracking changes only briefly after
- * mount keeps 300 pins smooth without rendering them blank.
- */
-function useSettled(ms = 600) {
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    const id = setTimeout(() => setSettled(true), ms);
-    return () => clearTimeout(id);
-  }, [ms]);
-  return settled;
+/** The API refuses areas wider than 2°; a zoomed-out map asks for the middle of the view. */
+function clamp(b: Bounds): Bounds {
+  const lat = (b.minLat + b.maxLat) / 2;
+  const lng = (b.minLng + b.maxLng) / 2;
+  const dLat = Math.min(b.maxLat - b.minLat, 2) / 2;
+  const dLng = Math.min(b.maxLng - b.minLng, 2) / 2;
+  return { minLat: lat - dLat, maxLat: lat + dLat, minLng: lng - dLng, maxLng: lng + dLng };
 }
 
 export default function MapScreen() {
   const { t } = useI18n();
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<LakayMapHandle>(null);
   const me = trpc.me.get.useQuery();
   const home = communeBySlug(me.data?.communityId) ?? communeBySlug("port-au-prince")!;
-  const initial: Region = { latitude: home.lat, longitude: home.lng, ...ZOOM };
-  const [bounds, setBounds] = useState<Bounds>(boundsOf(initial));
+  const [bounds, setBounds] = useState<Bounds | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Selected>(null);
   const [here, setHere] = useState<Coords | null>(null);
-  const settled = useSettled();
 
-  const reports = trpc.reports.inBounds.useQuery(bounds, { placeholderData: (prev) => prev });
-  const cleanups = trpc.cleanups.inBounds.useQuery(bounds, { placeholderData: (prev) => prev });
+  const reports = trpc.reports.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
+  const cleanups = trpc.cleanups.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
 
+  // Instant guess from the last fix, then a fresh one if location is already allowed.
   useEffect(() => {
-    lastKnownPosition()
-      .then((pos) => {
-        if (!pos) return;
-        setHere(pos);
-        mapRef.current?.animateToRegion({ latitude: pos.lat, longitude: pos.lng, ...ZOOM }, 0);
-      })
-      .catch(() => undefined);
+    let cancelled = false;
+    const go = (pos: Coords | null) => {
+      if (!pos || cancelled) return;
+      setHere(pos);
+      mapRef.current?.flyTo(pos, ZOOM);
+    };
+    lastKnownPosition().then(go).catch(() => undefined);
+    currentPositionIfAllowed().then(go).catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function locate() {
     const pos = await currentPosition().catch(() => null);
     if (!pos) return;
     setHere(pos);
-    mapRef.current?.animateToRegion({ latitude: pos.lat, longitude: pos.lng, ...ZOOM }, 400);
+    mapRef.current?.flyTo(pos, 16);
   }
 
   const showReport = (status: string) =>
     filter === "all" ? status !== "rejected" : filter === "hotspots" ? status === "open" || status === "planned" : filter === "cleaned" && status === "cleaned";
   const showCleanups = filter === "all" || filter === "cleanups";
 
-  const visibleReports = (reports.data ?? []).filter((r) => showReport(r.status));
-  const visibleCleanups = showCleanups ? (cleanups.data ?? []).filter((c) => c.status !== "verified") : [];
+  const pins = useMemo<Pin[]>(() => {
+    const out: Pin[] = [];
+    for (const r of reports.data ?? []) {
+      if (!showReport(r.status)) continue;
+      out.push({
+        id: `r:${r.id}`,
+        lat: r.lat,
+        lng: r.lng,
+        color: r.status === "cleaned" ? colors.primary : r.status === "planned" ? colors.amber : colors.red,
+        icon: r.status === "cleaned" ? "check" : "trash",
+      });
+    }
+    if (showCleanups) {
+      for (const c of cleanups.data ?? []) {
+        if (c.status === "verified") continue;
+        out.push({ id: `c:${c.id}`, lat: c.lat, lng: c.lng, color: colors.blue, icon: "users" });
+      }
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reports.data, cleanups.data, filter]);
 
   const report = selected?.kind === "report" ? reports.data?.find((r) => r.id === selected.id) : undefined;
   const cleanup = selected?.kind === "cleanup" ? cleanups.data?.find((c) => c.id === selected.id) : undefined;
@@ -95,47 +107,21 @@ export default function MapScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <MapView
+      <LakayMap
         ref={mapRef}
         style={{ flex: 1 }}
-        initialRegion={initial}
-        showsUserLocation
-        showsMyLocationButton={false}
-        toolbarEnabled={false}
-        onPress={() => setSelected(null)}
-        onRegionChangeComplete={(r) => setBounds(boundsOf(r))}
-      >
-        {visibleReports.map((r) => (
-          <Marker
-            key={`r-${r.id}`}
-            coordinate={{ latitude: r.lat, longitude: r.lng }}
-            tracksViewChanges={!settled}
-            onPress={(e) => {
-              e.stopPropagation();
-              setSelected({ kind: "report", id: r.id });
-            }}
-          >
-            <Pin
-              color={r.status === "cleaned" ? colors.primary : r.status === "planned" ? colors.amber : colors.red}
-              icon={r.status === "cleaned" ? <Check color="#fff" size={16} strokeWidth={3} /> : <Trash2 color="#fff" size={15} />}
-              active={selected?.kind === "report" && selected.id === r.id}
-            />
-          </Marker>
-        ))}
-        {visibleCleanups.map((c) => (
-          <Marker
-            key={`c-${c.id}`}
-            coordinate={{ latitude: c.lat, longitude: c.lng }}
-            tracksViewChanges={!settled}
-            onPress={(e) => {
-              e.stopPropagation();
-              setSelected({ kind: "cleanup", id: c.id });
-            }}
-          >
-            <Pin color={colors.blue} icon={<Users color="#fff" size={15} />} active={selected?.kind === "cleanup" && selected.id === c.id} />
-          </Marker>
-        ))}
-      </MapView>
+        center={home}
+        zoom={COMMUNE_ZOOM}
+        pins={pins}
+        activeId={selected ? `${selected.kind === "report" ? "r" : "c"}:${selected.id}` : null}
+        me={here}
+        onMapPress={() => setSelected(null)}
+        onPinPress={(id) => {
+          const [kind, raw] = id.split(":") as ["r" | "c", string];
+          setSelected({ kind: kind === "r" ? "report" : "cleanup", id: raw });
+        }}
+        onRegionChange={(b) => setBounds(clamp(b))}
+      />
 
       {/* Filters */}
       <SafeAreaView edges={["top"]} className="absolute left-0 right-0 top-0" pointerEvents="box-none">
@@ -188,7 +174,7 @@ export default function MapScreen() {
                 <View className="flex-1">
                   <Button
                     small
-                    label={t("reportDetail.organize")}
+                    label={t("mapX.organize")}
                     onPress={() =>
                       router.push({ pathname: "/cleanup/new", params: { reportId: report.id, lat: String(report.lat), lng: String(report.lng) } })
                     }
@@ -218,18 +204,6 @@ export default function MapScreen() {
           </View>
         ) : null}
       </View>
-    </View>
-  );
-}
-
-function Pin({ color, icon, active }: { color: string; icon: React.ReactNode; active?: boolean }) {
-  const size = active ? 40 : 32;
-  return (
-    <View
-      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: 3, borderColor: "#fff", ...shadow }}
-      className="items-center justify-center"
-    >
-      {icon}
     </View>
   );
 }

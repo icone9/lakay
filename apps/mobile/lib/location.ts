@@ -15,6 +15,14 @@ export async function currentPosition(): Promise<Coords> {
   return { lat: pos.coords.latitude, lng: pos.coords.longitude };
 }
 
+/** A fresh fix only if location is already allowed — never shows the permission prompt. */
+export async function currentPositionIfAllowed(): Promise<Coords | null> {
+  const { status } = await Location.getForegroundPermissionsAsync();
+  if (status !== "granted") return null;
+  const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+}
+
 /** Last known position, for centring the map instantly. Null if none. */
 export async function lastKnownPosition(): Promise<Coords | null> {
   const { status } = await Location.getForegroundPermissionsAsync();

@@ -15,11 +15,9 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: "app.lakay",
     supportsTablet: false,
-    config: { googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY },
   },
   android: {
     package: "app.lakay",
-    config: { googleMaps: { apiKey: process.env.GOOGLE_MAPS_API_KEY } },
   },
   plugins: [
     "expo-router",

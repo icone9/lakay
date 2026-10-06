@@ -31,7 +31,7 @@ pnpm dev:mobile                             # scan the QR with Expo Go
 - **Demo content:** `pnpm db:seed-demo` fills the local DB with people, hotspots and cleanups
   in every state (sign in as `+509 3700 0001`). It refuses to run against a remote database.
 - **Design preview without a phone:** `EXPO_PUBLIC_API_URL=http://localhost:3001 pnpm -F @lakay/mobile web`
-  runs the app in a browser. The map is a placeholder there; everything else is the real UI.
+  runs the app in a browser, real map included.
 - To make yourself an admin (approve/reject cleanups):
   `sqlite3 apps/api/local.db "update users set role='admin' where phone_number='+509…'"`
 
@@ -72,8 +72,11 @@ wrangler secret put DATABASE_URL        # and DATABASE_AUTH_TOKEN, AUTH_SECRET, 
 wrangler deploy
 ```
 
-Then build the app with `EXPO_PUBLIC_API_URL=https://api.lakay.app`. Android release
-builds also need `GOOGLE_MAPS_API_KEY` for the map. Expo Go doesn't need it.
+Then build the app with `EXPO_PUBLIC_API_URL=https://api.lakay.app`.
+
+The map is MapLibre + OpenStreetMap ([OpenFreeMap](https://openfreemap.org)) in a WebView:
+no Google Maps key, no tile key, no usage limits. The style URL lives in
+`apps/mobile/components/map/html.ts` if you ever want another provider.
 
 ## Not built yet (on purpose)
 

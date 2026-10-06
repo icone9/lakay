@@ -264,3 +264,24 @@ describe("leaderboard", () => {
     expect(board[0]!.points).toBe(3 * POINTS.cleanupAttended + POINTS.cleanupOrganized);
   });
 });
+
+describe("impact", () => {
+  it("counts only verified cleanups and pages the gallery", async () => {
+    const { organizer, participants, id } = await setup(2);
+    await as(organizer).cleanups.start({ id, photoId: await makePhoto(organizer.id), ...NEAR });
+    for (const p of participants) await as(p).cleanups.confirm({ id, ...NEAR });
+    await as(organizer).cleanups.submit({ id, photoId: await makePhoto(organizer.id), bagsCollected: 7, ...NEAR });
+    // A second one that never got verified must not show up.
+    await setup(1);
+
+    const summary = await as(null).impact.summary({});
+    expect(summary).toEqual({ cleanups: 1, bags: 7, communes: 1, people: 3, hotspotsCleaned: 0 });
+
+    const gallery = await as(null).impact.gallery({});
+    expect(gallery.items).toHaveLength(1);
+    expect(gallery.items[0]).toMatchObject({ id, people: 3, bagsCollected: 7, communityName: "Delmas", department: "Lwès" });
+    expect(gallery.nextCursor).toBeNull();
+
+    expect((await as(null).impact.summary({ department: "Nò" })).cleanups).toBe(0);
+  });
+});

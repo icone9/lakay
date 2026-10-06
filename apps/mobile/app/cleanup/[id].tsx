@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, ChevronLeft, MapPin, Share2 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
-import MapView, { Marker } from "react-native-maps";
+import { LakayMap } from "~/components/map/lakay-map";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Celebration } from "~/components/celebration";
 import { ShareImpactButton } from "~/components/share-card";
@@ -187,18 +187,13 @@ export default function CleanupDetail() {
         ) : hero ? (
           <Image source={{ uri: resolveMediaUrl(hero) }} style={{ height: 300, backgroundColor: colors.border }} contentFit="cover" />
         ) : (
-          <MapView
-            style={{ height: 260 }}
-            region={{ latitude: c.lat, longitude: c.lng, latitudeDelta: 0.008, longitudeDelta: 0.008 }}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            toolbarEnabled={false}
-            liteMode
-          >
-            <Marker coordinate={{ latitude: c.lat, longitude: c.lng }} pinColor={colors.blue} />
-          </MapView>
+          <LakayMap
+              style={{ height: 260 }}
+              center={c}
+              zoom={16}
+              interactive={false}
+              pins={[{ id: "site", lat: c.lat, lng: c.lng, color: colors.blue, icon: "users" }]}
+            />
         )}
 
         <View className={`gap-5 bg-background px-5 pt-6 ${c.status === "verified" ? "" : "-mt-7 rounded-t-3xl"}`}>

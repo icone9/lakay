@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from "react-native";
+import { ChevronRight, Images } from "lucide-react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Wordmark } from "~/components/logo";
 import { FONT, Text } from "~/components/text";
@@ -58,6 +59,15 @@ export default function SignIn() {
                 </View>
               ))}
             </View>
+            <Pressable
+              onPress={() => router.push("/gallery")}
+              accessibilityRole="button"
+              className="flex-row items-center gap-2 self-start rounded-full bg-white/10 px-4 py-2.5 active:opacity-80"
+            >
+              <Images color={colors.gold} size={18} />
+              <Text className="text-[14px] font-bold text-white">{t("gallery.open")}</Text>
+              <ChevronRight color="#ffffff99" size={16} />
+            </Pressable>
           </View>
         </View>
       </SafeAreaView>

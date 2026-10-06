@@ -172,7 +172,14 @@ export default function Home() {
 
       {/* Before / after */}
       {recent.data && recent.data.length > 0 ? (
-        <Section title={t("home.recentWins")}>
+        <Section
+          title={t("home.recentWins")}
+          action={
+            <Pressable onPress={() => router.push("/gallery")} hitSlop={8}>
+              <Text className="text-[14px] font-bold text-primary">{t("gallery.seeAll")}</Text>
+            </Pressable>
+          }
+        >
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 pr-5" className="-mr-5">
             {recent.data.map((c) => (
               <Pressable key={c.id} onPress={() => router.push(`/cleanup/${c.id}`)} className="w-72 gap-2.5 rounded-3xl bg-card p-2.5 active:opacity-80">
