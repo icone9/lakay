@@ -1,7 +1,7 @@
 export type LatLng = { lat: number; lng: number };
 export type Bounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
 
-export type PinIcon = "trash" | "users" | "check" | "dot";
+export type PinIcon = "trash" | "users" | "check" | "recycle" | "dot";
 
 export type Pin = LatLng & {
   id: string;

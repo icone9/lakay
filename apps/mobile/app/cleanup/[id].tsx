@@ -1,3 +1,4 @@
+import type { DisposalMethod } from "@lakay/db/constants";
 import { communeAt } from "@lakay/db/places";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
@@ -10,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Celebration } from "~/components/celebration";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { ShareImpactButton } from "~/components/share-card";
+import { SITE_KIND_EMOJI, SiteBadge } from "~/components/sites";
 import { Text } from "~/components/text";
 import {
   Avatar,
@@ -27,7 +29,7 @@ import {
   Stat,
 } from "~/components/ui";
 import { resolveMediaUrl } from "~/lib/config";
-import { formatWhen } from "~/lib/format";
+import { formatDistance, formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { currentPosition } from "~/lib/location";
 import { takePhoto, uploadPhoto } from "~/lib/photos";
@@ -49,6 +51,14 @@ export default function CleanupDetail() {
   const utils = trpc.useUtils();
   const cleanup = trpc.cleanups.get.useQuery({ id });
   const [bags, setBags] = useState("");
+  const [disposal, setDisposal] = useState<{ method: DisposalMethod; siteId?: string } | null>(null);
+  // Where the bags can go: only needed while the organizer is finishing up.
+  const d = cleanup.data;
+  const pickingDisposal = Boolean(d?.viewer.isOrganizer && d.status === "active");
+  const disposalSites = trpc.sites.nearby.useQuery(
+    { lat: d?.lat ?? 0, lng: d?.lng ?? 0, stage: "active" },
+    { enabled: pickingDisposal },
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -126,11 +136,19 @@ export default function CleanupDetail() {
       <Button
         label={t("cleanup.takeAfter")}
         loading={busy}
-        disabled={bags === ""}
+        disabled={bags === "" || !disposal}
         onPress={() =>
           run(async () => {
             const proof = await evidence();
-            if (proof) await submit.mutateAsync({ id: c.id, bagsCollected: Number(bags), ...proof });
+            if (proof && disposal) {
+              await submit.mutateAsync({
+                id: c.id,
+                bagsCollected: Number(bags),
+                disposal: disposal.method,
+                disposalSiteId: disposal.siteId,
+                ...proof,
+              });
+            }
           })
         }
       />
@@ -214,7 +232,61 @@ export default function CleanupDetail() {
               icon={<Avatar name={c.organizerName} seed={c.organizerId} size={32} />}
               title={t("cleanup.organizedBy", { name: c.organizerName || "—" })}
             />
+            {c.disposal ? (
+              <>
+                <Divider />
+                {c.disposalSite ? (
+                  <Row
+                    icon={<Emoji name={SITE_KIND_EMOJI[c.disposalSite.kind]} size={30} />}
+                    title={c.disposalSite.name}
+                    subtitle={t("disposal.wentTo")}
+                    onPress={() => router.push(`/sites/${c.disposalSite!.id}`)}
+                  />
+                ) : (
+                  <Row
+                    icon={<Emoji name={c.disposal === "truck" ? "deliveryTruck" : "hourglassNotDone"} size={30} />}
+                    title={c.disposal === "truck" ? t("disposal.wentTruck") : t("disposal.wentWaiting")}
+                  />
+                )}
+              </>
+            ) : null}
           </Card>
+
+          {pickingDisposal ? (
+            <Section title={t("disposal.question")}>
+              <View className="gap-2">
+                <Body muted>{t("disposal.why")}</Body>
+                {(disposalSites.data ?? []).slice(0, 4).map((site) => (
+                  <DisposalOption
+                    key={site.id}
+                    selected={disposal?.siteId === site.id}
+                    icon={<SiteBadge kind={site.kind} size={40} />}
+                    title={site.name}
+                    subtitle={`${t(`sites.kinds.${site.kind}`)} · ${formatDistance(site.distanceM)}`}
+                    onPress={() => setDisposal({ method: "site", siteId: site.id })}
+                  />
+                ))}
+                <DisposalOption
+                  selected={disposal?.method === "truck"}
+                  icon={<Emoji name="deliveryTruck" size={34} />}
+                  title={t("disposal.truck")}
+                  onPress={() => setDisposal({ method: "truck" })}
+                />
+                <DisposalOption
+                  selected={disposal?.method === "waiting"}
+                  icon={<Emoji name="hourglassNotDone" size={34} />}
+                  title={t("disposal.waiting")}
+                  onPress={() => setDisposal({ method: "waiting" })}
+                />
+                {disposal?.method === "waiting" ? (
+                  <Notice tone="amber">{t("disposal.waitingHint")}</Notice>
+                ) : null}
+                {disposal?.method === "waiting" ? (
+                  <Button small variant="secondary" label={t("disposal.addSite")} onPress={() => router.push("/sites/new")} />
+                ) : null}
+              </View>
+            </Section>
+          ) : null}
 
           {c.status !== "verified" ? (
             <View className="flex-row gap-2">
@@ -316,6 +388,40 @@ export default function CleanupDetail() {
         </SafeAreaView>
       ) : null}
     </View>
+  );
+}
+
+function DisposalOption({
+  selected,
+  icon,
+  title,
+  subtitle,
+  onPress,
+}: {
+  selected: boolean;
+  icon: ReactNode;
+  title: string;
+  subtitle?: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className={`flex-row items-center gap-3 rounded-[22px] p-3 ${selected ? "bg-ink" : "bg-card"}`}
+    >
+      <View className="h-10 w-10 items-center justify-center">{icon}</View>
+      <View className="flex-1">
+        <Text className={`text-[15px] font-bold ${selected ? "text-white" : "text-ink"}`} numberOfLines={1}>{title}</Text>
+        {subtitle ? <Text className={`text-[13px] ${selected ? "text-white/70" : "text-muted"}`} numberOfLines={1}>{subtitle}</Text> : null}
+      </View>
+      {selected ? (
+        <View className="h-6 w-6 items-center justify-center rounded-full bg-lime">
+          <Check color={colors.ink} size={14} strokeWidth={3} />
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 

@@ -53,6 +53,7 @@ export default function RootLayout() {
               <Stack.Screen name="action" options={{ presentation: "transparentModal", animation: "fade" }} />
               <Stack.Screen name="report/new" options={{ presentation: "modal" }} />
               <Stack.Screen name="cleanup/new" options={{ presentation: "modal" }} />
+              <Stack.Screen name="sites/new" options={{ presentation: "modal" }} />
             </Stack>
           </ApiProvider>
       </SafeAreaProvider>

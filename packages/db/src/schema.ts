@@ -11,9 +11,14 @@ import {
 import { nanoid } from "nanoid";
 import {
   CLEANUP_STATUSES,
+  DISPOSAL_METHODS,
   REPORT_CATEGORIES,
   REPORT_STATUSES,
   SEVERITIES,
+  SITE_CHECK_RESULTS,
+  SITE_CONDITIONS,
+  SITE_KINDS,
+  SITE_STAGES,
 } from "./constants";
 
 export * from "./constants";
@@ -199,6 +204,9 @@ export const cleanups = sqliteTable(
     verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
     /** Null when verified by participant confirmations, else the admin. */
     verifiedBy: text("verified_by").references(() => users.id),
+    /** Where the bags went, declared with the AFTER photo. */
+    disposal: text("disposal", { enum: DISPOSAL_METHODS }),
+    disposalSiteId: text("disposal_site_id").references(() => sites.id),
     createdAt: createdAt(),
   },
   (t) => [
@@ -228,6 +236,90 @@ export const cleanupParticipants = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.cleanupId, t.userId] }),
     index("cleanup_participants_user_idx").on(t.userId),
+  ],
+);
+
+/**
+ * Places trash can go: collection points, bins, dumps, recyclers, compost. Run by the
+ * neighbors, not by us: someone standing there proposes it (camera photo + GPS),
+ * caretakers make it real and keep checking on it. Verified when two people besides
+ * the creator have checked it "ok" on site.
+ */
+export const sites = sqliteTable(
+  "sites",
+  {
+    id: id(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => users.id),
+    communityId: text("community_id").references(() => communities.id),
+    kind: text("kind", { enum: SITE_KINDS }).notNull(),
+    name: text("name").notNull(),
+    /** When it's open or when the truck passes, in the user's words. */
+    schedule: text("schedule"),
+    note: text("note"),
+    photoId: text("photo_id")
+      .notNull()
+      .references(() => photos.id),
+    lat: real("lat").notNull(),
+    lng: real("lng").notNull(),
+    stage: text("stage", { enum: SITE_STAGES }).notNull().default("proposed"),
+    condition: text("condition", { enum: SITE_CONDITIONS }).notNull().default("ok"),
+    /** Who turned it from proposed into active (the setup photo). */
+    activatedBy: text("activated_by").references(() => users.id),
+    activatedAt: integer("activated_at", { mode: "timestamp_ms" }),
+    verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
+    lastCheckedAt: integer("last_checked_at", { mode: "timestamp_ms" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("sites_lat_lng_idx").on(t.lat, t.lng),
+    index("sites_community_idx").on(t.communityId),
+  ],
+);
+
+/** People looking after a site ("gadyen"). The creator is the first one. */
+export const siteCaretakers = sqliteTable(
+  "site_caretakers",
+  {
+    siteId: text("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    joinedAt: integer("joined_at", { mode: "timestamp_ms" })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.siteId, t.userId] }),
+    index("site_caretakers_user_idx").on(t.userId),
+  ],
+);
+
+/** A visit: "set up", "ok", "full" or "closed". The newest one sets the condition. */
+export const siteChecks = sqliteTable(
+  "site_checks",
+  {
+    id: id(),
+    siteId: text("site_id")
+      .notNull()
+      .references(() => sites.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    result: text("result", { enum: SITE_CHECK_RESULTS }).notNull(),
+    /** Required for "setup"; optional otherwise. */
+    photoId: text("photo_id").references(() => photos.id),
+    lat: real("lat").notNull(),
+    lng: real("lng").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("site_checks_site_created_idx").on(t.siteId, t.createdAt),
+    index("site_checks_user_created_idx").on(t.userId, t.createdAt),
   ],
 );
 
@@ -264,3 +356,6 @@ export type Report = typeof reports.$inferSelect;
 export type Cleanup = typeof cleanups.$inferSelect;
 export type CleanupParticipant = typeof cleanupParticipants.$inferSelect;
 export type PointTransaction = typeof pointTransactions.$inferSelect;
+export type Site = typeof sites.$inferSelect;
+export type SiteCheck = typeof siteChecks.$inferSelect;
+export type SiteCaretaker = typeof siteCaretakers.$inferSelect;

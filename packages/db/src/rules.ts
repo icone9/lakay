@@ -14,6 +14,13 @@ export const POINTS = {
   cleanupAttended: 50,
   /** The organizer of a verified cleanup, on top of their own attendance. */
   cleanupOrganized: 100,
+  /**
+   * Whoever proposed a disposal site, and whoever set it up, once two other people have
+   * checked it "ok" on site.
+   */
+  siteAdded: 20,
+  /** Checking a site's condition on site. Once per site per day, capped per day. */
+  siteChecked: 2,
 } as const;
 
 export type PointReason = keyof typeof POINTS;
@@ -37,6 +44,18 @@ export const LIMITS = {
   earlyStartMs: 2 * 60 * 60 * 1000,
   /** Confirmations are accepted until this long after the cleanup was started. */
   confirmWindowMs: 24 * 60 * 60 * 1000,
+  /** Disposal sites one person can add per day. */
+  sitesPerDay: 3,
+  /** Two sites of the same kind closer than this are the same place. */
+  duplicateSiteRadiusM: 40,
+  /** How close (metres) someone must be to check a site. */
+  siteCheckRadiusM: 150,
+  /** Distinct people (besides the creator) who must check a site "ok" to verify it. */
+  siteChecksToVerify: 2,
+  /** Paid site checks per person per day. */
+  paidSiteChecksPerDay: 5,
+  /** How far (metres) from a cleanup we suggest disposal sites. */
+  disposalSearchRadiusM: 5000,
 } as const;
 
 /** Great-circle distance in metres. */

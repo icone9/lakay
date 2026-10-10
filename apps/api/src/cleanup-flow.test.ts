@@ -1,58 +1,18 @@
-import { resolve } from "node:path";
-import { createDb, photos, pointTransactions, reports, users, type Db } from "@lakay/db";
-import { COMMUNITIES } from "@lakay/db/communities";
-import { communities } from "@lakay/db";
+import { pointTransactions, reports, type Db } from "@lakay/db";
 import { POINTS } from "@lakay/db/rules";
-import { createClient } from "@libsql/client";
 import { eq } from "drizzle-orm";
-import { migrate } from "drizzle-orm/libsql/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Context, SessionUser } from "./lib/context";
-import { appRouter } from "./routers";
 import { balance } from "./services/points";
+import { testKit, type TestKit } from "./test-kit";
 
 const SITE = { lat: 18.5446, lng: -72.3029 };
 const NEAR = { lat: 18.5448, lng: -72.3031 }; // ~30 m away
 const FAR = { lat: 18.56, lng: -72.3029 }; // ~1.7 km away
 
 let db: Db;
-let photoSeq = 0;
-let userSeq = 0;
-
-async function freshDb() {
-  const client = createClient({ url: ":memory:" });
-  const d = createDb(client);
-  await migrate(d, { migrationsFolder: resolve(import.meta.dirname, "../../../packages/db/migrations") });
-  await d.insert(communities).values(COMMUNITIES.map((c) => ({ id: c.slug, ...c })));
-  return d;
-}
-
-async function makeUser(name: string, role = "user"): Promise<SessionUser> {
-  const [u] = await db
-    .insert(users)
-    .values({ name, email: `${name}-${++userSeq}@test`, communityId: "delmas", role })
-    .returning();
-  return { id: u!.id, name, communityId: "delmas", role, banned: false };
-}
-
-async function makePhoto(userId: string) {
-  const [p] = await db
-    .insert(photos)
-    .values({ userId, key: `k${++photoSeq}`, sha256: `h${photoSeq}` })
-    .returning();
-  return p!.id;
-}
-
-function as(user: SessionUser | null) {
-  const ctx: Context = {
-    db,
-    config: { NODE_ENV: "test", APP_URL: "http://t", AUTH_SECRET: "x", DATABASE_URL: ":memory:" },
-    auth: {} as Context["auth"],
-    storage: {} as Context["storage"],
-    getUser: async () => user,
-  };
-  return appRouter.createCaller(ctx);
-}
+let makeUser: TestKit["makeUser"];
+let makePhoto: TestKit["makePhoto"];
+let as: TestKit["as"];
 
 /** Organizer + n participants, cleanup created at SITE, starting now. */
 async function setup(participantCount = 2, reportId?: string) {
@@ -71,7 +31,7 @@ async function setup(participantCount = 2, reportId?: string) {
 }
 
 beforeEach(async () => {
-  db = await freshDb();
+  ({ db, makeUser, makePhoto, as } = await testKit());
 });
 
 describe("cleanup verification", () => {
@@ -87,7 +47,7 @@ describe("cleanup verification", () => {
     const res = await as(organizer).cleanups.submit({
       id,
       photoId: await makePhoto(organizer.id),
-      bagsCollected: 12,
+      disposal: "truck", bagsCollected: 12,
       ...NEAR,
     });
     expect(res.verified).toBe(true);
@@ -104,7 +64,7 @@ describe("cleanup verification", () => {
     const submitted = await as(organizer).cleanups.submit({
       id,
       photoId: await makePhoto(organizer.id),
-      bagsCollected: 3,
+      disposal: "truck", bagsCollected: 3,
       ...NEAR,
     });
     expect(submitted.verified).toBe(false);
@@ -144,7 +104,7 @@ describe("cleanup verification", () => {
     const res = await as(organizer).cleanups.submit({
       id,
       photoId: await makePhoto(organizer.id),
-      bagsCollected: 1,
+      disposal: "truck", bagsCollected: 1,
       ...NEAR,
     });
     // Only one non-organizer confirmation: not enough.
@@ -156,7 +116,7 @@ describe("cleanup verification", () => {
     const photoId = await makePhoto(organizer.id);
     await as(organizer).cleanups.start({ id, photoId, ...NEAR });
     await expect(
-      as(organizer).cleanups.submit({ id, photoId, bagsCollected: 1, ...NEAR }),
+      as(organizer).cleanups.submit({ id, photoId, disposal: "truck", bagsCollected: 1, ...NEAR }),
     ).rejects.toThrow("photo_reused");
   });
 
@@ -178,7 +138,7 @@ describe("cleanup verification", () => {
     await as(organizer).cleanups.submit({
       id,
       photoId: await makePhoto(organizer.id),
-      bagsCollected: 5,
+      disposal: "truck", bagsCollected: 5,
       ...NEAR,
     });
 
@@ -198,7 +158,7 @@ describe("cleanup verification", () => {
       await as(organizer).cleanups.submit({
         id,
         photoId: await makePhoto(organizer.id),
-        bagsCollected: 1,
+        disposal: "truck", bagsCollected: 1,
         ...NEAR,
       });
     }
@@ -256,7 +216,7 @@ describe("leaderboard", () => {
     await as(organizer).cleanups.submit({
       id,
       photoId: await makePhoto(organizer.id),
-      bagsCollected: 1,
+      disposal: "truck", bagsCollected: 1,
       ...NEAR,
     });
     const board = await as(null).leaderboard.communities({ period: "week" });
@@ -270,7 +230,7 @@ describe("impact", () => {
     const { organizer, participants, id } = await setup(2);
     await as(organizer).cleanups.start({ id, photoId: await makePhoto(organizer.id), ...NEAR });
     for (const p of participants) await as(p).cleanups.confirm({ id, ...NEAR });
-    await as(organizer).cleanups.submit({ id, photoId: await makePhoto(organizer.id), bagsCollected: 7, ...NEAR });
+    await as(organizer).cleanups.submit({ id, photoId: await makePhoto(organizer.id), disposal: "truck", bagsCollected: 7, ...NEAR });
     // A second one that never got verified must not show up.
     await setup(1);
 

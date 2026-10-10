@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CATEGORY_ICON } from "~/components/icons";
+import { SiteBadge, sitePinColor, SiteStatus } from "~/components/sites";
 import { type Bounds, LakayMap, type LakayMapHandle, type Pin } from "~/components/map/lakay-map";
 import { Text } from "~/components/text";
 import { Button, Chip, IconTile, Pill } from "~/components/ui";
@@ -17,8 +18,13 @@ import { type Coords, currentPosition, currentPositionIfAllowed, lastKnownPositi
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
-type Filter = "all" | "hotspots" | "cleanups" | "cleaned";
-type Selected = { kind: "report"; id: string } | { kind: "cleanup"; id: string } | null;
+type Filter = "all" | "hotspots" | "cleanups" | "sites" | "cleaned";
+type Kind = "report" | "cleanup" | "site";
+type Selected = { kind: Kind; id: string } | null;
+
+/** Pin ids carry their kind: "r:…", "c:…", "s:…". */
+const PREFIX: Record<Kind, string> = { report: "r", cleanup: "c", site: "s" };
+const KIND_OF: Record<string, Kind> = { r: "report", c: "cleanup", s: "site" };
 
 /** Street level around the viewer; commune level when we don't know where they are. */
 const ZOOM = 15;
@@ -45,6 +51,7 @@ export default function MapScreen() {
 
   const reports = trpc.reports.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
   const cleanups = trpc.cleanups.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
+  const sites = trpc.sites.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
 
   // Instant guess from the last fix, then a fresh one if location is already allowed.
   useEffect(() => {
@@ -71,6 +78,7 @@ export default function MapScreen() {
   const showReport = (status: string) =>
     filter === "all" ? status !== "rejected" : filter === "hotspots" ? status === "open" || status === "planned" : filter === "cleaned" && status === "cleaned";
   const showCleanups = filter === "all" || filter === "cleanups";
+  const showSites = filter === "all" || filter === "sites";
 
   const pins = useMemo<Pin[]>(() => {
     const out: Pin[] = [];
@@ -90,18 +98,25 @@ export default function MapScreen() {
         out.push({ id: `c:${c.id}`, lat: c.lat, lng: c.lng, color: colors.blue, icon: "users" });
       }
     }
+    if (showSites) {
+      for (const s of sites.data ?? []) {
+        out.push({ id: `s:${s.id}`, lat: s.lat, lng: s.lng, color: sitePinColor(s), icon: "recycle" });
+      }
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reports.data, cleanups.data, filter]);
+  }, [reports.data, cleanups.data, sites.data, filter]);
 
   const report = selected?.kind === "report" ? reports.data?.find((r) => r.id === selected.id) : undefined;
   const cleanup = selected?.kind === "cleanup" ? cleanups.data?.find((c) => c.id === selected.id) : undefined;
+  const site = selected?.kind === "site" ? sites.data?.find((s) => s.id === selected.id) : undefined;
   const away = (p: { lat: number; lng: number }) => (here ? t("homeX.away", { d: formatDistance(distanceM(here, p)) }) : null);
 
   const filters: { key: Filter; label: string }[] = [
     { key: "all", label: t("mapX.all") },
     { key: "hotspots", label: t("mapX.hotspots") },
     { key: "cleanups", label: t("mapX.cleanups") },
+    { key: "sites", label: t("mapX.sites") },
     { key: "cleaned", label: t("mapX.cleaned") },
   ];
 
@@ -113,12 +128,12 @@ export default function MapScreen() {
         center={home}
         zoom={COMMUNE_ZOOM}
         pins={pins}
-        activeId={selected ? `${selected.kind === "report" ? "r" : "c"}:${selected.id}` : null}
+        activeId={selected ? `${PREFIX[selected.kind]}:${selected.id}` : null}
         me={here}
         onMapPress={() => setSelected(null)}
         onPinPress={(id) => {
-          const [kind, raw] = id.split(":") as ["r" | "c", string];
-          setSelected({ kind: kind === "r" ? "report" : "cleanup", id: raw });
+          const [prefix, raw] = id.split(":") as [string, string];
+          setSelected({ kind: KIND_OF[prefix]!, id: raw });
         }}
         onRegionChange={(b) => setBounds(clamp(b))}
       />
@@ -201,6 +216,23 @@ export default function MapScreen() {
               <CloseButton onPress={() => setSelected(null)} />
             </View>
             <Button small label={t("mapX.seeCleanup")} onPress={() => router.push(`/cleanup/${cleanup.id}`)} />
+          </View>
+        ) : null}
+
+        {site ? (
+          <View style={shadow} className="gap-4 rounded-[28px] bg-card p-4">
+            <View className="flex-row items-center gap-3">
+              <SiteBadge kind={site.kind} size={52} />
+              <View className="flex-1 gap-1">
+                <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>{site.name}</Text>
+                <Text className="text-[13px] text-muted">
+                  {[t(`sites.kinds.${site.kind}`), away(site)].filter(Boolean).join(" · ")}
+                </Text>
+                <SiteStatus site={site} />
+              </View>
+              <CloseButton onPress={() => setSelected(null)} />
+            </View>
+            <Button small label={t("mapX.seeSite")} onPress={() => router.push(`/sites/${site.id}`)} />
           </View>
         ) : null}
       </View>

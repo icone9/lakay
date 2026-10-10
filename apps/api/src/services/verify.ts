@@ -117,7 +117,7 @@ export async function payCleanup(db: Db, cleanupId: string, now = new Date()) {
   }
 }
 
-async function communitiesOf(db: Db, userIds: string[]) {
+export async function communitiesOf(db: Db, userIds: string[]) {
   if (userIds.length === 0) return new Map<string, string | null>();
   const rows = await db
     .select({ id: users.id, communityId: users.communityId })

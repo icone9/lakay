@@ -8,7 +8,7 @@ import { Press3D } from "~/components/ui";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
 
-/** The "+" sheet. Two choices, both big and in colour. */
+/** The "+" sheet. Three choices, big and in colour. */
 export default function Action() {
   const { t } = useI18n();
   return (
@@ -20,6 +20,7 @@ export default function Action() {
             <Text className="mb-1 font-display text-[28px] leading-[32px] text-ink">{t("action.title")}</Text>
             <Option bg={colors.orange} emoji="camera" title={t("action.report")} hint={t("action.reportHint")} onPress={() => router.replace("/report/new")} />
             <Option bg={colors.purple} emoji="broom" title={t("action.organize")} hint={t("action.organizeHint")} onPress={() => router.replace("/cleanup/new")} />
+            <Option bg={colors.cyan} emoji="wastebasket" title={t("action.site")} hint={t("action.siteHint")} onPress={() => router.replace("/sites/new")} />
           </View>
         </SafeAreaView>
       </Pressable>

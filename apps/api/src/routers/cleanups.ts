@@ -1,9 +1,11 @@
 import {
   cleanupParticipants,
   cleanups,
+  DISPOSAL_METHODS,
   photos,
   pointTransactions,
   reports,
+  sites,
   users,
   type Cleanup,
 } from "@lakay/db";
@@ -222,6 +224,13 @@ export const cleanupsRouter = router({
       const url = (id: string | null) =>
         id && keys.get(id) ? mediaUrl(ctx.config, keys.get(id)!) : null;
 
+      const [disposalSite] = cleanup.disposalSiteId
+        ? await ctx.db
+            .select({ id: sites.id, name: sites.name, kind: sites.kind })
+            .from(sites)
+            .where(eq(sites.id, cleanup.disposalSiteId))
+        : [];
+
       const organizer = participants.find((p) => p.userId === cleanup.organizerId);
       const me = viewer ? participants.find((p) => p.userId === viewer.id) : undefined;
       const confirmations = participants.filter(
@@ -234,6 +243,7 @@ export const cleanupsRouter = router({
         beforeUrl: url(cleanup.beforePhotoId),
         afterUrl: url(cleanup.afterPhotoId),
         reportPhotoUrl: url(report?.photoId ?? null),
+        disposalSite: disposalSite ?? null,
         participants: participants.map((p) => ({
           userId: p.userId,
           name: p.name,
@@ -311,6 +321,9 @@ export const cleanupsRouter = router({
         id: z.string(),
         photoId: z.string(),
         bagsCollected: z.number().int().min(0).max(1000),
+        /** Where the bags went. A cleanup whose bags stay on the corner doesn't last. */
+        disposal: z.enum(DISPOSAL_METHODS),
+        disposalSiteId: z.string().optional(),
         ...latLng,
       }),
     )
@@ -319,6 +332,12 @@ export const cleanupsRouter = router({
       if (cleanup.organizerId !== ctx.user.id) fail("FORBIDDEN", "organizer_only");
       if (cleanup.status !== "active") fail("BAD_REQUEST", "wrong_status");
       assertNear(cleanup, input, LIMITS.organizerRadiusM);
+      if (input.disposal === "site") {
+        const [site] = input.disposalSiteId
+          ? await ctx.db.select({ stage: sites.stage }).from(sites).where(eq(sites.id, input.disposalSiteId))
+          : [];
+        if (!site || site.stage !== "active") fail("BAD_REQUEST", "site_invalid");
+      }
       await assertPhotoUsable(ctx.db, ctx.user.id, input.photoId);
 
       const updated = await ctx.db
@@ -327,6 +346,8 @@ export const cleanupsRouter = router({
           status: "submitted",
           afterPhotoId: input.photoId,
           bagsCollected: input.bagsCollected,
+          disposal: input.disposal,
+          disposalSiteId: input.disposal === "site" ? input.disposalSiteId! : null,
           submittedAt: new Date(),
         })
         .where(and(eq(cleanups.id, cleanup.id), eq(cleanups.status, "active")))

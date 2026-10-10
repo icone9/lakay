@@ -5,6 +5,7 @@ import { impactRouter } from "./impact";
 import { leaderboardRouter } from "./leaderboard";
 import { meRouter } from "./me";
 import { reportsRouter } from "./reports";
+import { sitesRouter } from "./sites";
 
 export const appRouter = router({
   me: meRouter,
@@ -13,6 +14,7 @@ export const appRouter = router({
   cleanups: cleanupsRouter,
   leaderboard: leaderboardRouter,
   impact: impactRouter,
+  sites: sitesRouter,
 });
 
 export type AppRouter = typeof appRouter;

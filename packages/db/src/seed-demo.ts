@@ -1,6 +1,6 @@
 /**
  * Demo content for previewing the app locally: people, hotspots, cleanups in every
- * state, and points. Every row id starts with "demo-" and is replaced on each run.
+ * state, disposal sites, and points. Every row id starts with "demo-" and is replaced on each run.
  * Never run against production.
  *
  * Sign in as the demo user with +509 3700 0001 (the code prints in the API terminal).
@@ -18,6 +18,9 @@ import {
   pointTransactions,
   reports,
   sessions,
+  siteCaretakers,
+  siteChecks,
+  sites,
   users,
 } from "./index";
 
@@ -41,6 +44,9 @@ const near = (dLat: number, dLng: number) => ({ lat: D.lat + dLat, lng: D.lng + 
 await db.delete(pointTransactions).where(or(like(pointTransactions.id, "demo-%"), like(pointTransactions.userId, "demo-%")));
 await db.delete(cleanupParticipants).where(like(cleanupParticipants.cleanupId, "demo-%"));
 await db.delete(cleanups).where(like(cleanups.id, "demo-%"));
+await db.delete(siteChecks).where(like(siteChecks.siteId, "demo-%"));
+await db.delete(siteCaretakers).where(like(siteCaretakers.siteId, "demo-%"));
+await db.delete(sites).where(like(sites.id, "demo-%"));
 await db.delete(reports).where(like(reports.id, "demo-%"));
 await db.delete(photos).where(like(photos.id, "demo-%"));
 await db.delete(sessions).where(like(sessions.userId, "demo-%"));
@@ -55,6 +61,11 @@ for (let i = 1; i <= 6; i++) {
     copyFileSync(resolve(`demo/${kind}-${i}.jpg`), resolve(uploads, `${kind}-${i}.jpg`));
     photoRows.push({ id: `demo-${kind}-${i}`, userId: "demo-jean", key: `photos/demo/${kind}-${i}.jpg`, sha256: `demo-${kind}-${i}` });
   }
+}
+// Sites reuse the clean "after" shots: a tidy corner is what a working site looks like.
+for (let i = 1; i <= 5; i++) {
+  copyFileSync(resolve(`demo/after-${i + 1}.jpg`), resolve(uploads, `site-${i}.jpg`));
+  photoRows.push({ id: `demo-site-${i}`, userId: "demo-jean", key: `photos/demo/site-${i}.jpg`, sha256: `demo-site-${i}` });
 }
 
 // ─── People ────────────────────────────────────────────────────────────────────
@@ -91,6 +102,59 @@ await db.insert(reports).values([
   { id: "demo-r5", userId: "demo-jean", communityId: "delmas", photoId: "demo-before-6", ...near(0.0015, 0.0025), category: "plastic", severity: "large", status: "planned", clientId: "demo-r5", createdAt: new Date(now - 3 * DAY) },
 ]);
 
+// ─── Disposal sites ────────────────────────────────────────────────────────────
+await db.insert(sites).values([
+  // Verified and running: where demo-c1's bags went.
+  {
+    id: "demo-s1", createdBy: "demo-jean", communityId: "delmas", kind: "collection", name: "Pwen kamyon Delmas 33",
+    schedule: "Lendi, mèkredi, vandredi · 6è–9è maten", note: "Mete sak yo bò mi a, pa nan kanal la.",
+    photoId: "demo-site-1", ...near(-0.0015, -0.0012), stage: "active", condition: "ok",
+    activatedBy: "demo-jean", activatedAt: new Date(now - 30 * DAY), verifiedAt: new Date(now - 28 * DAY),
+    lastCheckedAt: new Date(now - 6 * HOUR), createdAt: new Date(now - 30 * DAY),
+  },
+  // Running but full today — the reason caretakers check.
+  {
+    id: "demo-s2", createdBy: "demo-marie", communityId: "delmas", kind: "bin", name: "Poubèl mache Delmas 32",
+    photoId: "demo-site-2", ...near(0.0022, 0.0012), stage: "active", condition: "full",
+    activatedBy: "demo-marie", activatedAt: new Date(now - 12 * DAY),
+    lastCheckedAt: new Date(now - 3 * HOUR), createdAt: new Date(now - 12 * DAY),
+  },
+  {
+    id: "demo-s3", createdBy: "demo-wood", communityId: "delmas", kind: "recycling", name: "Resiklaj Ti Wood",
+    schedule: "Chak jou · 8è–4è", note: "Pran boutèy plastik ak kanèt. Lave yo anvan.",
+    photoId: "demo-site-3", ...near(-0.0035, 0.003), stage: "active", condition: "ok",
+    activatedBy: "demo-wood", activatedAt: new Date(now - 20 * DAY), verifiedAt: new Date(now - 18 * DAY),
+    lastCheckedAt: new Date(now - 2 * DAY), createdAt: new Date(now - 20 * DAY),
+  },
+  // Ideas the neighborhood is rallying around.
+  {
+    id: "demo-s4", createdBy: "demo-me", communityId: "delmas", kind: "bin", name: "Kwen Ri Kanapevè",
+    note: "Kote sa a toujou sal. Yon gwo poubèl ta rezoud pwoblèm nan.",
+    photoId: "demo-site-4", ...near(0.0045, -0.0018), stage: "proposed", lastCheckedAt: new Date(now - 4 * DAY), createdAt: new Date(now - 4 * DAY),
+  },
+  {
+    id: "demo-s5", createdBy: "demo-rose", communityId: "delmas", kind: "compost", name: "Jaden konpòs lekòl la",
+    note: "Lekòl la dakò. Nou bezwen 3 moun pou bati bwat la.",
+    photoId: "demo-site-5", ...near(0.005, 0.0035), stage: "proposed", lastCheckedAt: new Date(now - DAY), createdAt: new Date(now - DAY),
+  },
+]);
+const care = (siteId: string, ids: string[]) => ids.map((userId) => ({ siteId, userId }));
+await db.insert(siteCaretakers).values([
+  ...care("demo-s1", ["demo-jean", "demo-me", "demo-marie", "demo-wood"]),
+  ...care("demo-s2", ["demo-marie", "demo-wood"]),
+  ...care("demo-s3", ["demo-wood"]),
+  ...care("demo-s4", ["demo-me", "demo-jean", "demo-sandra"]),
+  ...care("demo-s5", ["demo-rose"]),
+]);
+await db.insert(siteChecks).values([
+  { id: "demo-k1", siteId: "demo-s1", userId: "demo-jean", result: "setup", photoId: null, ...near(-0.0015, -0.0012), createdAt: new Date(now - 30 * DAY) },
+  { id: "demo-k2", siteId: "demo-s1", userId: "demo-marie", result: "ok", ...near(-0.0015, -0.0012), createdAt: new Date(now - 29 * DAY) },
+  { id: "demo-k3", siteId: "demo-s1", userId: "demo-me", result: "ok", ...near(-0.0015, -0.0012), createdAt: new Date(now - 28 * DAY) },
+  { id: "demo-k4", siteId: "demo-s1", userId: "demo-wood", result: "full", ...near(-0.0015, -0.0012), createdAt: new Date(now - 3 * DAY) },
+  { id: "demo-k5", siteId: "demo-s1", userId: "demo-jean", result: "ok", ...near(-0.0015, -0.0012), createdAt: new Date(now - 6 * HOUR) },
+  { id: "demo-k6", siteId: "demo-s2", userId: "demo-wood", result: "full", ...near(0.0022, 0.0012), createdAt: new Date(now - 3 * HOUR) },
+]);
+
 // ─── Cleanups ──────────────────────────────────────────────────────────────────
 await db.insert(cleanups).values([
   // Verified, with the demo user in it — the celebration screen.
@@ -98,13 +162,13 @@ await db.insert(cleanups).values([
     id: "demo-c1", organizerId: "demo-jean", communityId: "delmas", reportId: "demo-r4",
     title: "Netwaye Delmas 33", description: "Netwaye zòn nan alantou mache Delmas 33. Pote gan ak sak si w genyen.",
     ...near(-0.001, -0.002), startsAt: new Date(now - 8 * DAY), status: "verified",
-    beforePhotoId: "demo-before-1", afterPhotoId: "demo-after-1", bagsCollected: 83,
+    beforePhotoId: "demo-before-1", afterPhotoId: "demo-after-1", bagsCollected: 83, disposal: "site", disposalSiteId: "demo-s1",
     startedAt: new Date(now - 8 * DAY), submittedAt: new Date(now - 8 * DAY + 3 * HOUR), verifiedAt: new Date(now - 8 * DAY + 4 * HOUR),
   },
   {
     id: "demo-c2", organizerId: "demo-rose", communityId: "carrefour",
     title: "Plaj Kafou pwòp", ...near(-0.004, -0.09), startsAt: new Date(now - 3 * DAY), status: "verified",
-    beforePhotoId: "demo-before-2", afterPhotoId: "demo-after-2", bagsCollected: 41,
+    beforePhotoId: "demo-before-2", afterPhotoId: "demo-after-2", bagsCollected: 41, disposal: "truck",
     startedAt: new Date(now - 3 * DAY), submittedAt: new Date(now - 3 * DAY + 2 * HOUR), verifiedAt: new Date(now - 3 * DAY + 5 * HOUR),
   },
   // Upcoming, organised by someone else — join / event page.

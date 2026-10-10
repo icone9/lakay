@@ -1,3 +1,4 @@
+import type { PointReason } from "@lakay/db/rules";
 import { LEVELS } from "@lakay/db/rules";
 import { router } from "expo-router";
 import { Lock, MapPin } from "lucide-react-native";
@@ -123,7 +124,7 @@ export default function Profile() {
               <View key={h.id}>
                 {i > 0 ? <Divider /> : null}
                 <Row
-                  title={t(`profile.reasons.${h.reason as "cleanupAttended" | "cleanupOrganized" | "reportCleaned"}`)}
+                  title={t(`profile.reasons.${h.reason as PointReason}`)}
                   subtitle={formatWhen(h.createdAt)}
                   trailing={
                     <View className="rounded-full bg-lime px-3 py-1">

@@ -140,6 +140,18 @@ export default function Home() {
         </View>
       </Section>
 
+      {/* Where the bags go */}
+      <Pressable onPress={() => router.push("/sites")} accessibilityRole="button" className="flex-row items-center gap-4 rounded-[28px] bg-purple p-5 active:opacity-90">
+        <View className="flex-1 gap-1">
+          <Text className="font-display text-[22px] leading-[26px] text-white">{t("sites.homeTitle")}</Text>
+          <Text className="text-[14px] font-semibold leading-5 text-white/85">{t("sites.homeBody")}</Text>
+          <View className="mt-2 self-start rounded-full bg-white px-4 py-2">
+            <Text className="text-[14px] font-bold text-ink">{t("sites.homeCta")}</Text>
+          </View>
+        </View>
+        <Emoji name="recyclingSymbol" size={76} />
+      </Pressable>
+
       {/* Level */}
       {m && level ? (
         <Card onPress={() => router.push("/profile")} className="gap-3 p-5">

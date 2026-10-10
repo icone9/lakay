@@ -33,3 +33,43 @@ export const CLEANUP_STATUSES = [
   "cancelled",
 ] as const;
 export type CleanupStatus = (typeof CLEANUP_STATUSES)[number];
+
+/**
+ * Where trash can go once it's collected. Cleanups only last if the bags have somewhere
+ * to go, so every kind here is a real, permanent place someone can walk to.
+ */
+export const SITE_KINDS = [
+  /** A corner where the town hall / SMCRS truck picks up. */
+  "collection",
+  /** A public bin or skip. */
+  "bin",
+  /** An official dumping ground. */
+  "dump",
+  /** Someone who buys or takes plastic, metal or glass. */
+  "recycling",
+  /** A place that takes food and garden waste. */
+  "compost",
+] as const;
+export type SiteKind = (typeof SITE_KINDS)[number];
+
+/**
+ * proposed → a spot neighbors think could work (an empty corner for a bin, a place the
+ *            truck could stop). People join as caretakers to make it happen.
+ * active   → it's really there and in use (set up with an on-site photo, or added as
+ *            already existing).
+ * removed  → gone, or never real. Hidden.
+ */
+export const SITE_STAGES = ["proposed", "active", "removed"] as const;
+export type SiteStage = (typeof SITE_STAGES)[number];
+
+/** How an active site is doing, from the latest check by someone standing there. */
+export const SITE_CONDITIONS = ["ok", "full", "closed"] as const;
+export type SiteCondition = (typeof SITE_CONDITIONS)[number];
+
+/** A visit's outcome. "setup" turns a proposed site into an active one. */
+export const SITE_CHECK_RESULTS = ["setup", "ok", "full", "closed"] as const;
+export type SiteCheckResult = (typeof SITE_CHECK_RESULTS)[number];
+
+/** Where a cleanup's bags went. "waiting" is allowed, but it's the gap we want to see. */
+export const DISPOSAL_METHODS = ["site", "truck", "waiting"] as const;
+export type DisposalMethod = (typeof DISPOSAL_METHODS)[number];
