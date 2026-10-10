@@ -22,7 +22,7 @@ const services: Services = {
 };
 
 const app = createApp(() => services);
-const port = Number(process.env.PORT ?? 3001);
+const port = Number(process.env.PORT ?? 3101);
 
 serve({ fetch: app.fetch, port, hostname: "0.0.0.0" }, (info) => {
   console.log(`Lakay API on http://localhost:${info.port} (public: ${config.APP_URL})`);

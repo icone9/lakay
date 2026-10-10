@@ -2,7 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 /**
  * EXPO_PUBLIC_API_URL points the app at the API. Unset in development, the app uses
- * the Metro host's IP on port 3001 (see lib/config.ts), so a phone on the same Wi-Fi
+ * the Metro host's IP on port 3101 (see lib/config.ts), so a phone on the same Wi-Fi
  * reaches `pnpm dev:api` with no setup.
  */
 const config: ExpoConfig = {

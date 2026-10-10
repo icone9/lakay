@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { sessionCookieHeader } from "./auth";
 import { getApiUrl } from "./config";
+import { fetchWithTimeout } from "./fetch-timeout";
 import type { Coords } from "./location";
 import { PermissionError } from "./location";
 
@@ -52,12 +53,13 @@ export async function uploadPhoto(uri: string, coords?: Coords): Promise<{ id: s
 
   let res: Response;
   try {
-    res = await fetch(`${getApiUrl()}/api/photos`, {
+    // Photos are slow on 3G: give them longer than other calls.
+    res = await fetchWithTimeout(`${getApiUrl()}/api/photos`, {
       method: "POST",
       body: form,
       headers: await sessionCookieHeader(),
       credentials: "include",
-    });
+    }, 60_000);
   } catch {
     throw new UploadError("offline", false);
   }

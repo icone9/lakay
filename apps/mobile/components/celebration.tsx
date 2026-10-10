@@ -17,7 +17,7 @@ import { Emoji } from "./emoji";
 import { Text } from "./text";
 import { CountUp } from "./ui";
 
-const CONFETTI = [colors.primary, colors.gold, colors.red, colors.blue, colors.purple, colors.orange];
+const CONFETTI = [colors.lime, colors.purple, colors.pink, colors.orange, colors.cyan];
 
 /** Twenty-four flat pieces, falling once. Felt, not decorative wallpaper. */
 function Confetti() {
@@ -95,8 +95,8 @@ export function Celebration({
         <Animated.View style={partyStyle}>
           <Emoji name="partyPopper" size={96} />
         </Animated.View>
-        <Text className="text-[32px] font-black text-primary-dark">{t("cleanup.verifiedTitle")}</Text>
-        <Text className="text-[16px] font-bold text-muted">{title}</Text>
+        <Text className="font-display text-[38px] leading-[42px] text-ink">{t("cleanup.verifiedTitle")}</Text>
+        <Text className="text-[16px] font-semibold text-muted">{title}</Text>
       </View>
 
       <View className="flex-row gap-2">
@@ -105,18 +105,18 @@ export function Celebration({
       </View>
 
       <View className="flex-row gap-3">
-        <Tile emoji="peopleHugging" value={people} label={t("cleanupX.people")} tone="bg-blue-soft border-blue" />
-        <Tile emoji="shoppingBags" value={bags} label={t("cleanupX.bags")} tone="bg-purple-soft border-purple" />
+        <Tile emoji="peopleHugging" value={people} label={t("cleanupX.people")} tone="bg-cyan" />
+        <Tile emoji="shoppingBags" value={bags} label={t("cleanupX.bags")} tone="bg-orange" />
       </View>
 
       {pointsEarned > 0 ? (
         // Animated.View only carries the transform; NativeWind classes don't reach it.
         <Animated.View style={popStyle}>
-          <View className="flex-row items-center gap-4 rounded-3xl border-b-[6px] border-gold-shadow bg-gold px-5 py-4">
+          <View className="flex-row items-center gap-4 rounded-[28px] bg-lime px-5 py-5">
             <Emoji name="gemStone" size={56} />
             <View>
-              <CountUp value={pointsEarned} format={(n) => `+${n}`} duration={1200} className="text-[38px] font-black leading-[42px] text-ink" />
-              <Text className="text-[15px] font-extrabold text-ink/75">{t("cleanupX.pointsEarned")}</Text>
+              <CountUp value={pointsEarned} format={(n) => `+${n}`} duration={1200} className="font-display text-[44px] leading-[46px] text-ink" />
+              <Text className="text-[15px] font-bold text-ink/75">{t("cleanupX.pointsEarned")}</Text>
             </View>
           </View>
         </Animated.View>
@@ -128,7 +128,7 @@ export function Celebration({
 function Labeled({ label, tone, url }: { label: string; tone: string; url: string | null }) {
   return (
     <View className="flex-1">
-      <Image source={{ uri: resolveMediaUrl(url) }} style={{ height: 200, borderRadius: 22, backgroundColor: colors.border }} contentFit="cover" />
+      <Image source={{ uri: resolveMediaUrl(url) }} style={{ height: 200, borderRadius: 24, backgroundColor: colors.surface }} contentFit="cover" />
       <View style={{ backgroundColor: tone }} className="absolute left-2.5 top-2.5 rounded-full px-3 py-1">
         <Text className="text-[12px] font-bold text-white">{label}</Text>
       </View>
@@ -138,11 +138,11 @@ function Labeled({ label, tone, url }: { label: string; tone: string; url: strin
 
 function Tile({ emoji, value, label, tone }: { emoji: "peopleHugging" | "shoppingBags"; value: number; label: string; tone: string }) {
   return (
-    <View className={`flex-1 flex-row items-center gap-3 rounded-3xl border-2 border-b-4 px-4 py-3 ${tone}`}>
+    <View className={`flex-1 flex-row items-center gap-3 rounded-[24px] px-4 py-4 ${tone}`}>
       <Emoji name={emoji} size={40} />
       <View>
-        <Text className="text-[26px] font-black text-ink">{value}</Text>
-        <Text className="-mt-1 text-[13px] font-extrabold text-muted">{label}</Text>
+        <Text className="font-display text-[28px] text-ink">{value}</Text>
+        <Text className="-mt-1 text-[13px] font-bold text-ink/70">{label}</Text>
       </View>
     </View>
   );

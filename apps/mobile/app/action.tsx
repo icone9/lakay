@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ChevronRight } from "lucide-react-native";
+import { ArrowUpRight } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Emoji, type EmojiName } from "~/components/emoji";
@@ -8,18 +8,18 @@ import { Press3D } from "~/components/ui";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
 
-/** The centre "+" sheet. Two choices, both big. */
+/** The "+" sheet. Two choices, both big and in colour. */
 export default function Action() {
   const { t } = useI18n();
   return (
     <Pressable className="flex-1 justify-end bg-ink/50" onPress={() => router.back()}>
       <Pressable onPress={() => undefined}>
-        <SafeAreaView edges={["bottom"]} className="rounded-t-3xl bg-background">
+        <SafeAreaView edges={["bottom"]} className="rounded-t-[32px] bg-background">
           <View className="gap-3 px-5 pb-4 pt-3">
-            <View className="mb-2 h-1.5 w-12 self-center rounded-full bg-border" />
-            <Text className="mb-1 text-[24px] font-black text-ink">{t("action.title")}</Text>
-            <Option emoji="camera" title={t("action.report")} hint={t("action.reportHint")} onPress={() => router.replace("/report/new")} />
-            <Option emoji="broom" title={t("action.organize")} hint={t("action.organizeHint")} onPress={() => router.replace("/cleanup/new")} />
+            <View className="mb-2 h-1.5 w-12 self-center rounded-full bg-border-dark" />
+            <Text className="mb-1 font-display text-[28px] leading-[32px] text-ink">{t("action.title")}</Text>
+            <Option bg={colors.orange} emoji="camera" title={t("action.report")} hint={t("action.reportHint")} onPress={() => router.replace("/report/new")} />
+            <Option bg={colors.purple} emoji="broom" title={t("action.organize")} hint={t("action.organizeHint")} onPress={() => router.replace("/cleanup/new")} />
           </View>
         </SafeAreaView>
       </Pressable>
@@ -27,16 +27,18 @@ export default function Action() {
   );
 }
 
-function Option(props: { emoji: EmojiName; title: string; hint: string; onPress: () => void }) {
+function Option(props: { bg: string; emoji: EmojiName; title: string; hint: string; onPress: () => void }) {
   return (
-    <Press3D face={colors.card} edge={colors.border} border={colors.border} radius={24} onPress={props.onPress} accessibilityLabel={props.title}>
-      <View className="flex-row items-center gap-4 p-4">
-        <Emoji name={props.emoji} size={52} />
-        <View className="flex-1 gap-1">
-          <Text className="text-[18px] font-black text-ink">{props.title}</Text>
-          <Text className="text-[14px] leading-5 text-muted">{props.hint}</Text>
+    <Press3D face={props.bg} radius={28} onPress={props.onPress} accessibilityLabel={props.title}>
+      <View className="min-h-[124px] flex-row items-center gap-3 p-5">
+        <View className="flex-1 gap-1.5">
+          <Text className="font-display text-[22px] text-white">{props.title}</Text>
+          <Text className="text-[14px] font-semibold leading-5 text-white/85">{props.hint}</Text>
         </View>
-        <ChevronRight color={colors.faint} size={22} strokeWidth={2.75} />
+        <Emoji name={props.emoji} size={70} />
+        <View className="absolute right-4 top-4 h-8 w-8 items-center justify-center rounded-full bg-white/25">
+          <ArrowUpRight color="#fff" size={18} strokeWidth={2.5} />
+        </View>
       </View>
     </Press3D>
   );

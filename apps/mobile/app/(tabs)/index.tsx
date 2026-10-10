@@ -1,8 +1,8 @@
 import { boundingBox, distanceM, LEVELS } from "@lakay/db/rules";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { CloudUpload, MapPin } from "lucide-react-native";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { CalendarDays, ChevronRight, CloudUpload } from "lucide-react-native";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { Text } from "~/components/text";
@@ -10,19 +10,20 @@ import {
   Avatar,
   Button,
   Card,
-  CountUp,
   Divider,
   EmptyState,
+  Headline,
   IconTile,
+  PointsChip,
   Press3D,
   ProgressBar,
   Row,
   Screen,
   Section,
-  Stat,
+  SeeAll,
 } from "~/components/ui";
 import { resolveMediaUrl } from "~/lib/config";
-import { formatDistance, formatNumber, formatWhen } from "~/lib/format";
+import { formatDistance, formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { type Coords, lastKnownPosition } from "~/lib/location";
 import { usePendingReports } from "~/lib/queue";
@@ -45,170 +46,151 @@ export default function Home() {
   const upcoming = trpc.cleanups.upcoming.useQuery({ communityId: me.data?.communityId ?? undefined });
   const hotspots = trpc.reports.inBounds.useQuery(box!, { enabled: Boolean(box) });
   const recent = trpc.cleanups.recent.useQuery();
-  const ranking = trpc.leaderboard.communities.useQuery({ period: "month" });
 
-  const rank = ranking.data?.findIndex((r) => r.communityId === me.data?.communityId) ?? -1;
   const refreshing = me.isRefetching || upcoming.isRefetching || recent.isRefetching;
-  const refresh = () => Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), hotspots.refetch(), ranking.refetch()]);
+  const refresh = () => Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), hotspots.refetch()]);
 
-  // One list, nearest first: cleanups people can join, then hotspots waiting for one.
-  const nearby = useMemo(() => {
-    const dist = (p: { lat: number; lng: number }) => (here ? distanceM(here, p) : null);
-    const events = (upcoming.data ?? []).map((c) => ({ kind: "cleanup" as const, item: c, d: dist(c) }));
-    const spots = (hotspots.data ?? [])
-      .filter((r) => r.status === "open")
-      .map((r) => ({ kind: "report" as const, item: r, d: dist(r) }));
-    return [...events.slice(0, 3), ...spots.sort((a, b) => (a.d ?? 0) - (b.d ?? 0)).slice(0, 3)];
-  }, [upcoming.data, hotspots.data, here]);
+  const next = upcoming.data?.[0];
+  const spots = useMemo(
+    () =>
+      (hotspots.data ?? [])
+        .filter((r) => r.status === "open")
+        .map((r) => ({ ...r, d: here ? distanceM(here, r) : null }))
+        .sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
+        .slice(0, 3),
+    [hotspots.data, here],
+  );
 
   const m = me.data;
   const level = m?.level;
-  const next = level && level.next !== null ? LEVELS[level.index + 1] : null;
+  const nextLevel = level && level.next !== null ? LEVELS[level.index + 1] : null;
   const progress =
     m && level && level.next !== null ? (m.points - LEVELS[level.index]!.min) / (level.next - LEVELS[level.index]!.min) : 1;
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} />}>
-      {/* Greeting — the avatar opens the profile. */}
+    <Screen tabBar refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />}>
+      {/* Greeting + points */}
       <View className="flex-row items-center gap-3 pt-1">
         <Pressable onPress={() => router.push("/profile")} accessibilityRole="button" accessibilityLabel={t("tabs.profile")} hitSlop={6}>
-          <Avatar name={m?.name ?? ""} seed={m?.id} size={50} />
+          <Avatar name={m?.name ?? ""} seed={m?.id} size={48} />
         </Pressable>
         <View className="flex-1">
-          <View className="flex-row items-center gap-1.5">
-            <Text className="text-[22px] font-black text-ink">{t("homeX.hi", { name: m?.name.split(" ")[0] ?? "" })}</Text>
-            <Emoji name="wavingHand" size={26} />
-          </View>
-          <View className="flex-row items-center gap-1">
-            <MapPin color={colors.muted} size={14} strokeWidth={2.5} />
-            <Text className="text-[14px] font-bold text-muted">{m?.communityName}</Text>
-          </View>
+          <Text className="text-[13px] text-muted">{t("homeX.hello")}</Text>
+          <Text className="text-[17px] font-bold text-ink" numberOfLines={1}>{m?.name}</Text>
         </View>
+        <PointsChip points={m?.points ?? 0} onPress={() => router.push("/profile")} />
       </View>
 
-      {/* Impact */}
-      <View className="gap-4 rounded-3xl border-b-[6px] border-primary-shadow bg-primary p-5">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-[13px] font-black uppercase tracking-widest text-white/80">{t("home.yourImpact")}</Text>
-          {level ? (
-            <View className="rounded-xl border-b-[3px] border-gold-shadow bg-gold px-3 py-1">
-              <Text className="text-[12px] font-black text-ink">
-                {t("homeX.levelPill", { n: level.index + 1, name: t(`levels.${level.key}`) })}
-              </Text>
+      {/* Headline */}
+      <Headline lead={t("homeX.lead", { place: m?.communityName ?? "" })} accent={t("homeX.accent")} />
+
+      {/* Next cleanup — the one thing to do */}
+      {next ? (
+        <Press3D face={colors.lime} radius={32} onPress={() => router.push(`/cleanup/${next.id}`)} accessibilityLabel={next.title}>
+          <View className="min-h-[200px] flex-row overflow-hidden p-5">
+            <View className="z-10 flex-1 justify-between gap-4">
+              <View className="gap-3">
+                <View className="flex-row items-center gap-1.5 self-start rounded-full bg-ink px-3 py-1.5">
+                  <CalendarDays color={colors.lime} size={14} strokeWidth={2.5} />
+                  <Text className="text-[12px] font-bold text-white">{formatWhen(next.startsAt)}</Text>
+                </View>
+                <Text className="font-display text-[26px] leading-[28px] text-ink" numberOfLines={2}>{next.title}</Text>
+                <Text className="text-[14px] font-semibold text-ink/70">
+                  {[t("homeX.going", { n: next.participants }), here ? formatDistance(distanceM(here, next)) : null].filter(Boolean).join(" · ")}
+                </Text>
+              </View>
+              <View className="flex-row items-center gap-2 self-start rounded-full bg-ink py-2.5 pl-4 pr-3">
+                <Text className="text-[14px] font-bold text-white">{t("homeX.see")}</Text>
+                <ChevronRight color="#fff" size={16} strokeWidth={3} />
+              </View>
             </View>
-          ) : null}
-        </View>
-        <View className="flex-row items-center gap-3">
-          <Emoji name="fire" size={54} />
-          <View>
-            <CountUp value={m?.points ?? 0} format={formatNumber} className="text-[48px] font-black leading-[52px] text-white" />
-            <Text className="-mt-1 text-[16px] font-extrabold text-white/85">{t("common.points")}</Text>
+            <View className="absolute -bottom-3 -right-4" style={{ transform: [{ rotate: "-14deg" }] }}>
+              <Emoji name="broom" size={150} />
+            </View>
+          </View>
+        </Press3D>
+      ) : (
+        <View className="flex-row overflow-hidden rounded-[32px] bg-lime p-5">
+          <View className="z-10 flex-1 gap-3">
+            <Text className="font-display text-[24px] leading-[26px] text-ink">{t("homeX.noneTitle")}</Text>
+            <Text className="text-[14px] font-semibold text-ink/70">{t("homeX.noneBody")}</Text>
+            <View className="self-start">
+              <Button small label={t("homeX.organizeCta")} onPress={() => router.push("/cleanup/new")} />
+            </View>
+          </View>
+          <View className="absolute -bottom-2 -right-3">
+            <Emoji name="seedling" size={120} />
           </View>
         </View>
-        <View className="gap-2">
-          <ProgressBar value={progress} light />
-          {next && level?.next != null && m ? (
-            <Text className="text-[13px] font-bold text-white/85">
-              {t("homeX.toNext", { n: level.next - m.points, level: t(`levels.${next.key}`) })}
-            </Text>
-          ) : null}
-        </View>
-        <View className="flex-row rounded-2xl bg-white/15 px-4 py-3">
-          <Stat light value={m?.stats.cleanups ?? 0} label={t("home.cleanups")} />
-          <Stat light value={m?.stats.reports ?? 0} label={t("home.reports")} />
-          <Stat light value={m?.stats.organized ?? 0} label={t("homeX.organized")} />
-        </View>
-      </View>
-
-      {/* Quick actions */}
-      <View className="flex-row gap-3">
-        <QuickAction emoji="camera" label={t("action.report")} onPress={() => router.push("/report/new")} />
-        <QuickAction emoji="broom" label={t("action.organize")} onPress={() => router.push("/cleanup/new")} />
-      </View>
+      )}
 
       {pending > 0 ? (
         <View className="flex-row items-center gap-3 rounded-2xl bg-orange-soft px-4 py-3">
-          <CloudUpload color={colors.amber} size={20} strokeWidth={2.5} />
-          <Text className="flex-1 font-extrabold text-amber">{t("home.pendingUploads", { n: pending })}</Text>
+          <CloudUpload color={colors.amber} size={20} />
+          <Text className="flex-1 font-semibold text-amber">{t("home.pendingUploads", { n: pending })}</Text>
         </View>
       ) : null}
 
-      {/* Community rank */}
-      <Card onPress={() => router.push("/leaderboard")} className="py-1">
-        <Row
-          icon={<IconTile tone="gold" icon={<Emoji name="trophy" size={34} />} />}
-          title={m?.communityName ?? ""}
-          subtitle={rank >= 0 ? t("homeX.rank", { rank: rank + 1 }) : t("homeX.rankNone")}
-          onPress={() => router.push("/leaderboard")}
-        />
-      </Card>
+      {/* What to do */}
+      <Section title={t("homeX.whatToday")}>
+        <View className="flex-row gap-2.5">
+          <Tile bg={colors.orange} emoji="camera" title={t("homeX.tileReport")} sub={t("homeX.tileReportSub")} onPress={() => router.push("/report/new")} />
+          <Tile bg={colors.purple} emoji="broom" title={t("homeX.tileOrganize")} sub={t("homeX.tileOrganizeSub")} onPress={() => router.push("/cleanup/new")} />
+          <Tile bg={colors.cyan} emoji="worldMap" title={t("homeX.tileMap")} sub={t("homeX.tileMapSub")} onPress={() => router.push("/map")} />
+        </View>
+      </Section>
 
-      {/* Nearby */}
-      <Section
-        title={t("homeX.nearby")}
-        action={
-          <Pressable onPress={() => router.push("/map")} hitSlop={8}>
-            <Text className="text-[14px] font-black uppercase tracking-wide text-blue">{t("homeX.seeMap")}</Text>
-          </Pressable>
-        }
-      >
-        {nearby.length === 0 ? (
-          <EmptyState
-            emoji="seedling"
-            message={t("homeX.noNearby")}
-            action={<Button small label={t("action.report")} onPress={() => router.push("/report/new")} />}
-          />
+      {/* Level */}
+      {m && level ? (
+        <Card onPress={() => router.push("/profile")} className="gap-3 p-5">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <Emoji name="glowingStar" size={26} />
+              <Text className="text-[15px] font-bold text-ink">
+                {t("homeX.levelPill", { n: level.index + 1, name: t(`levels.${level.key}`) })}
+              </Text>
+            </View>
+            <Text className="font-display text-[18px] text-ink">{m.points}</Text>
+          </View>
+          <ProgressBar value={progress} color={colors.ink} />
+          {nextLevel && level.next !== null ? (
+            <Text className="text-[13px] text-muted">{t("homeX.toNext", { n: level.next - m.points, level: t(`levels.${nextLevel.key}`) })}</Text>
+          ) : null}
+        </Card>
+      ) : null}
+
+      {/* Trash nearby */}
+      <Section title={t("homeX.nearby")} action={<SeeAll label={t("homeX.seeMap")} onPress={() => router.push("/map")} />}>
+        {spots.length === 0 ? (
+          <EmptyState emoji="seedling" message={t("homeX.noNearby")} />
         ) : (
-          <Card className="py-1">
-            {nearby.map((n, i) => (
-              <View key={`${n.kind}-${n.item.id}`}>
+          <Card className="px-4 py-1">
+            {spots.map((r, i) => (
+              <View key={r.id}>
                 {i > 0 ? <Divider /> : null}
-                {n.kind === "cleanup" ? (
-                  <Row
-                    icon={<IconTile tone="blue" icon={<Emoji name="calendar" size={30} />} />}
-                    title={n.item.title}
-                    subtitle={[formatWhen(n.item.startsAt), n.d !== null ? formatDistance(n.d) : null].filter(Boolean).join(" · ")}
-                    onPress={() => router.push(`/cleanup/${n.item.id}`)}
-                  />
-                ) : (
-                  <Row
-                    icon={<IconTile tone="red" icon={<Emoji name="wastebasket" size={30} />} />}
-                    title={t(`report.categories.${n.item.category}`)}
-                    subtitle={[n.d !== null ? formatDistance(n.d) : null, t(`report.severities.${n.item.severity}`)].filter(Boolean).join(" · ")}
-                    onPress={() => router.push(`/report/${n.item.id}`)}
-                  />
-                )}
+                <Row
+                  icon={<IconTile tone="red" size={46} icon={<Emoji name="wastebasket" size={26} />} />}
+                  title={t(`report.categories.${r.category}`)}
+                  subtitle={[r.d !== null ? formatDistance(r.d) : null, t(`report.severities.${r.severity}`)].filter(Boolean).join(" · ")}
+                  onPress={() => router.push(`/report/${r.id}`)}
+                />
               </View>
             ))}
           </Card>
         )}
       </Section>
 
-      {/* Before / after */}
+      {/* Wins */}
       {recent.data && recent.data.length > 0 ? (
-        <Section
-          title={t("home.recentWins")}
-          action={
-            <Pressable onPress={() => router.push("/impact")} hitSlop={8}>
-              <Text className="text-[14px] font-black uppercase tracking-wide text-blue">{t("gallery.seeAll")}</Text>
-            </Pressable>
-          }
-        >
+        <Section title={t("home.recentWins")} action={<SeeAll label={t("gallery.seeAll")} onPress={() => router.push("/impact")} />}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 pr-5" className="-mr-5">
             {recent.data.map((c) => (
-              <Pressable
-                key={c.id}
-                onPress={() => router.push(`/cleanup/${c.id}`)}
-                className="w-72 gap-2.5 rounded-3xl border-2 border-b-4 border-border bg-card p-2.5 active:opacity-80"
-              >
+              <Pressable key={c.id} onPress={() => router.push(`/cleanup/${c.id}`)} className="w-72 gap-3 rounded-[28px] bg-card p-2.5 active:opacity-80">
                 <View className="flex-row gap-1.5">
                   <Image source={{ uri: resolveMediaUrl(c.beforeUrl) }} style={thumb} contentFit="cover" />
                   <Image source={{ uri: resolveMediaUrl(c.afterUrl) }} style={thumb} contentFit="cover" />
                 </View>
-                <View className="flex-row items-center gap-2 px-1.5 pb-1">
-                  <Emoji name="sparkles" size={20} />
-                  <Text className="flex-1 text-[16px] font-black text-ink" numberOfLines={1}>{c.title}</Text>
-                </View>
+                <Text className="px-2 pb-2 text-[16px] font-bold text-ink" numberOfLines={1}>{c.title}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -218,17 +200,20 @@ export default function Home() {
   );
 }
 
-function QuickAction({ emoji, label, onPress }: { emoji: EmojiName; label: string; onPress: () => void }): ReactNode {
+function Tile({ bg, emoji, title, sub, onPress }: { bg: string; emoji: EmojiName; title: string; sub: string; onPress: () => void }) {
   return (
     <View className="flex-1">
-      <Press3D face={colors.card} edge={colors.border} border={colors.border} radius={24} onPress={onPress} accessibilityLabel={label}>
-        <View className="h-[136px] items-center justify-center gap-2 px-3">
-          <Emoji name={emoji} size={56} />
-          <Text className="text-center text-[15px] font-black leading-5 text-ink">{label}</Text>
+      <Press3D face={bg} radius={24} onPress={onPress} accessibilityLabel={title}>
+        <View className="h-[132px] justify-between p-3.5">
+          <Emoji name={emoji} size={42} />
+          <View>
+            <Text className="text-[16px] font-bold text-white">{title}</Text>
+            <Text className="text-[12px] font-semibold text-white/80" numberOfLines={1}>{sub}</Text>
+          </View>
         </View>
       </Press3D>
     </View>
   );
 }
 
-const thumb = { height: 120, flex: 1, borderRadius: 16, backgroundColor: colors.border };
+const thumb = { height: 120, flex: 1, borderRadius: 20, backgroundColor: colors.surface };

@@ -1,20 +1,20 @@
 import { router } from "expo-router";
-import { useState } from "react";
 import { ChevronRight } from "lucide-react-native";
-import { Emoji } from "~/components/emoji";
-import { FloatingEmoji } from "~/components/floating-emoji";
+import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Wordmark } from "~/components/logo";
+import { Emoji } from "~/components/emoji";
+import { FloatingEmoji } from "~/components/floating-emoji";
+import { LogoMark } from "~/components/logo";
 import { FONT, Text } from "~/components/text";
-import { Body, Button, Notice } from "~/components/ui";
+import { Body, Button, Headline, Notice } from "~/components/ui";
 import { authClient, normalizeHaitiPhone } from "~/lib/auth";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
 
 /** Welcome and sign-in in one: no carousel to swipe through before doing anything. */
 export default function SignIn() {
-  const { t } = useI18n();
+  const { t, errorText } = useI18n();
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -26,48 +26,71 @@ export default function SignIn() {
     if (!normalized) return setError(t("signIn.invalidPhone"));
     setBusy(true);
     setError(null);
-    const { error } = await authClient.phoneNumber.sendOtp({ phoneNumber: normalized });
-    setBusy(false);
-    if (error) return setError(t("errors.generic"));
-    setPhone(normalized);
+    try {
+      const { error } = await authClient.phoneNumber.sendOtp({ phoneNumber: normalized });
+      if (error) return setError(t("errors.generic"));
+      setPhone(normalized);
+    } catch (e) {
+      // Network failure or timeout: the API isn't reachable.
+      setError(e instanceof Error && e.name === "AbortError" ? t("connection.title") : errorText(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function verify(value = code) {
     if (!phone || value.length < 6) return;
     setBusy(true);
     setError(null);
-    const { error } = await authClient.phoneNumber.verify({ phoneNumber: phone, code: value.trim() });
-    setBusy(false);
-    if (error) return setError(t("signIn.invalidCode"));
-    router.replace("/");
+    try {
+      const { error } = await authClient.phoneNumber.verify({ phoneNumber: phone, code: value.trim() });
+      if (error) return setError(t("signIn.invalidCode"));
+      router.replace("/");
+    } catch (e) {
+      setError(e instanceof Error && e.name === "AbortError" ? t("connection.title") : errorText(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <View className="flex-1 bg-primary">
-      <SafeAreaView edges={["top"]} className="flex-1">
-        <View className="flex-1 px-6 pb-8 pt-3">
-          <Wordmark light />
-          <FloatingEmoji />
-          <View className="gap-4">
-            <Text className="text-[32px] font-black leading-[38px] text-white">{t("welcome.headline")}</Text>
+    <SafeAreaView className="flex-1 bg-background" edges={["top", "bottom"]}>
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-6 px-5 pb-6 pt-3" showsVerticalScrollIndicator={false}>
+          {/* Brand + proof */}
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <LogoMark size={34} />
+              <Text className="font-display text-[24px] text-ink">Lakay</Text>
+            </View>
             <Pressable
               onPress={() => router.push("/gallery")}
               accessibilityRole="button"
-              className="flex-row items-center gap-2 self-start rounded-2xl border-b-4 border-primary-shadow bg-white/20 px-4 py-2.5 active:opacity-80"
+              className="h-11 flex-row items-center gap-1.5 rounded-full bg-card pl-2.5 pr-3 active:opacity-70"
             >
               <Emoji name="framedPicture" size={22} />
-              <Text className="text-[15px] font-black text-white">{t("gallery.open")}</Text>
-              <ChevronRight color="#fff" size={18} strokeWidth={3} />
+              <Text className="text-[14px] font-bold text-ink">{t("gallery.open")}</Text>
+              <ChevronRight color={colors.ink} size={16} strokeWidth={2.5} />
             </Pressable>
           </View>
-        </View>
-      </SafeAreaView>
 
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <SafeAreaView edges={["bottom"]} className="rounded-t-3xl bg-background">
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="gap-4 px-6 pb-4 pt-7">
-            <Text className="text-[24px] font-black text-ink">{t("signIn.title")}</Text>
-            <Body muted>{phone ? t("signIn.codeSent", { phone }) : t("signIn.subtitle")}</Body>
+          {/* Hero: the app's world floating over colour shapes */}
+          <View className="h-[260px] overflow-hidden rounded-[32px] bg-lime">
+            <View style={[blob, { width: 170, height: 170, right: -40, top: -50, backgroundColor: colors.purple }]} />
+            <View style={[blob, { width: 140, height: 140, left: -50, bottom: -40, backgroundColor: colors.orange }]} />
+            <View style={[blob, { width: 70, height: 70, right: 70, bottom: 26, backgroundColor: colors.pink }]} />
+            <View style={[blob, { width: 46, height: 46, left: 90, top: 30, backgroundColor: colors.cyan }]} />
+            <FloatingEmoji />
+          </View>
+
+          <Headline lead={t("welcome.lead")} accent={t("welcome.accent")} />
+
+          {/* Sign in */}
+          <View className="gap-4 rounded-[28px] bg-card p-5">
+            <View className="gap-1">
+              <Text className="text-[20px] font-bold text-ink">{t("signIn.title")}</Text>
+              <Body muted>{phone ? t("signIn.codeSent", { phone }) : t("signIn.subtitle")}</Body>
+            </View>
 
             {error ? <Notice tone="red">{error}</Notice> : null}
 
@@ -88,8 +111,8 @@ export default function SignIn() {
                   placeholder="••••••"
                   placeholderTextColor={colors.faint}
                   accessibilityLabel={t("signIn.codeLabel")}
-                  className="h-16 rounded-2xl border-2 border-border bg-surface text-center text-[28px] text-ink"
-                  style={{ fontFamily: FONT.extrabold, letterSpacing: 12 }}
+                  className="h-16 rounded-2xl bg-background text-center text-[28px] text-ink"
+                  style={{ fontFamily: FONT.display, letterSpacing: 12 }}
                 />
                 <Button label={t("signIn.verify")} onPress={() => verify()} loading={busy} disabled={code.length < 6} />
                 <Button
@@ -104,10 +127,11 @@ export default function SignIn() {
               </>
             ) : (
               <>
-                <View className="h-14 flex-row items-center rounded-2xl border-2 border-border bg-surface">
-                  <View className="h-full justify-center border-r-2 border-border px-4">
-                    <Text className="text-[17px] font-black text-ink">🇭🇹 +509</Text>
+                <View className="h-14 flex-row items-center rounded-2xl bg-background">
+                  <View className="h-full justify-center px-4">
+                    <Text className="text-[16px] font-bold text-ink">🇭🇹 +509</Text>
                   </View>
+                  <View className="h-6 w-px bg-border-dark" />
                   <TextInput
                     value={phoneInput}
                     onChangeText={setPhoneInput}
@@ -123,9 +147,11 @@ export default function SignIn() {
                 <Button label={t("signIn.sendCode")} onPress={sendCode} loading={busy} />
               </>
             )}
-          </ScrollView>
-        </SafeAreaView>
+          </View>
+        </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </SafeAreaView>
   );
 }
+
+const blob = { position: "absolute" as const, borderRadius: 999 };

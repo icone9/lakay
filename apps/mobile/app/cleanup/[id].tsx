@@ -218,9 +218,9 @@ export default function CleanupDetail() {
 
           {c.status !== "verified" ? (
             <View className="flex-row gap-2">
-              <StatTile emoji="peopleHugging" value={people} label={t("cleanupX.joining")} tone="border-blue bg-blue-soft" />
-              <StatTile emoji="checkMarkButton" value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} tone="border-primary bg-primary-soft" />
-              <StatTile emoji="shoppingBags" value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} tone="border-purple bg-purple-soft" />
+              <StatTile emoji="peopleHugging" value={people} label={t("cleanupX.joining")} tone="bg-cyan" />
+              <StatTile emoji="checkMarkButton" value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} tone="bg-lime" />
+              <StatTile emoji="shoppingBags" value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} tone="bg-orange" />
             </View>
           ) : null}
 
@@ -344,10 +344,12 @@ function Shot({ label, url }: { label: string; url: string }) {
 
 function StatTile({ emoji, value, label, tone }: { emoji: EmojiName; value: React.ReactNode; label: string; tone: string }) {
   return (
-    <View className={`flex-1 items-center gap-1 rounded-3xl border-2 border-b-4 px-2 py-3 ${tone}`}>
-      <Emoji name={emoji} size={34} />
-      <Text className="text-[22px] font-black text-ink">{value}</Text>
-      <Text className="-mt-1 text-[12px] font-extrabold text-muted">{label}</Text>
+    <View className={`flex-1 gap-2 rounded-[24px] px-3 py-4 ${tone}`}>
+      <Emoji name={emoji} size={30} />
+      <View>
+        <Text className="font-display text-[26px] leading-[28px] text-ink">{value}</Text>
+        <Text className="text-[12px] font-bold text-ink/70">{label}</Text>
+      </View>
     </View>
   );
 }

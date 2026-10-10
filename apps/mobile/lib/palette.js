@@ -1,45 +1,50 @@
 /**
  * The one colour source, read by tailwind.config.js and lib/theme.ts.
  *
- * Bold & playful: white screens, saturated colours, and a darker "shadow" shade per
- * colour for the chunky 3D edge on buttons and cards. Meaning still holds: green is
- * Lakay and "clean", red is "trash here", blue is "people gathering", gold is points.
+ * Warm off-white ground, black ink and black buttons, lime as Lakay's colour, and four
+ * bright tile colours. Flat: no 3D edges, no heavy shadows. Meaning still holds where it
+ * matters — red is "trash here", blue/cyan is "people gathering", green is "clean".
  */
 module.exports = {
-  background: "#FFFFFF",
+  background: "#F5F3EE",
   card: "#FFFFFF",
-  surface: "#F7F7F5",
-  ink: "#1F2A24",
-  muted: "#6F7A74",
-  faint: "#AFB6B1",
-  border: "#E5E7E5",
-  borderDark: "#D2D6D3",
+  surface: "#ECE9E2",
+  ink: "#121412",
+  muted: "#6B6E68",
+  faint: "#A3A69F",
+  border: "#E4E0D7",
+  borderDark: "#D2CDC2",
 
-  primary: "#2DC26B",
-  primaryShadow: "#1F9A52",
-  primaryDark: "#13803F",
-  primarySoft: "#DDF7E6",
+  lime: "#C6F135",
+  limeDeep: "#4C7300",
+  limeSoft: "#EEFBC6",
 
-  blue: "#1CB0F6",
-  blueShadow: "#1690CC",
-  blueDark: "#0B6FA3",
-  blueSoft: "#DDF4FF",
+  purple: "#7C5CFF",
+  purpleShadow: "#6243E6",
+  purpleSoft: "#ECE7FF",
+  pink: "#FF4F8B",
+  pinkSoft: "#FFE3EC",
+  orange: "#FF8A1F",
+  orangeShadow: "#E07410",
+  orangeSoft: "#FFEBD9",
+  cyan: "#3FC7F2",
+  cyanSoft: "#DDF5FD",
 
-  red: "#FF4B4B",
-  redShadow: "#D93535",
-  redSoft: "#FFE1E1",
-
-  gold: "#FFC800",
+  // Semantic: "clean / verified", "trash here", "people gathering", points.
+  primary: "#22A45D",
+  primaryShadow: "#17864A",
+  primaryDark: "#137A3F",
+  primarySoft: "#DCF5E6",
+  red: "#F0443A",
+  redShadow: "#C9302A",
+  redSoft: "#FDE2E0",
+  blue: "#2E8CF0",
+  blueShadow: "#1F72CC",
+  blueDark: "#155DA8",
+  blueSoft: "#E1EEFD",
+  gold: "#FFC93C",
   goldShadow: "#E0A800",
-  goldSoft: "#FFF5CC",
-
-  orange: "#FF9600",
-  orangeShadow: "#D97E00",
-  orangeSoft: "#FFEED6",
-  amber: "#C97700",
-  amberSoft: "#FFEED6",
-
-  purple: "#CE82FF",
-  purpleShadow: "#A665D6",
-  purpleSoft: "#F4E6FF",
+  goldSoft: "#FFF4D4",
+  amber: "#B86A00",
+  amberSoft: "#FFEBD9",
 };

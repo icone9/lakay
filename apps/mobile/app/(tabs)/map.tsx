@@ -135,7 +135,7 @@ export default function MapScreen() {
       </SafeAreaView>
 
       {/* Bottom: locate + selected card */}
-      <View className="absolute bottom-0 left-0 right-0 gap-3 p-4" pointerEvents="box-none">
+      <View className="absolute bottom-[104px] left-0 right-0 gap-3 p-4" pointerEvents="box-none">
         <Pressable
           accessibilityRole="button"
           onPress={locate}
@@ -146,7 +146,7 @@ export default function MapScreen() {
         </Pressable>
 
         {report ? (
-          <View style={shadow} className="gap-4 rounded-3xl border-2 border-b-4 border-border bg-card p-4">
+          <View style={shadow} className="gap-4 rounded-[28px] bg-card p-4">
             <View className="flex-row gap-3">
               <Image source={{ uri: resolveMediaUrl(report.photoUrl) }} style={{ width: 76, height: 76, borderRadius: 16, backgroundColor: colors.border }} contentFit="cover" />
               <View className="flex-1 gap-1">
@@ -189,7 +189,7 @@ export default function MapScreen() {
         ) : null}
 
         {cleanup ? (
-          <View style={shadow} className="gap-4 rounded-3xl border-2 border-b-4 border-border bg-card p-4">
+          <View style={shadow} className="gap-4 rounded-[28px] bg-card p-4">
             <View className="flex-row items-center gap-3">
               <IconTile tone="blue" icon={<Users color={colors.blue} size={22} />} />
               <View className="flex-1 gap-0.5">

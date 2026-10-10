@@ -1,28 +1,31 @@
 import { Text as RNText, type TextProps } from "react-native";
 
 /**
- * Nunito: round, chunky, friendly — the Duolingo-ish voice of the app. Loaded at runtime
- * (works in Expo Go). React Native picks a custom font by family, not weight, so the
- * usual `font-bold`-style classes map to the matching family here and are removed —
- * leaving them would make Android fake-bold an already bold face.
+ * Two faces, loaded at runtime (works in Expo Go):
+ * - `font-display` — Bricolage Grotesque ExtraBold, for headlines and big numbers.
+ * - everything else — Plus Jakarta Sans, mapped from the usual weight classes.
  *
- * Body text sits at 600: on white, Nunito's lighter weights read thin outdoors.
+ * React Native picks a custom font by family, not weight, so the weight classes are
+ * turned into the matching family here and removed — leaving them would make Android
+ * fake-bold an already bold face.
  */
 const FAMILY: Record<string, string> = {
-  normal: "Nunito_600SemiBold",
-  medium: "Nunito_700Bold",
-  semibold: "Nunito_700Bold",
-  bold: "Nunito_800ExtraBold",
-  extrabold: "Nunito_900Black",
-  black: "Nunito_900Black",
+  normal: "PlusJakartaSans_500Medium",
+  medium: "PlusJakartaSans_600SemiBold",
+  semibold: "PlusJakartaSans_600SemiBold",
+  bold: "PlusJakartaSans_700Bold",
+  extrabold: "PlusJakartaSans_800ExtraBold",
+  black: "PlusJakartaSans_800ExtraBold",
+  display: "BricolageGrotesque_800ExtraBold",
 };
 
-const WEIGHT = /(^|\s)font-(normal|medium|semibold|bold|extrabold|black)(?=\s|$)/;
+const WEIGHT = /(^|\s)font-(normal|medium|semibold|bold|extrabold|black|display)(?=\s|$)/g;
 
 export const FONT = FAMILY;
 
 export function Text({ className = "", style, ...props }: TextProps & { className?: string }) {
-  const weight = WEIGHT.exec(className)?.[2] ?? "normal";
-  const rest = className.replace(WEIGHT, " ").trim();
+  const matches = [...className.matchAll(WEIGHT)].map((m) => m[2]!);
+  const weight = matches.includes("display") ? "display" : (matches[0] ?? "normal");
+  const rest = className.replace(WEIGHT, " ").replace(/\s+/g, " ").trim();
   return <RNText className={rest} style={[{ fontFamily: FAMILY[weight] }, style]} {...props} />;
 }

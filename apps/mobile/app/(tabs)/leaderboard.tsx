@@ -1,9 +1,10 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Emoji } from "~/components/emoji";
 import { Text } from "~/components/text";
-import { Avatar, Chip, EmptyState, Segmented, Title } from "~/components/ui";
+import { Avatar, Chip, EmptyState, PointsChip, Segmented, Title } from "~/components/ui";
 import { formatNumber } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { colors } from "~/lib/theme";
@@ -13,12 +14,16 @@ type Period = "week" | "month" | "all";
 type Tab = "communities" | "people";
 type Entry = { key: string; name: string; sub: string; points: number; mine: boolean };
 
-/** Podium order is 2 · 1 · 3, with heights and colours that say who's first at a glance. */
+/** Podium order is 2 · 1 · 3. #1 sits higher, bigger, with a crown. */
 const PODIUM = [
-  { place: 2, height: 70, base: "bg-border border-border-dark", medal: "medalSilver" },
-  { place: 1, height: 100, base: "bg-gold border-gold-shadow", medal: "medalGold" },
-  { place: 3, height: 54, base: "bg-orange border-orange-shadow", medal: "medalBronze" },
+  { place: 2, size: 72, ring: colors.borderDark, medal: "medalSilver", lift: 28 },
+  { place: 1, size: 96, ring: colors.gold, medal: "medalGold", lift: 0 },
+  { place: 3, size: 72, ring: colors.orange, medal: "medalBronze", lift: 28 },
 ] as const;
+
+/** Score circles cycle through the tile colours, like the reference. */
+const SCORE_COLORS = [colors.lime, colors.orange, colors.purple, colors.cyan, colors.pink];
+const SCORE_TEXT_DARK = new Set([colors.lime, colors.cyan]);
 
 export default function Leaderboard() {
   const { t } = useI18n();
@@ -57,12 +62,15 @@ export default function Leaderboard() {
       <FlatList
         data={rest}
         keyExtractor={(r) => r.key}
-        contentContainerClassName="px-5 pb-10 pt-3 gap-2"
+        contentContainerClassName="px-5 pb-36 pt-3 gap-2"
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} tintColor={colors.ink} />}
         ListHeaderComponent={
-          <View className="mb-3 gap-4">
-            <Title>{t("leaderboard.title")}</Title>
+          <View className="mb-3 gap-5">
+            <View className="flex-row items-center justify-between">
+              <Title>{t("leaderboard.title")}</Title>
+              <PointsChip points={me.data?.points ?? 0} onPress={() => router.push("/profile")} />
+            </View>
             <Segmented
               options={[
                 { value: "communities", label: t("leaderboard.communities") },
@@ -80,18 +88,25 @@ export default function Leaderboard() {
             {!query.isPending && rows.length === 0 ? <EmptyState emoji="trophy" message={t("leaderboard.empty")} /> : null}
 
             {top.length > 0 ? (
-              <View className="flex-row items-end gap-2 pt-4">
-                {PODIUM.map(({ place, height, base, medal }) => {
+              <View className="flex-row items-start justify-between pt-6">
+                {PODIUM.map(({ place, size, ring, medal, lift }) => {
                   const e = top[place - 1];
                   if (!e) return <View key={place} className="flex-1" />;
                   return (
-                    <View key={e.key} className="flex-1 items-center gap-2">
-                      {badge(e, place === 1 ? 60 : 48)}
-                      <Text className={`text-center text-[14px] font-bold ${e.mine ? "text-primary" : "text-ink"}`} numberOfLines={1}>{e.name}</Text>
-                      <Text className="text-[13px] font-semibold text-muted">{formatNumber(e.points)}</Text>
-                      <View style={{ height }} className={`w-full items-center justify-start rounded-t-3xl border-b-0 border-t-4 pt-2 ${base}`}>
-                        <Emoji name={medal} size={place === 1 ? 46 : 38} />
+                    <View key={e.key} className="flex-1 items-center" style={{ marginTop: lift }}>
+                      {place === 1 ? (
+                        <View className="-mb-3 z-10">
+                          <Emoji name="crown" size={40} />
+                        </View>
+                      ) : null}
+                      <View style={{ borderColor: ring, borderWidth: 4, borderRadius: 999, padding: 3 }}>
+                        <Avatar name={e.name} seed={e.key} size={size} />
                       </View>
+                      <View className="-mt-4">
+                        <Emoji name={medal} size={34} />
+                      </View>
+                      <Text className={`mt-1 text-center text-[15px] font-bold ${e.mine ? "text-lime-deep" : "text-ink"}`} numberOfLines={1}>{e.name}</Text>
+                      <Text className="text-[13px] font-semibold text-muted">{formatNumber(e.points)} pwen</Text>
                     </View>
                   );
                 })}
@@ -99,13 +114,11 @@ export default function Leaderboard() {
             ) : null}
           </View>
         }
-        renderItem={({ item, index }) => (
-          <Line entry={item} rank={index + 4} badge={badge(item, 40)} />
-        )}
+        renderItem={({ item, index }) => <Line entry={item} rank={index + 4} badge={badge(item, 44)} />}
       />
       {myIndex > 6 ? (
-        <View className="border-t border-border bg-card px-5 py-2">
-          <Line entry={rows[myIndex]!} rank={myIndex + 1} badge={badge(rows[myIndex]!, 40)} />
+        <View className="absolute bottom-[104px] left-0 right-0 px-5">
+          <Line entry={rows[myIndex]!} rank={myIndex + 1} badge={badge(rows[myIndex]!, 44)} />
         </View>
       ) : null}
     </SafeAreaView>
@@ -113,15 +126,20 @@ export default function Leaderboard() {
 }
 
 function Line({ entry, rank, badge }: { entry: Entry; rank: number; badge: React.ReactNode }) {
+  const score = SCORE_COLORS[(rank - 4) % SCORE_COLORS.length]!;
   return (
-    <View className={`flex-row items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${entry.mine ? "border-primary bg-primary-soft" : "border-border bg-card"}`}>
-      <Text className="w-7 text-center text-[16px] font-black text-muted">{rank}</Text>
+    <View className={`flex-row items-center gap-3 rounded-[24px] px-3 py-3 ${entry.mine ? "bg-lime-soft" : "bg-card"}`}>
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-background">
+        <Text className="text-[14px] font-bold text-muted">{rank}</Text>
+      </View>
       {badge}
       <View className="flex-1">
-        <Text className="text-[15px] font-bold text-ink" numberOfLines={1}>{entry.name}</Text>
+        <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>{entry.name}</Text>
         {entry.sub ? <Text className="text-[12px] text-muted" numberOfLines={1}>{entry.sub}</Text> : null}
       </View>
-      <Text className="text-[17px] font-black text-ink">{formatNumber(entry.points)}</Text>
+      <View style={{ backgroundColor: score }} className="h-12 min-w-12 items-center justify-center rounded-full px-3">
+        <Text className={`font-display text-[16px] ${SCORE_TEXT_DARK.has(score) ? "text-ink" : "text-white"}`}>{formatNumber(entry.points)}</Text>
+      </View>
     </View>
   );
 }

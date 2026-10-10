@@ -18,11 +18,13 @@ packages/db    Drizzle schema for Turso/libSQL · migrations · pure game rules 
 pnpm install
 cp apps/api/.env.example apps/api/.env      # then set AUTH_SECRET (openssl rand -base64 32)
 pnpm db:migrate && pnpm db:seed             # creates apps/api/local.db + 11 communities
-pnpm dev:api                                # http://localhost:3001
+pnpm dev:api                                # http://localhost:3101
 pnpm dev:mobile                             # scan the QR with Expo Go
 ```
 
-- The phone finds the API automatically, using Metro's LAN IP on port 3001. Set
+- Lakay uses its own ports (API **3101**, Metro **8082**) so it runs alongside KMarkets
+  (3001 / 8081) without clashing.
+- The phone finds the API automatically, using Metro's LAN IP on port 3101. Set
   `EXPO_PUBLIC_API_URL` to override that.
 - **The sign-in code is printed in the API terminal**: `📱 SMS to +509…: Lakay: kòd ou se 123456`.
   Nothing is sent by SMS until the Twilio env vars are set.
@@ -30,7 +32,7 @@ pnpm dev:mobile                             # scan the QR with Expo Go
   other. The whole flow is also covered by `apps/api/src/cleanup-flow.test.ts` (`pnpm test`).
 - **Demo content:** `pnpm db:seed-demo` fills the local DB with people, hotspots and cleanups
   in every state (sign in as `+509 3700 0001`). It refuses to run against a remote database.
-- **Design preview without a phone:** `EXPO_PUBLIC_API_URL=http://localhost:3001 pnpm -F @lakay/mobile web`
+- **Design preview without a phone:** `EXPO_PUBLIC_API_URL=http://localhost:3101 pnpm -F @lakay/mobile web`
   runs the app in a browser, real map included.
 - To make yourself an admin (approve/reject cleanups):
   `sqlite3 apps/api/local.db "update users set role='admin' where phone_number='+509…'"`
@@ -80,10 +82,13 @@ no Google Maps key, no tile key, no usage limits. The style URL lives in
 
 ## Design
 
-Bold & playful: Nunito, white screens, saturated colours with a darker "3D" edge on every
-button and card (`apps/mobile/components/ui.tsx`, colours in `apps/mobile/lib/palette.js`).
-The 3D icons are [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji)
-(MIT licence), bundled as PNGs in `apps/mobile/assets/emoji/`.
+Flat & bold: warm off-white ground, black pill buttons, lime as Lakay's colour, and solid
+orange / purple / cyan / pink tiles. Headlines in Bricolage Grotesque with one word in
+colour, body in Plus Jakarta Sans, and a floating dark tab bar whose active tab grows
+into a lime pill. Kit in `apps/mobile/components/ui.tsx`, colours in
+`apps/mobile/lib/palette.js`. The 3D icons are
+[Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT licence),
+bundled as PNGs in `apps/mobile/assets/emoji/`.
 
 ## Not built yet (on purpose)
 

@@ -17,6 +17,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -27,15 +28,16 @@ import { FONT, Text } from "./text";
 export { Text };
 
 /*
- * Bold & playful kit. The signature is the chunky 3D edge: every button and card sits
- * on a darker 4 pt "shadow" that it presses down into when tapped.
+ * Flat & bold kit: warm off-white ground, white cards with big radii, black pill
+ * buttons, solid colour tiles, a heavy display face for headlines. No 3D edges, no
+ * heavy shadows — colour blocks and type do the work.
  */
 
 // ─── Layout ────────────────────────────────────────────────────────────────────
 
 /**
- * A page. `footer` sticks to the bottom above the home indicator — where the one
- * primary action of a screen lives, reachable with a thumb.
+ * A page. `footer` sticks to the bottom above the home indicator. `tabBar` leaves room
+ * for the floating tab bar on tab screens.
  */
 export function Screen({
   children,
@@ -43,18 +45,20 @@ export function Screen({
   scroll = true,
   edges = ["top"],
   refreshControl,
+  tabBar,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
   edges?: ("top" | "bottom")[];
   refreshControl?: React.ComponentProps<typeof ScrollView>["refreshControl"];
+  tabBar?: boolean;
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={edges}>
       {scroll ? (
         <ScrollView
-          contentContainerClassName="px-5 pb-10 pt-3 gap-6"
+          contentContainerClassName={`px-5 pt-3 gap-6 ${tabBar ? "pb-36" : "pb-10"}`}
           keyboardShouldPersistTaps="handled"
           refreshControl={refreshControl}
           showsVerticalScrollIndicator={false}
@@ -66,7 +70,7 @@ export function Screen({
       )}
       {footer ? (
         // Padding lives on the inner View: SafeAreaView overwrites its own padding with insets.
-        <SafeAreaView edges={["bottom"]} className="border-t-2 border-border bg-card">
+        <SafeAreaView edges={["bottom"]} className="bg-background">
           <View className="gap-2 px-5 pb-2 pt-3">{footer}</View>
         </SafeAreaView>
       ) : null}
@@ -74,21 +78,29 @@ export function Screen({
   );
 }
 
-/** Back button, optional centred title, optional right-hand action. */
+export function RoundButton({ children, onPress, label, dark }: { children: ReactNode; onPress?: () => void; label: string; dark?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={10}
+      onPress={onPress}
+      className={`h-12 w-12 items-center justify-center rounded-full active:opacity-70 ${dark ? "bg-ink" : "bg-card"}`}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** Back button, optional title, optional right-hand action. */
 export function Header({ title, right, onBack }: { title?: string; right?: ReactNode; onBack?: () => void }) {
   return (
     <View className="h-12 flex-row items-center justify-between">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={12}
-        onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}
-        className="h-11 w-11 items-center justify-center rounded-2xl border-2 border-border bg-card active:opacity-70"
-      >
-        <ChevronLeft color={colors.ink} size={24} strokeWidth={2.75} />
-      </Pressable>
-      {title ? <Text className="text-[18px] font-extrabold text-ink">{title}</Text> : null}
-      <View className="min-w-11 items-end">{right}</View>
+      <RoundButton label="Back" onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}>
+        <ChevronLeft color={colors.ink} size={24} strokeWidth={2.5} />
+      </RoundButton>
+      {title ? <Text className="text-[18px] font-bold text-ink">{title}</Text> : null}
+      <View className="min-w-12 items-end">{right}</View>
     </View>
   );
 }
@@ -96,14 +108,27 @@ export function Header({ title, right, onBack }: { title?: string; right?: React
 // ─── Type ──────────────────────────────────────────────────────────────────────
 
 export function Title({ children }: { children: ReactNode }) {
-  return <Text className="text-[30px] font-black leading-[36px] text-ink">{children}</Text>;
+  return <Text className="font-display text-[34px] leading-[38px] tracking-tight text-ink">{children}</Text>;
+}
+
+/** A headline with one word in colour: "Ann fè Delmas *pi pwòp!*". */
+export function Headline({ lead, accent, color = colors.pink }: { lead: string; accent: string; color?: string }) {
+  return (
+    <Text className="font-display text-[38px] leading-[40px] tracking-tight text-ink">
+      {lead}
+      {"\n"}
+      <Text className="font-display" style={{ color }}>
+        {accent}
+      </Text>
+    </Text>
+  );
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
-        <Text className="text-[20px] font-black text-ink">{title}</Text>
+        <Text className="font-display text-[22px] tracking-tight text-ink">{title}</Text>
         {action}
       </View>
       {children}
@@ -111,26 +136,38 @@ export function Section({ title, action, children }: { title: string; action?: R
   );
 }
 
+/** "See all ›" — the quiet link next to a section title. */
+export function SeeAll({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} hitSlop={8} className="flex-row items-center gap-0.5 active:opacity-60">
+      <Text className="text-[14px] font-semibold text-muted">{label}</Text>
+      <ChevronRight color={colors.muted} size={16} strokeWidth={2.5} />
+    </Pressable>
+  );
+}
+
 export function Body({ children, muted, center }: { children: ReactNode; muted?: boolean; center?: boolean }) {
   return (
-    <Text className={`text-[16px] leading-[23px] ${muted ? "text-muted" : "text-ink"} ${center ? "text-center" : ""}`}>
+    <Text className={`text-[15px] leading-[22px] ${muted ? "text-muted" : "text-ink"} ${center ? "text-center" : ""}`}>
       {children}
     </Text>
   );
 }
 
-// ─── 3D press ──────────────────────────────────────────────────────────────────
+export function Eyebrow({ children }: { children: ReactNode }) {
+  return <Text className="text-[12px] font-bold uppercase tracking-[1.5px] text-muted">{children}</Text>;
+}
+
+// ─── Press ─────────────────────────────────────────────────────────────────────
 
 /**
- * The chunky press: a face on a darker edge. Pressing drops the face onto the edge,
- * with a light haptic tick — the feel that makes it a game rather than a form.
+ * A tappable block that gives a little: it shrinks a touch under the finger with a light
+ * haptic tick. (Named for the earlier 3D style; `edge` and `depth` are no longer drawn.)
  */
 export function Press3D({
   face,
-  edge,
   border,
-  radius = 18,
-  depth = 4,
+  radius = 28,
   onPress,
   disabled,
   children,
@@ -138,7 +175,7 @@ export function Press3D({
   haptic = true,
 }: {
   face: string;
-  edge: string;
+  edge?: string;
   border?: string;
   radius?: number;
   depth?: number;
@@ -148,6 +185,8 @@ export function Press3D({
   accessibilityLabel?: string;
   haptic?: boolean;
 }) {
+  const scale = useSharedValue(1);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,41 +194,37 @@ export function Press3D({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPressIn={() => {
+        scale.value = withSpring(0.96, { damping: 15, stiffness: 400 });
         if (haptic && !disabled) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 12, stiffness: 300 });
       }}
       onPress={onPress}
     >
-      {({ pressed }) => (
-        <View style={{ borderRadius: radius, backgroundColor: edge, paddingBottom: pressed ? 0 : depth, marginTop: pressed ? depth : 0 }}>
-          <View
-            style={{
-              borderRadius: radius,
-              backgroundColor: face,
-              borderWidth: border ? 2 : 0,
-              borderColor: border,
-            }}
-          >
-            {children}
-          </View>
+      <Animated.View style={style}>
+        <View style={{ borderRadius: radius, backgroundColor: face, borderWidth: border ? 1.5 : 0, borderColor: border, overflow: "hidden" }}>
+          {children}
         </View>
-      )}
+      </Animated.View>
     </Pressable>
   );
 }
 
 // ─── Controls ──────────────────────────────────────────────────────────────────
 
-type Variant = "primary" | "secondary" | "danger" | "ghost" | "blue" | "gold";
+type Variant = "primary" | "lime" | "secondary" | "danger" | "ghost" | "blue" | "gold";
 
-const BUTTON: Record<Exclude<Variant, "ghost">, { face: string; edge: string; border?: string; text: string; spinner: string }> = {
-  primary: { face: colors.primary, edge: colors.primaryShadow, text: "text-white", spinner: "#fff" },
-  blue: { face: colors.blue, edge: colors.blueShadow, text: "text-white", spinner: "#fff" },
-  gold: { face: colors.gold, edge: colors.goldShadow, text: "text-ink", spinner: colors.ink },
-  danger: { face: colors.red, edge: colors.redShadow, text: "text-white", spinner: "#fff" },
-  secondary: { face: colors.card, edge: colors.border, border: colors.border, text: "text-blue-dark", spinner: colors.blue },
+const BUTTON: Record<Exclude<Variant, "ghost">, { face: string; border?: string; text: string; spinner: string }> = {
+  primary: { face: colors.ink, text: "text-white", spinner: "#fff" },
+  lime: { face: colors.lime, text: "text-ink", spinner: colors.ink },
+  blue: { face: colors.blue, text: "text-white", spinner: "#fff" },
+  gold: { face: colors.gold, text: "text-ink", spinner: colors.ink },
+  danger: { face: colors.redSoft, text: "text-red", spinner: colors.red },
+  secondary: { face: colors.card, border: colors.border, text: "text-ink", spinner: colors.ink },
 };
 
-/** 56 pt tall, uppercase, chunky. Big enough for gloves, glare and one hand. */
+/** Pill buttons, 56 pt tall: big enough for gloves, glare and one hand. */
 export function Button({
   label,
   onPress,
@@ -208,7 +243,7 @@ export function Button({
   small?: boolean;
 }) {
   const inactive = disabled || loading;
-  const height = small ? "h-11 px-4" : "h-14 px-5";
+  const size = small ? "h-11 px-5" : "h-14 px-6";
   const textSize = small ? "text-[14px]" : "text-[16px]";
 
   if (variant === "ghost") {
@@ -217,24 +252,23 @@ export function Button({
         accessibilityRole="button"
         onPress={onPress}
         disabled={inactive}
-        className={`flex-row items-center justify-center gap-2 ${height} active:opacity-60 ${inactive ? "opacity-40" : ""}`}
+        className={`flex-row items-center justify-center gap-2 ${size} active:opacity-60 ${inactive ? "opacity-40" : ""}`}
       >
-        {loading ? <ActivityIndicator color={colors.blue} /> : icon}
-        <Text className={`${textSize} font-extrabold uppercase tracking-wider text-blue`}>{label}</Text>
+        {loading ? <ActivityIndicator color={colors.ink} /> : icon}
+        <Text className={`${textSize} font-bold text-ink underline`}>{label}</Text>
       </Pressable>
     );
   }
 
-  // Disabled buttons go flat and grey, like a locked lesson.
   const style = inactive && !loading
-    ? { face: colors.border, edge: colors.borderDark, border: undefined, text: "text-faint", spinner: colors.faint }
+    ? { face: colors.surface, border: undefined, text: "text-faint", spinner: colors.faint }
     : BUTTON[variant];
 
   return (
-    <Press3D face={style.face} edge={style.edge} border={style.border} onPress={onPress} disabled={inactive} accessibilityLabel={label}>
-      <View className={`flex-row items-center justify-center gap-2 ${height}`}>
+    <Press3D face={style.face} border={style.border} radius={999} onPress={onPress} disabled={inactive} accessibilityLabel={label}>
+      <View className={`flex-row items-center justify-center gap-2 ${size}`}>
         {loading ? <ActivityIndicator color={style.spinner} /> : icon}
-        <Text className={`${textSize} font-black uppercase tracking-wider ${style.text}`}>{label}</Text>
+        <Text className={`${textSize} font-bold ${style.text}`}>{label}</Text>
       </View>
     </Press3D>
   );
@@ -246,15 +280,15 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`h-11 flex-row items-center gap-1.5 rounded-2xl border-2 border-b-4 px-4 active:opacity-80 ${selected ? "border-blue bg-blue-soft" : "border-border bg-card"}`}
+      className={`h-11 flex-row items-center gap-1.5 rounded-full px-4 active:opacity-80 ${selected ? "bg-ink" : "bg-card"}`}
     >
       {icon}
-      <Text className={`text-[14px] font-extrabold ${selected ? "text-blue-dark" : "text-muted"}`}>{label}</Text>
+      <Text className={`text-[14px] font-bold ${selected ? "text-white" : "text-ink"}`}>{label}</Text>
     </Pressable>
   );
 }
 
-/** Two-to-four mutually exclusive options in one track. */
+/** Two-to-four mutually exclusive options in one pill track. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -265,7 +299,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <View className="flex-row gap-1 rounded-2xl border-2 border-border bg-surface p-1">
+    <View className="flex-row rounded-full bg-card p-1">
       {options.map((o) => {
         const selected = o.value === value;
         return (
@@ -274,9 +308,9 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
-            className={`h-10 flex-1 items-center justify-center rounded-xl ${selected ? "border-2 border-blue bg-blue-soft" : ""}`}
+            className={`h-11 flex-1 items-center justify-center rounded-full ${selected ? "bg-ink" : ""}`}
           >
-            <Text className={`text-[14px] font-extrabold ${selected ? "text-blue-dark" : "text-muted"}`}>{o.label}</Text>
+            <Text className={`text-[14px] font-bold ${selected ? "text-white" : "text-muted"}`}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -287,11 +321,11 @@ export function Segmented<T extends string>({
 export function Field({ label, style, ...props }: TextInputProps & { label?: string }) {
   return (
     <View className="gap-2">
-      {label ? <Text className="text-[15px] font-extrabold text-ink">{label}</Text> : null}
+      {label ? <Text className="text-[14px] font-bold text-ink">{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.faint}
-        className="min-h-14 rounded-2xl border-2 border-border bg-surface px-4 text-[17px] text-ink"
-        style={[{ fontFamily: FONT.semibold }, style]}
+        className="min-h-14 rounded-2xl bg-card px-4 text-[16px] text-ink"
+        style={[{ fontFamily: FONT.medium }, style]}
         {...props}
       />
     </View>
@@ -300,9 +334,9 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
 
 // ─── Surfaces ──────────────────────────────────────────────────────────────────
 
-/** White card with a 2 pt border and a thicker bottom edge. */
+/** Flat white card with a big radius. */
 export function Card({ children, onPress, className = "" }: { children: ReactNode; onPress?: () => void; className?: string }) {
-  const base = `rounded-3xl border-2 border-b-4 border-border bg-card p-4 ${className}`;
+  const base = `rounded-[28px] bg-card p-4 ${className}`;
   if (!onPress) return <View className={base}>{children}</View>;
   return (
     <Pressable onPress={onPress} className={`${base} active:opacity-80`}>
@@ -311,7 +345,7 @@ export function Card({ children, onPress, className = "" }: { children: ReactNod
   );
 }
 
-export type Tone = "green" | "red" | "blue" | "amber" | "gold" | "purple" | "muted";
+export type Tone = "green" | "red" | "blue" | "amber" | "gold" | "purple" | "pink" | "lime" | "cyan" | "muted";
 
 const TONE_BG: Record<Tone, string> = {
   green: "bg-primary-soft",
@@ -320,15 +354,21 @@ const TONE_BG: Record<Tone, string> = {
   amber: "bg-orange-soft",
   gold: "bg-gold-soft",
   purple: "bg-purple-soft",
+  pink: "bg-pink-soft",
+  lime: "bg-lime-soft",
+  cyan: "bg-cyan-soft",
   muted: "bg-surface",
 };
 const TONE_TEXT: Record<Tone, string> = {
   green: "text-primary-dark",
-  red: "text-red-shadow",
+  red: "text-red",
   blue: "text-blue-dark",
   amber: "text-amber",
   gold: "text-amber",
-  purple: "text-purple-shadow",
+  purple: "text-purple",
+  pink: "text-pink",
+  lime: "text-lime-deep",
+  cyan: "text-blue-dark",
   muted: "text-muted",
 };
 export const TONE_COLOR: Record<Tone, string> = {
@@ -338,12 +378,15 @@ export const TONE_COLOR: Record<Tone, string> = {
   amber: colors.orange,
   gold: colors.goldShadow,
   purple: colors.purple,
+  pink: colors.pink,
+  lime: colors.limeDeep,
+  cyan: colors.cyan,
   muted: colors.muted,
 };
 
 export function IconTile({ icon, tone, size = 52 }: { icon: ReactNode; tone: Tone; size?: number }) {
   return (
-    <View style={{ width: size, height: size }} className={`items-center justify-center rounded-2xl ${TONE_BG[tone]}`}>
+    <View style={{ width: size, height: size }} className={`items-center justify-center rounded-full ${TONE_BG[tone]}`}>
       {icon}
     </View>
   );
@@ -351,8 +394,8 @@ export function IconTile({ icon, tone, size = 52 }: { icon: ReactNode; tone: Ton
 
 export function Pill({ label, tone }: { label: string; tone: Tone }) {
   return (
-    <View className={`self-start rounded-xl px-3 py-1 ${TONE_BG[tone]}`}>
-      <Text className={`text-[12px] font-black uppercase tracking-wide ${TONE_TEXT[tone]}`}>{label}</Text>
+    <View className={`self-start rounded-full px-3 py-1 ${TONE_BG[tone]}`}>
+      <Text className={`text-[12px] font-bold ${TONE_TEXT[tone]}`}>{label}</Text>
     </View>
   );
 }
@@ -375,28 +418,28 @@ export function Row({
     <Pressable disabled={!onPress} onPress={onPress} className="flex-row items-center gap-3 py-3 active:opacity-70">
       {icon}
       <View className="flex-1 gap-0.5">
-        <Text className="text-[16px] font-extrabold text-ink" numberOfLines={1}>
+        <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-[14px] text-muted" numberOfLines={1}>
+          <Text className="text-[13px] text-muted" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
-      {trailing ?? (onPress ? <ChevronRight color={colors.faint} size={22} strokeWidth={2.75} /> : null)}
+      {trailing ?? (onPress ? <ChevronRight color={colors.faint} size={20} strokeWidth={2.5} /> : null)}
     </Pressable>
   );
 }
 
 export function Divider() {
-  return <View className="h-0.5 bg-border" />;
+  return <View className="h-px bg-border" />;
 }
 
 export function Notice({ tone = "blue", children }: { tone?: Tone; children: ReactNode }) {
   return (
     <View className={`rounded-2xl px-4 py-3 ${TONE_BG[tone]}`}>
-      <Text className={`text-[15px] font-bold leading-5 ${TONE_TEXT[tone]}`}>{children}</Text>
+      <Text className={`text-[14px] font-semibold leading-5 ${TONE_TEXT[tone]}`}>{children}</Text>
     </View>
   );
 }
@@ -404,13 +447,23 @@ export function Notice({ tone = "blue", children }: { tone?: Tone; children: Rea
 export function Stat({ value, label, light }: { value: ReactNode; label: string; light?: boolean }) {
   return (
     <View className="flex-1 gap-0.5">
-      <Text className={`text-[24px] font-black ${light ? "text-white" : "text-ink"}`}>{value}</Text>
-      <Text className={`text-[13px] font-bold ${light ? "text-white/80" : "text-muted"}`}>{label}</Text>
+      <Text className={`font-display text-[26px] ${light ? "text-white" : "text-ink"}`}>{value}</Text>
+      <Text className={`text-[13px] font-semibold ${light ? "text-white/80" : "text-muted"}`}>{label}</Text>
     </View>
   );
 }
 
-/** Thick, rounded, with a lighter highlight band — fills up on mount. */
+/** A solid colour tile with a big number: "28 Netwayaj". */
+export function StatTile({ value, label, bg, dark }: { value: ReactNode; label: string; bg: string; dark?: boolean }) {
+  return (
+    <View style={{ backgroundColor: bg }} className="flex-1 gap-0.5 rounded-[24px] px-4 py-4">
+      <Text className={`font-display text-[30px] leading-[34px] ${dark ? "text-white" : "text-ink"}`}>{value}</Text>
+      <Text className={`text-[13px] font-bold ${dark ? "text-white/85" : "text-ink/75"}`}>{label}</Text>
+    </View>
+  );
+}
+
+/** Rounded bar that fills on mount. */
 export function ProgressBar({ value, light, color }: { value: number; light?: boolean; color?: string }) {
   const target = Math.max(0.05, Math.min(1, value));
   const width = useSharedValue(0);
@@ -418,12 +471,9 @@ export function ProgressBar({ value, light, color }: { value: number; light?: bo
     width.value = withTiming(target, { duration: 900, easing: Easing.out(Easing.cubic) });
   }, [target, width]);
   const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
-  const tint = color ?? (light ? colors.gold : colors.primary);
   return (
-    <View className={`h-4 overflow-hidden rounded-full ${light ? "bg-white/25" : "bg-border"}`}>
-      <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: tint }, fill]}>
-        <View style={{ marginTop: 3, marginHorizontal: 8, height: 4, borderRadius: 999, backgroundColor: "#FFFFFF55" }} />
-      </Animated.View>
+    <View className={`h-3 overflow-hidden rounded-full ${light ? "bg-white/30" : "bg-surface"}`}>
+      <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: color ?? colors.lime }, fill]} />
     </View>
   );
 }
@@ -450,9 +500,19 @@ export function CountUp({ value, format = (n: number) => String(n), className, d
   return <Text className={className}>{format(shown)}</Text>;
 }
 
+/** Points balance as a chip, always one tap from the profile. */
+export function PointsChip({ points, onPress }: { points: number; onPress?: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" className="h-11 flex-row items-center gap-1.5 rounded-full bg-card pl-2 pr-4 active:opacity-70">
+      <Emoji name="gemStone" size={26} />
+      <Text className="font-display text-[18px] text-ink">{points}</Text>
+    </Pressable>
+  );
+}
+
 // ─── People ────────────────────────────────────────────────────────────────────
 
-const AVATAR_TONES: Tone[] = ["green", "blue", "gold", "red", "purple"];
+const AVATAR_TONES: Tone[] = ["lime", "purple", "pink", "cyan", "amber"];
 
 function toneFor(seed: string): Tone {
   let h = 0;
@@ -468,11 +528,8 @@ export function Avatar({ name, seed, size = 40 }: { name: string; seed?: string;
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
   return (
-    <View
-      style={{ width: size, height: size, borderRadius: size / 2, borderBottomWidth: 3, borderColor: TONE_COLOR[tone] }}
-      className={`items-center justify-center ${TONE_BG[tone]}`}
-    >
-      <Text className={`font-black ${TONE_TEXT[tone]}`} style={{ fontSize: size * 0.38 }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2 }} className={`items-center justify-center ${TONE_BG[tone]}`}>
+      <Text className={`font-display ${TONE_TEXT[tone]}`} style={{ fontSize: size * 0.38 }}>
         {initials || "?"}
       </Text>
     </View>
@@ -484,13 +541,13 @@ export function AvatarStack({ people, max = 5 }: { people: { id: string; name: s
   return (
     <View className="flex-row items-center">
       {people.slice(0, max).map((p, i) => (
-        <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -10 }} className="rounded-full border-2 border-card">
+        <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -10 }} className="rounded-full border-2 border-background">
           <Avatar name={p.name} seed={p.id} size={34} />
         </View>
       ))}
       {extra > 0 ? (
-        <View style={{ marginLeft: -10 }} className="h-9 w-9 items-center justify-center rounded-full border-2 border-card bg-ink">
-          <Text className="text-[12px] font-black text-white">+{extra}</Text>
+        <View style={{ marginLeft: -10 }} className="h-9 w-9 items-center justify-center rounded-full border-2 border-background bg-ink">
+          <Text className="text-[12px] font-bold text-white">+{extra}</Text>
         </View>
       ) : null}
     </View>
@@ -500,7 +557,7 @@ export function AvatarStack({ people, max = 5 }: { people: { id: string; name: s
 export function Loading() {
   return (
     <View className="flex-1 items-center justify-center bg-background">
-      <ActivityIndicator color={colors.primary} size="large" />
+      <ActivityIndicator color={colors.ink} size="large" />
     </View>
   );
 }
@@ -510,10 +567,10 @@ export function Step({ n, title, children }: { n: number; title: string; childre
   return (
     <View className="gap-3">
       <View className="flex-row items-center gap-2.5">
-        <View className="h-8 w-8 items-center justify-center rounded-xl border-b-4 border-blue-shadow bg-blue">
-          <Text className="text-[14px] font-black text-white">{n}</Text>
+        <View className="h-8 w-8 items-center justify-center rounded-full bg-ink">
+          <Text className="text-[14px] font-bold text-white">{n}</Text>
         </View>
-        <Text className="text-[18px] font-black text-ink">{title}</Text>
+        <Text className="text-[17px] font-bold text-ink">{title}</Text>
       </View>
       {children}
     </View>
@@ -523,10 +580,30 @@ export function Step({ n, title, children }: { n: number; title: string; childre
 /** Friendly "nothing here yet": a big 3D icon, a message, an optional action. */
 export function EmptyState({ emoji, message, action }: { emoji: EmojiName; message: string; action?: ReactNode }) {
   return (
-    <View className="items-center gap-3 rounded-3xl border-2 border-b-4 border-border bg-card px-6 py-6">
+    <View className="items-center gap-3 rounded-[28px] bg-card px-6 py-6">
       <Emoji name={emoji} size={64} />
-      <Text className="text-center text-[16px] leading-[23px] text-muted">{message}</Text>
+      <Text className="text-center text-[15px] leading-[22px] text-muted">{message}</Text>
       {action ? <View className="self-stretch">{action}</View> : null}
     </View>
+  );
+}
+
+/** Shown instead of an endless spinner when the API can't be reached. */
+export function ConnectionError({ title, body, retryLabel, onRetry, retrying }: {
+  title: string;
+  body: string;
+  retryLabel: string;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
+  return (
+    <SafeAreaView className="flex-1 items-center justify-center gap-5 bg-background px-8">
+      <Emoji name="globeShowingAmericas" size={96} />
+      <Text className="text-center font-display text-[26px] leading-[30px] text-ink">{title}</Text>
+      <Text className="text-center text-[15px] leading-[22px] text-muted">{body}</Text>
+      <View className="self-stretch">
+        <Button label={retryLabel} onPress={onRetry} loading={retrying} />
+      </View>
+    </SafeAreaView>
   );
 }

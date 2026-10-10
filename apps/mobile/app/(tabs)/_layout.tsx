@@ -1,23 +1,78 @@
+import * as Haptics from "expo-haptics";
 import { Redirect, router, Tabs } from "expo-router";
-import { Plus } from "lucide-react-native";
-import { View } from "react-native";
-import { Emoji, type EmojiName } from "~/components/emoji";
-import { FONT } from "~/components/text";
-import { Loading, Press3D } from "~/components/ui";
+import { House, Images, type LucideIcon, Map, Plus, Trophy } from "lucide-react-native";
+import type { ComponentProps } from "react";
+import { Pressable, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text } from "~/components/text";
+import { ConnectionError, Loading } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { useI18n } from "~/lib/i18n";
 import { usePendingReports } from "~/lib/queue";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
-/** A 3D icon; the active tab sits in a blue box, like a selected lesson. */
-function TabIcon({ name, focused }: { name: EmojiName; focused: boolean }) {
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
+
+const ICONS: Record<string, LucideIcon> = {
+  index: House,
+  map: Map,
+  impact: Images,
+  leaderboard: Trophy,
+};
+
+/**
+ * Floating dark pill: the active tab grows into a lime pill with its name, the rest
+ * are icons. The "+" sits beside it as its own lime circle — the one action that
+ * matters most is never inside a menu.
+ */
+function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   return (
     <View
-      className={`h-10 w-14 items-center justify-center rounded-2xl border-2 ${focused ? "border-blue bg-blue-soft" : "border-transparent"}`}
-      style={{ opacity: focused ? 1 : 0.55 }}
+      pointerEvents="box-none"
+      style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 12) + 4 }}
+      className="flex-row items-center gap-3 px-4"
     >
-      <Emoji name={name} size={28} />
+      <View className="h-[68px] flex-1 flex-row items-center justify-between rounded-full bg-ink px-2" style={shadow}>
+        {state.routes.map((route, index) => {
+          const focused = state.index === index;
+          const Icon = ICONS[route.name] ?? House;
+          const label = descriptors[route.key]?.options.title ?? route.name;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: focused }}
+              accessibilityLabel={label}
+              onPress={() => {
+                const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                if (!focused && !event.defaultPrevented) {
+                  void Haptics.selectionAsync();
+                  navigation.navigate(route.name);
+                }
+              }}
+              className={`h-[52px] flex-row items-center justify-center gap-1.5 rounded-full ${focused ? "bg-lime px-4" : "w-[52px]"}`}
+            >
+              <Icon color={focused ? colors.ink : "#FFFFFFB3"} size={22} strokeWidth={2.25} />
+              {focused ? <Text className="text-[14px] font-bold text-ink">{label}</Text> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("tabs.action")}
+        onPress={() => {
+          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          router.push("/action");
+        }}
+        className="h-[68px] w-[68px] items-center justify-center rounded-full bg-lime active:scale-95"
+        style={shadow}
+      >
+        <Plus color={colors.ink} size={32} strokeWidth={2.75} />
+      </Pressable>
     </View>
   );
 }
@@ -31,61 +86,41 @@ export default function TabsLayout() {
   // Keeps queued offline reports flowing whenever the app is open.
   usePendingReports(signedIn);
 
+  // Can't reach the API: say so, instead of spinning forever or signing the user out.
+  const unreachable = (!session.data && session.error) || (signedIn && me.isError && !me.data);
+  if (unreachable) {
+    return (
+      <ConnectionError
+        title={t("connection.title")}
+        body={t("connection.body")}
+        retryLabel={t("connection.retry")}
+        retrying={session.isRefetching || me.isFetching}
+        onRetry={() => {
+          void session.refetch();
+          if (signedIn) void me.refetch();
+        }}
+      />
+    );
+  }
   if (session.isPending) return <Loading />;
   if (!signedIn) return <Redirect href="/sign-in" />;
   if (me.isPending) return <Loading />;
   if (me.data?.needsOnboarding) return <Redirect href="/onboarding" />;
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.blueDark,
-        tabBarInactiveTintColor: colors.faint,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          borderTopWidth: 2,
-          height: 86,
-          paddingTop: 6,
-        },
-        tabBarIconStyle: { height: 42, marginBottom: 4 },
-        tabBarLabelStyle: { fontSize: 11, fontFamily: FONT.bold },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{ title: t("tabs.home"), tabBarIcon: ({ focused }) => <TabIcon name="house" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="map"
-        options={{ title: t("tabs.map"), tabBarIcon: ({ focused }) => <TabIcon name="worldMap" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="act"
-        options={{
-          title: t("tabs.action"),
-          tabBarButton: () => (
-            <View className="flex-1 items-center">
-              <View className="-mt-5">
-                <Press3D face={colors.primary} edge={colors.primaryShadow} radius={22} depth={5} onPress={() => router.push("/action")} accessibilityLabel={t("tabs.action")}>
-                  <View className="h-16 w-16 items-center justify-center">
-                    <Plus color="#fff" size={34} strokeWidth={3.25} />
-                  </View>
-                </Press3D>
-              </View>
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="impact"
-        options={{ title: t("tabs.gallery"), tabBarIcon: ({ focused }) => <TabIcon name="framedPicture" focused={focused} /> }}
-      />
-      <Tabs.Screen
-        name="leaderboard"
-        options={{ title: t("tabs.leaderboard"), tabBarIcon: ({ focused }) => <TabIcon name="trophy" focused={focused} /> }}
-      />
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <FloatingTabBar {...props} />}>
+      <Tabs.Screen name="index" options={{ title: t("tabs.home") }} />
+      <Tabs.Screen name="map" options={{ title: t("tabs.map") }} />
+      <Tabs.Screen name="impact" options={{ title: t("tabs.gallery") }} />
+      <Tabs.Screen name="leaderboard" options={{ title: t("tabs.leaderboard") }} />
     </Tabs>
   );
 }
+
+const shadow = {
+  shadowColor: "#121412",
+  shadowOpacity: 0.18,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 6 },
+  elevation: 8,
+};

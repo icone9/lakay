@@ -4,6 +4,7 @@ import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 import { getApiUrl } from "./config";
+import { fetchWithTimeout } from "./fetch-timeout";
 
 /**
  * Phone-number sign-in. The session cookie lives in SecureStore; `authClient.getCookie()`
@@ -11,6 +12,7 @@ import { getApiUrl } from "./config";
  */
 export const authClient = createAuthClient({
   baseURL: getApiUrl(),
+  fetchOptions: { customFetchImpl: (input, init) => fetchWithTimeout(input, init) },
   plugins: [
     expoClient({ scheme: "lakay", storagePrefix: "lakay", storage: SecureStore }),
     phoneNumberClient(),
