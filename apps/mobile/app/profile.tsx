@@ -138,6 +138,8 @@ export default function Profile() {
         ) : null}
       </Section>
 
+      {m?.role === "admin" ? <Button label={t("admin.open")} variant="secondary" onPress={() => router.push("/admin")} /> : null}
+
       <Button label={t("profile.signOut")} variant="secondary" onPress={signOut} />
     </Screen>
   );

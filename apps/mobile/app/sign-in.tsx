@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
@@ -10,11 +10,16 @@ import { FONT, Text } from "~/components/text";
 import { Body, Button, Headline, Notice } from "~/components/ui";
 import { authClient, normalizeHaitiPhone } from "~/lib/auth";
 import { useI18n } from "~/lib/i18n";
+import { cleanupReturnPath } from "~/lib/reminder-plan";
+import { trpc } from "~/lib/trpc";
 import { colors } from "~/lib/theme";
 
 /** Welcome and sign-in in one: no carousel to swipe through before doing anything. */
 export default function SignIn() {
   const { t, errorText } = useI18n();
+  const { returnTo: destination } = useLocalSearchParams<{ returnTo?: string }>();
+  const returnTo = cleanupReturnPath(destination);
+  const utils = trpc.useUtils();
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -45,7 +50,8 @@ export default function SignIn() {
     try {
       const { error } = await authClient.phoneNumber.verify({ phoneNumber: phone, code: value.trim() });
       if (error) return setError(t("signIn.invalidCode"));
-      router.replace("/");
+      await utils.cleanups.invalidate();
+      router.replace(returnTo ?? "/");
     } catch (e) {
       setError(e instanceof Error && e.name === "AbortError" ? t("connection.title") : errorText(e));
     } finally {

@@ -2,12 +2,15 @@ import type { DisposalMethod } from "@lakay/db/constants";
 import { communeAt } from "@lakay/db/places";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, ChevronLeft, MapPin, Share2 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
 import { LakayMap } from "~/components/map/lakay-map";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CleanupInvitation } from "~/components/cleanup-invitation";
+import { CleanupReminderControl } from "~/components/reminders";
+import { getApiUrl } from "~/lib/config";
 import { Celebration } from "~/components/celebration";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { ShareImpactButton } from "~/components/share-card";
@@ -108,6 +111,7 @@ export default function CleanupDetail() {
 
   const c = cleanup.data;
   const v = c.viewer;
+  if (v.needsOnboarding) return <Redirect href={{ pathname: "/onboarding", params: { returnTo: `/cleanup/${c.id}` } }} />;
   const people = c.participants.length;
   const place = communeAt(c).name;
   // While it's happening, the hero is the problem being fixed.
@@ -116,8 +120,8 @@ export default function CleanupDetail() {
 
   // The single next step for this viewer, pinned to the bottom of the screen.
   let action: ReactNode = null;
-  if (!v.signedIn) {
-    action = <Button label={t("cleanup.signInToJoin")} onPress={() => router.push("/sign-in")} />;
+  if (!v.signedIn && (c.status === "planned" || c.status === "active")) {
+    action = <Button label={t("cleanup.signInToJoin")} onPress={() => router.push({ pathname: "/sign-in", params: { returnTo: `/cleanup/${c.id}` } })} />;
   } else if (v.isOrganizer && c.status === "planned") {
     action = (
       <Button
@@ -252,6 +256,10 @@ export default function CleanupDetail() {
             ) : null}
           </Card>
 
+          {(c.status === "planned" || c.status === "active") ? <CleanupInvitation cleanup={c} place={place} /> : null}
+          {v.joined ? <CleanupReminderControl cleanup={c} /> : null}
+          {c.reviewReason ? <Notice tone="red">{t("admin.reasonGiven", { reason: c.reviewReason })}</Notice> : null}
+
           {pickingDisposal ? (
             <Section title={t("disposal.question")}>
               <View className="gap-2">
@@ -362,7 +370,7 @@ export default function CleanupDetail() {
         </RoundButton>
         <RoundButton
           label={t("common.share")}
-          onPress={() => Share.share({ message: `${c.title} — ${formatWhen(c.startsAt)}\nlakay://cleanup/${c.id}` })}
+          onPress={() => { void Share.share({ message: `${c.title} — ${formatWhen(c.startsAt)}\n${place}\n${getApiUrl()}/invite/${encodeURIComponent(c.id)}` }).catch(() => setError(t("invitations.copyManually"))); }}
         >
           <Share2 color={colors.ink} size={20} />
         </RoundButton>

@@ -204,6 +204,9 @@ export const cleanups = sqliteTable(
     verifiedAt: integer("verified_at", { mode: "timestamp_ms" }),
     /** Null when verified by participant confirmations, else the admin. */
     verifiedBy: text("verified_by").references(() => users.id),
+    reviewedBy: text("reviewed_by").references(() => users.id),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
+    reviewReason: text("review_reason"),
     /** Where the bags went, declared with the AFTER photo. */
     disposal: text("disposal", { enum: DISPOSAL_METHODS }),
     disposalSiteId: text("disposal_site_id").references(() => sites.id),

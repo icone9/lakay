@@ -23,6 +23,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    "expo-notifications",
     "expo-font",
     "expo-image",
     "expo-status-bar",

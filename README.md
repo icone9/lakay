@@ -7,7 +7,7 @@ Working name. The MVP covers sign-in by phone, hotspot reports (offline-first), 
 cleanup events, before/after verification, server-side points and leaderboards.
 
 ```
-apps/mobile    Expo SDK 58 · Expo Router · NativeWind · tRPC client · Kreyòl/FR/EN
+apps/mobile    Expo SDK 58 · Expo Router · NativeWind · tRPC client · Kreyòl
 apps/api       Hono · tRPC · better-auth (phone OTP) · runs on Node (dev) or Cloudflare Workers
 packages/db    Drizzle schema for Cloudflare D1 · migrations · pure game rules (shared)
 ```
@@ -126,10 +126,39 @@ into a lime pill. Kit in `apps/mobile/components/ui.tsx`, colours in
 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT licence),
 bundled as PNGs in `apps/mobile/assets/emoji/`.
 
+## Invitations, reminders, and admin review
+
+- **Invite a neighbor:** planned/active cleanup details share an HTTP link to
+  `/invite/:id` on the API. Anyone can read the time (Haiti timezone), meeting point,
+  and description without signing in. The page opens the installed app using
+  `lakay://cleanup/:id`; set `WEB_APP_URL` on the API for an additional web-client link.
+  A participant returns to the cleanup after phone sign-in and onboarding.
+- **Calendar fallback:** `/invite/:id.ics` downloads an event with a one-hour alert.
+  Importing it does not join the cleanup; imported calendar events do not receive
+  later cancellation/date changes automatically.
+- **Device reminders:** joined participants and organizers can tap “Raple m” for
+  alerts 24 hours and one hour before a future cleanup. Permission is requested only
+  on that tap. Preferences are per account/device. Leaving, cancellation, changed
+  dates, and completed cleanups remove/replace pending alerts when the app next
+  fetches fresh data (including on resume). Signing out clears pending Lakay alerts.
+  No remote push or background cancellation delivery is included. Web users can use
+  the calendar download. Rebuild installed native development apps after adding
+  `expo-notifications`.
+- **Review queue:** admins open “Espas administratè” from Profile or `/admin`.
+  Submitted cleanups show before/after proof and participant confirmations. An admin
+  can approve (awarding the existing points) or reject with a 5–500 character reason
+  visible on the cleanup. Decisions record reviewer/time; admins cannot review
+  their own cleanups, and a stale decision cannot overwrite another decision.
+
+Apply the new migration with `pnpm db:migrate` locally, and
+`pnpm -F @lakay/api exec wrangler d1 migrations apply DB --remote` before deploying.
+
 ## Not built yet (on purpose)
 
-The roadmap order is rewards marketplace and sponsors, then badges and challenges,
-push notifications (e.g. telling caretakers when their site is full), an admin web dashboard.
+The remaining roadmap includes pickup coordination, sponsors and a rewards
+marketplace, community challenges, and remote push notifications (for example,
+telling caretakers when a disposal site is full). Basic badges and admin cleanup
+review are already built.
 
 Before building any of these, run a pilot in one neighborhood and answer:
 - Do people come back for a second cleanup?

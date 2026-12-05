@@ -9,6 +9,8 @@ export type Config = {
    * already knows — so a phone on the LAN works without APP_URL being its IP.
    */
   MEDIA_URL?: string;
+  /** Optional deployed web client used on invitation preview pages. */
+  WEB_APP_URL?: string;
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
   TWILIO_FROM?: string;
@@ -29,6 +31,7 @@ export function readConfig(env: Record<string, unknown>): Config {
     APP_URL: required("APP_URL"),
     AUTH_SECRET: required("AUTH_SECRET"),
     MEDIA_URL: str("MEDIA_URL"),
+    WEB_APP_URL: str("WEB_APP_URL"),
     TWILIO_ACCOUNT_SID: str("TWILIO_ACCOUNT_SID"),
     TWILIO_AUTH_TOKEN: str("TWILIO_AUTH_TOKEN"),
     TWILIO_FROM: str("TWILIO_FROM"),

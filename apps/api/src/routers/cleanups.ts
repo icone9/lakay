@@ -10,7 +10,7 @@ import {
   type Cleanup,
 } from "@lakay/db";
 import { distanceM, LIMITS } from "@lakay/db/rules";
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, sum } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, sum, gt, or } from "drizzle-orm";
 import { communeAt } from "@lakay/db/places";
 import { z } from "zod";
 import { mediaUrl } from "../lib/config";
@@ -130,6 +130,55 @@ export const cleanupsRouter = router({
       )
       .limit(300),
   ),
+
+  /** Only the viewer's joined, future events are eligible for device reminders. */
+  mineUpcoming: protectedProcedure.input(z.object({ accountId: z.string() })).query(({ ctx, input }) => {
+    if (input.accountId !== ctx.user.id) fail("FORBIDDEN", "forbidden");
+    return ctx.db
+      .select(listColumns)
+      .from(cleanups)
+      .innerJoin(cleanupParticipants, eq(cleanupParticipants.cleanupId, cleanups.id))
+      .where(and(
+        eq(cleanupParticipants.userId, ctx.user.id),
+        eq(cleanups.status, "planned"),
+        gt(cleanups.startsAt, new Date()),
+      ))
+      .orderBy(asc(cleanups.startsAt))
+      .limit(100);
+  }),
+
+  /** A stable, paginated review queue. Authorization lives on the server. */
+  reviewQueue: adminProcedure.input(z.object({
+    cursor: z.object({ createdAt: z.number(), id: z.string() }).optional(),
+  })).query(async ({ ctx, input }) => {
+    const rows = await ctx.db.select({
+      ...listColumns,
+      organizerId: cleanups.organizerId,
+      organizerName: users.name,
+      beforePhotoId: cleanups.beforePhotoId,
+      afterPhotoId: cleanups.afterPhotoId,
+      submittedAt: cleanups.submittedAt,
+      createdAt: cleanups.createdAt,
+      bagsCollected: cleanups.bagsCollected,
+    }).from(cleanups)
+      .innerJoin(users, eq(users.id, cleanups.organizerId))
+      .where(and(eq(cleanups.status, "submitted"), input.cursor ? or(
+        gt(cleanups.createdAt, new Date(input.cursor.createdAt)),
+        and(eq(cleanups.createdAt, new Date(input.cursor.createdAt)), gt(cleanups.id, input.cursor.id)),
+      ) : undefined))
+      .orderBy(asc(cleanups.createdAt), asc(cleanups.id)).limit(21);
+    const page = rows.slice(0, 20);
+    const keys = await photoKeys(ctx, page.flatMap((r) => [r.beforePhotoId, r.afterPhotoId]));
+    const last = page.at(-1);
+    return {
+      items: page.map(({ beforePhotoId, afterPhotoId, ...r }) => ({
+        ...r,
+        beforeUrl: beforePhotoId && keys.has(beforePhotoId) ? mediaUrl(ctx.config, keys.get(beforePhotoId)!) : null,
+        afterUrl: afterPhotoId && keys.has(afterPhotoId) ? mediaUrl(ctx.config, keys.get(afterPhotoId)!) : null,
+      })),
+      nextCursor: rows.length > 20 && last ? { createdAt: last.createdAt.getTime(), id: last.id } : null,
+    };
+  }),
 
   /** Home feed: what's coming up, soonest first, in one community or everywhere. */
   upcoming: publicProcedure
@@ -253,6 +302,7 @@ export const cleanupsRouter = router({
         confirmationsNeeded: LIMITS.confirmationsToVerify,
         viewer: {
           signedIn: Boolean(viewer),
+          needsOnboarding: Boolean(viewer && (!viewer.name || !viewer.communityId)),
           joined: Boolean(me),
           confirmed: Boolean(me?.confirmed),
           isOrganizer: viewer?.id === cleanup.organizerId,
@@ -416,22 +466,29 @@ export const cleanupsRouter = router({
 
   adminVerify: adminProcedure
     .input(z.object({ id: z.string() }))
-    .mutation(async ({ ctx, input }) => ({
-      verified: await verifyCleanup(ctx.db, input.id, ctx.user.id),
-    })),
-
-  adminReject: adminProcedure
-    .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       const cleanup = await loadCleanup(ctx, input.id);
+      if (cleanup.organizerId === ctx.user.id) fail("FORBIDDEN", "admin_own_cleanup");
+      if (cleanup.status !== "submitted") fail("CONFLICT", "review_changed");
+      if (!cleanup.beforePhotoId || !cleanup.afterPhotoId || cleanup.beforePhotoId === cleanup.afterPhotoId) fail("BAD_REQUEST", "review_missing_evidence");
+      const verified = await verifyCleanup(ctx.db, input.id, ctx.user.id);
+      if (!verified) fail("CONFLICT", "review_changed");
+      return { verified };
+    }),
+
+  adminReject: adminProcedure
+    .input(z.object({ id: z.string(), reason: z.string().trim().min(5).max(500) }))
+    .mutation(async ({ ctx, input }) => {
+      const cleanup = await loadCleanup(ctx, input.id);
+      if (cleanup.organizerId === ctx.user.id) fail("FORBIDDEN", "admin_own_cleanup");
       const updated = await ctx.db
         .update(cleanups)
-        .set({ status: "rejected" })
+        .set({ status: "rejected", reviewedBy: ctx.user.id, reviewedAt: new Date(), reviewReason: input.reason })
         .where(
-          and(eq(cleanups.id, cleanup.id), inArray(cleanups.status, [...ACTIVE_STATUSES])),
+          and(eq(cleanups.id, cleanup.id), eq(cleanups.status, "submitted")),
         )
         .returning({ id: cleanups.id });
-      if (updated.length === 0) fail("BAD_REQUEST", "wrong_status");
+      if (updated.length === 0) fail("CONFLICT", "review_changed");
       if (cleanup.reportId) {
         await ctx.db
           .update(reports)

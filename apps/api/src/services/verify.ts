@@ -46,7 +46,10 @@ export async function verifyCleanup(
 ): Promise<boolean> {
   const [cleanup] = await db
     .update(cleanups)
-    .set({ status: "verified", verifiedAt: now, verifiedBy })
+    .set({
+      status: "verified", verifiedAt: now, verifiedBy,
+      ...(verifiedBy ? { reviewedBy: verifiedBy, reviewedAt: now, reviewReason: null } : {}),
+    })
     .where(and(eq(cleanups.id, cleanupId), eq(cleanups.status, "submitted")))
     .returning();
   if (!cleanup) return false;

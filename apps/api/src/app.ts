@@ -8,6 +8,8 @@ import { mediaUrl } from "./lib/config";
 import { createContext, type Services } from "./lib/context";
 import { appRouter } from "./routers";
 
+import { invitationRoutes } from "./invitations";
+
 const MAX_PHOTO_BYTES = 4 * 1024 * 1024;
 const PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -24,6 +26,8 @@ async function sha256Hex(data: ArrayBuffer): Promise<string> {
  */
 export function createApp(getServices: () => Services) {
   const app = new Hono();
+
+  app.route("/invite", invitationRoutes(getServices));
 
   app.use("*", cors({ origin: (origin) => origin, credentials: true }));
 

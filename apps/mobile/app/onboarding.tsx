@@ -1,6 +1,6 @@
 import { DEPARTMENTS } from "@lakay/db/communities";
 import { communeAt, communeBySlug, searchCommunes } from "@lakay/db/places";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Check, LocateFixed, Search } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
@@ -8,12 +8,15 @@ import { FONT, Text } from "~/components/text";
 import { Button, Divider, Field, Notice, Screen, Section, Title } from "~/components/ui";
 import { useI18n } from "~/lib/i18n";
 import { lastKnownPosition } from "~/lib/location";
+import { cleanupReturnPath } from "~/lib/reminder-plan";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
 /** Name + home commune. 140 communes, so: GPS suggestion first, then search, grouped by department. */
 export default function Onboarding() {
   const { t, errorText } = useI18n();
+  const { returnTo: destination } = useLocalSearchParams<{ returnTo?: string }>();
+  const returnTo = cleanupReturnPath(destination);
   const utils = trpc.useUtils();
   const me = trpc.me.get.useQuery();
   const update = trpc.me.update.useMutation();
@@ -52,7 +55,8 @@ export default function Onboarding() {
     if (!valid || !communityId) return;
     await update.mutateAsync({ name: name.trim(), communityId });
     await utils.me.get.invalidate();
-    router.replace("/");
+    await utils.cleanups.invalidate();
+    router.replace(returnTo ?? "/");
   }
 
   return (

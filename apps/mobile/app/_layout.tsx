@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { ReminderSync } from "~/components/reminders";
 import { ApiProvider } from "~/lib/api-provider";
 import { colors } from "~/lib/theme";
 
@@ -40,6 +41,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
           <ApiProvider>
+            <ReminderSync />
             <StatusBar style="dark" />
             <Stack
               screenOptions={{
