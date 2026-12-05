@@ -46,7 +46,7 @@ export function GalleryScreen({ tab = false }: { tab?: boolean }) {
         refreshControl={
           <RefreshControl
             refreshing={feed.isRefetching}
-            onRefresh={() => Promise.all([feed.refetch(), summary.refetch()])}
+            onRefresh={async () => { await Promise.all([feed.refetch(), summary.refetch()]); }}
             tintColor={colors.ink}
           />
         }
@@ -93,7 +93,7 @@ export function GalleryScreen({ tab = false }: { tab?: boolean }) {
             <EmptyState emoji="seedling" message={t("gallery.empty")} />
           )
         }
-        ListFooterComponent={feed.isFetchingNextPage ? <ActivityIndicator color={colors.ink} className="py-6" /> : null}
+        ListFooterComponent={feed.isFetchingNextPage ? <ActivityIndicator color={colors.ink} className="py-6" /> : undefined}
         renderItem={({ item }) => (
           <Pressable onPress={() => router.push(`/cleanup/${item.id}`)} className="gap-3 rounded-[28px] bg-card p-2.5 active:opacity-90">
             <View className="flex-row gap-1.5">

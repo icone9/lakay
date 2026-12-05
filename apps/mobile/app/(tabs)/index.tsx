@@ -48,7 +48,9 @@ export default function Home() {
   const recent = trpc.cleanups.recent.useQuery();
 
   const refreshing = me.isRefetching || upcoming.isRefetching || recent.isRefetching;
-  const refresh = () => Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), hotspots.refetch()]);
+  const refresh = async () => {
+    await Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), hotspots.refetch()]);
+  };
 
   const next = upcoming.data?.[0];
   const spots = useMemo(

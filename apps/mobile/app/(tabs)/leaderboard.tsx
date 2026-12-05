@@ -64,7 +64,7 @@ export default function Leaderboard() {
         keyExtractor={(r) => r.key}
         contentContainerClassName="px-5 pb-36 pt-3 gap-2"
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} tintColor={colors.ink} />}
+        refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={async () => { await query.refetch(); }} tintColor={colors.ink} />}
         ListHeaderComponent={
           <View className="mb-3 gap-5">
             <View className="flex-row items-center justify-between">

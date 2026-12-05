@@ -7,7 +7,7 @@ Working name. The MVP covers sign-in by phone, hotspot reports (offline-first), 
 cleanup events, before/after verification, server-side points and leaderboards.
 
 ```
-apps/mobile    Expo SDK 57 · Expo Router · NativeWind · tRPC client · Kreyòl/FR/EN
+apps/mobile    Expo SDK 58 · Expo Router · NativeWind · tRPC client · Kreyòl/FR/EN
 apps/api       Hono · tRPC · better-auth (phone OTP) · runs on Node (dev) or Cloudflare Workers
 packages/db    Drizzle schema for Cloudflare D1 · migrations · pure game rules (shared)
 ```

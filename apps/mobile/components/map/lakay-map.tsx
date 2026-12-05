@@ -14,7 +14,7 @@ export type { Bounds, LakayMapHandle, Pin } from "./types";
  */
 export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function LakayMap(props, ref) {
   const { center, zoom = 15, pins = [], activeId = null, me = null, interactive = true, style } = props;
-  const web = useRef<WebView>(null);
+  const web = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
 
   // The page is built once; later changes travel as commands, so the map never reloads.
@@ -74,7 +74,7 @@ export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function Lakay
 
   return (
     <View style={[{ overflow: "hidden", backgroundColor: "#E8ECE6" }, style]} pointerEvents={interactive ? "auto" : "none"}>
-      <WebView
+      <WebView<object>
         ref={web}
         source={{ html, baseUrl: "https://lakay.app/" }}
         originWhitelist={["*"]}

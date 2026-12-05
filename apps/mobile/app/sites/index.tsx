@@ -45,7 +45,7 @@ export default function Sites() {
 
   return (
     <Screen
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} tintColor={colors.ink} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={async () => { await query.refetch(); }} tintColor={colors.ink} />}
       footer={session.data ? <Button label={t("sites.add")} variant="lime" onPress={() => router.push("/sites/new")} /> : null}
     >
       <Header />

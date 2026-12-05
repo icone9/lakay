@@ -12,6 +12,8 @@ const config: ExpoConfig = {
   version: "0.0.1",
   orientation: "portrait",
   userInterfaceStyle: "light",
+  // The web preview is a client app; the Hono API handles server requests.
+  web: { output: "single" },
   ios: {
     bundleIdentifier: "app.lakay",
     supportsTablet: false,
@@ -21,6 +23,10 @@ const config: ExpoConfig = {
   },
   plugins: [
     "expo-router",
+    "expo-font",
+    "expo-image",
+    "expo-status-bar",
+    "expo-web-browser",
     "expo-secure-store",
     "expo-sharing",
     [

@@ -26,7 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
  * are icons. The "+" sits beside it as its own lime circle — the one action that
  * matters most is never inside a menu.
  */
-function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) {
+function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   return (
@@ -47,10 +47,10 @@ function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) {
               accessibilityState={{ selected: focused }}
               accessibilityLabel={label}
               onPress={() => {
-                const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
                 if (!focused && !event.defaultPrevented) {
                   void Haptics.selectionAsync();
-                  navigation.navigate(route.name);
+                  navigateToTab(route.key);
                 }
               }}
               className={`h-[52px] flex-row items-center justify-center gap-1.5 rounded-full ${focused ? "bg-lime px-4" : "w-[52px]"}`}

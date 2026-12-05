@@ -188,7 +188,7 @@ export default function CleanupDetail() {
       <ScrollView
         contentContainerClassName="pb-8"
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={() => cleanup.refetch()} tintColor={colors.primary} />}
+        refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={async () => { await cleanup.refetch(); }} tintColor={colors.primary} />}
       >
         {c.status === "verified" ? (
           <SafeAreaView edges={["top"]}>

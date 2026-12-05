@@ -119,7 +119,7 @@ export default function SiteDetail() {
   };
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={site.isRefetching} onRefresh={() => site.refetch()} tintColor={colors.ink} />}>
+    <Screen refreshControl={<RefreshControl refreshing={site.isRefetching} onRefresh={async () => { await site.refetch(); }} tintColor={colors.ink} />}>
       <Header />
 
       {/* Hero */}
