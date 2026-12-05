@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnySQLiteColumn,
   index,
   integer,
   primaryKey,
@@ -14,6 +15,7 @@ import {
   HELP_KINDS,
   HELP_STATUSES,
   PICKUP_STATUSES,
+  PLACE_UPDATE_KINDS,
   DISPOSAL_METHODS,
   REPORT_CATEGORIES,
   REPORT_STATUSES,
@@ -170,11 +172,17 @@ export const reports = sqliteTable(
     severity: text("severity", { enum: SEVERITIES }).notNull(),
     note: text("note"),
     status: text("status", { enum: REPORT_STATUSES }).notNull().default("open"),
+    /** Canonical first report for this place. Null on the first report itself. */
+    placeId: text("place_id").references((): AnySQLiteColumn => reports.id),
+    /** A fresh report after a cleaned occurrence; never rewrites old evidence/points. */
+    previousReportId: text("previous_report_id").references((): AnySQLiteColumn => reports.id),
     /** Client-generated id so a report queued offline is never created twice. */
     clientId: text("client_id").notNull(),
     createdAt: createdAt(),
   },
   (t) => [
+    index("reports_place_idx").on(t.placeId),
+    uniqueIndex("reports_previous_idx").on(t.previousReportId),
     index("reports_status_idx").on(t.status),
     index("reports_lat_lng_idx").on(t.lat, t.lng),
     uniqueIndex("reports_user_client_idx").on(t.userId, t.clientId),
@@ -244,6 +252,29 @@ export const cleanupParticipants = sqliteTable(
     index("cleanup_participants_user_idx").on(t.userId),
   ],
 );
+
+/** Opt-in subscriptions to a place, retained across successive reports. */
+export const placeFollows = sqliteTable("place_follows", {
+  placeId: text("place_id").notNull().references(() => reports.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  lastSeenSeq: integer("last_seen_seq").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [
+  primaryKey({ columns: [t.placeId, t.userId] }),
+  index("place_follows_user_idx").on(t.userId),
+]);
+
+/** Durable, public timeline. SQL triggers record milestones with the state change. */
+export const placeUpdates = sqliteTable("place_updates", {
+  seq: integer("seq").primaryKey({ autoIncrement: true }),
+  eventKey: text("event_key").notNull().unique(),
+  placeId: text("place_id").notNull().references(() => reports.id, { onDelete: "cascade" }),
+  reportId: text("report_id").notNull().references(() => reports.id, { onDelete: "cascade" }),
+  cleanupId: text("cleanup_id").references(() => cleanups.id, { onDelete: "set null" }),
+  kind: text("kind", { enum: PLACE_UPDATE_KINDS }).notNull(),
+  cleanupTitle: text("cleanup_title"),
+  createdAt: createdAt(),
+}, (t) => [index("place_updates_place_seq_idx").on(t.placeId, t.seq)]);
 
 /** One current offer per person/category; edits request acceptance again. */
 export const cleanupHelpOffers = sqliteTable("cleanup_help_offers", {

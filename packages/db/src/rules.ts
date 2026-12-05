@@ -40,6 +40,8 @@ export const LIMITS = {
   confirmRadiusM: 300,
   /** Two open reports closer than this are treated as the same hotspot. */
   duplicateReportRadiusM: 30,
+  /** GPS tolerance for reporting that dumping returned to a followed place. */
+  returnReportRadiusM: 100,
   /** A cleanup can be started this long before its scheduled time. */
   earlyStartMs: 2 * 60 * 60 * 1000,
   /** Confirmations are accepted until this long after the cleanup was started. */

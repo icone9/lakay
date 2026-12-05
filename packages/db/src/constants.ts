@@ -79,3 +79,11 @@ export const HELP_KINDS = ["time", "bags", "gloves", "tools", "transport"] as co
 export type HelpKind = (typeof HELP_KINDS)[number];
 export const HELP_STATUSES = ["offered", "accepted", "declined", "withdrawn"] as const;
 export const PICKUP_STATUSES = ["needed", "scheduled", "collected"] as const;
+
+/** Public milestones; private contribution notes never enter this stream. */
+export const PLACE_UPDATE_KINDS = [
+  "reported", "dumping_returned", "cleanup_planned", "cleanup_started",
+  "cleanup_verified", "cleanup_cancelled", "cleanup_rejected",
+  "pickup_scheduled", "pickup_updated", "pickup_needed", "pickup_collected",
+] as const;
+export type PlaceUpdateKind = (typeof PLACE_UPDATE_KINDS)[number];

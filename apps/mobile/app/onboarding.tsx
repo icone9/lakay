@@ -8,7 +8,7 @@ import { FONT, Text } from "~/components/text";
 import { Button, Divider, Field, Notice, Screen, Section, Title } from "~/components/ui";
 import { useI18n } from "~/lib/i18n";
 import { lastKnownPosition } from "~/lib/location";
-import { cleanupReturnPath } from "~/lib/reminder-plan";
+import { authReturnPath } from "~/lib/auth-return";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
@@ -16,7 +16,7 @@ import { trpc } from "~/lib/trpc";
 export default function Onboarding() {
   const { t, errorText } = useI18n();
   const { returnTo: destination } = useLocalSearchParams<{ returnTo?: string }>();
-  const returnTo = cleanupReturnPath(destination);
+  const returnTo = authReturnPath(destination);
   const utils = trpc.useUtils();
   const me = trpc.me.get.useQuery();
   const update = trpc.me.update.useMutation();

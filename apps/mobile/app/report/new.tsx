@@ -3,7 +3,7 @@ import { REPORT_CATEGORIES, type ReportCategory, SEVERITIES, type Severity } fro
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as Location from "expo-location";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Camera, CloudUpload, MapPin, PartyPopper, RefreshCw, Search } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
@@ -24,6 +24,8 @@ type Fix = { lat: number; lng: number; accuracy: number | null };
 export default function NewReport() {
   const { t, errorText } = useI18n();
   const utils = trpc.useUtils();
+  const params = useLocalSearchParams<{ previousReportId?: string }>();
+  const previousReportId = typeof params.previousReportId === "string" && /^[\w-]{1,64}$/.test(params.previousReportId) ? params.previousReportId : undefined;
   const [photo, setPhoto] = useState<string | null>(null);
   const [fix, setFix] = useState<Fix | null>(null);
   const [category, setCategory] = useState<ReportCategory>("general");
@@ -63,6 +65,7 @@ export default function NewReport() {
     try {
       const clientId = await enqueueReport({
         photoUri: photo,
+        previousReportId,
         lat: fix.lat,
         lng: fix.lng,
         category,
@@ -76,7 +79,8 @@ export default function NewReport() {
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setResult(outcome ?? "queued");
-      void utils.reports.inBounds.invalidate();
+      void utils.reports.invalidate();
+      void utils.following.invalidate();
       void utils.me.get.invalidate();
     } catch (e) {
       setError(errorText(e));
@@ -88,15 +92,17 @@ export default function NewReport() {
   if (result) {
     const duplicateId = typeof result === "object" && result.status === "duplicate" ? result.existingId : null;
     const queued = result === "queued";
+    const sentId = typeof result === "object" && result.status === "sent" ? result.id : null;
     return (
       <Screen
         edges={["top", "bottom"]}
         footer={
           <>
+            {sentId ? <Button label={t("following.viewReport")} onPress={() => router.replace(`/report/${sentId}`)} /> : null}
             {duplicateId ? (
               <Button label={t("report.viewExisting")} onPress={() => router.replace(`/report/${duplicateId}`)} />
             ) : null}
-            <Button label={t("common.continue")} variant={duplicateId ? "secondary" : "primary"} onPress={() => router.back()} />
+            <Button label={t("common.continue")} variant={duplicateId || sentId ? "secondary" : "primary"} onPress={() => router.back()} />
           </>
         }
       >
@@ -133,7 +139,8 @@ export default function NewReport() {
       }
     >
       <Header />
-      <Title>{t("report.title")}</Title>
+      <Title>{t(previousReportId ? "following.returnTitle" : "report.title")}</Title>
+      {previousReportId ? <Notice>{t("following.returnExplain")}</Notice> : null}
 
       <Step n={1} title={t("reportX.stepPhoto")}>
         {photo ? (

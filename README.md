@@ -106,6 +106,32 @@ with Wrangler's `--remote` flag before deploying the API and app. Plans and offe
 version checks, so simultaneous edits require refreshing rather than overwriting a newer
 commitment. This coordinates people inside Lakay; it does not dispatch a collection service.
 
+## Following a place
+
+Residents can follow/unfollow a reported spot, view its public timeline, and see unread
+updates from **Kote m ap swiv** on the home screen. Updates cover planned/started/verified
+cleanups, cancellation/rejection, pickup arrangements, and collection. Timeline entries
+link to the relevant cleanup so followers can join or offer help. Read state is per
+account and place; acknowledging a displayed update does not consume newer arrivals.
+Following starts with existing history marked read, and retries do not reset unread
+updates. Accounts can follow up to 100 places. Updates appear inside Lakay and refresh
+on app resume, pull-to-refresh, and every 30 seconds while the app is open.
+
+**Fatra retounen la a?** opens the camera-report flow for a cleaned occurrence. A return
+report requires an unused, owned photo uploaded within 24 hours with GPS within 100 m
+of the place. It creates a new occurrence linked to the original place, preserving prior
+evidence, followers, and points. Ordinary reports within 30 m of a cleaned spot also
+continue its history. Concurrent returns share one successor, and map pins show the
+latest occurrence. The offline queue preserves this link and reuses uploaded evidence
+when a submission is retried. Following and submitting a return report award no points.
+
+Migration `0005_place_following.sql` adds subscriptions, occurrence links, and a durable
+public event log. It backfills known history and installs SQLite triggers so milestones
+commit with source changes. Private contribution details never enter the event log.
+Preserve these custom triggers when future migrations alter reports, cleanups, or pickup
+plans; Drizzle's generated snapshot does not describe them. Apply the migration before
+running the updated API, using local D1 for development or `--remote` during deployment.
+
 ## Go live on Cloudflare D1 + Workers
 
 ```bash

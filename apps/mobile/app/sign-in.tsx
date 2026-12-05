@@ -10,7 +10,7 @@ import { FONT, Text } from "~/components/text";
 import { Body, Button, Headline, Notice } from "~/components/ui";
 import { authClient, normalizeHaitiPhone } from "~/lib/auth";
 import { useI18n } from "~/lib/i18n";
-import { cleanupReturnPath } from "~/lib/reminder-plan";
+import { authReturnPath } from "~/lib/auth-return";
 import { trpc } from "~/lib/trpc";
 import { useKeyboardVisible } from "~/lib/use-keyboard-visible";
 import { colors } from "~/lib/theme";
@@ -29,7 +29,7 @@ export default function SignIn() {
     if (keyboardVisible) scroll.current?.scrollTo({ y: 0, animated: false });
   }, [keyboardVisible]);
   const { returnTo: destination } = useLocalSearchParams<{ returnTo?: string }>();
-  const returnTo = cleanupReturnPath(destination);
+  const returnTo = authReturnPath(destination);
   const utils = trpc.useUtils();
   const [phoneInput, setPhoneInput] = useState("");
   const [phone, setPhone] = useState<string | null>(null);

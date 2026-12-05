@@ -5,6 +5,7 @@ import { CalendarDays, ChevronRight, CloudUpload } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
+import { FollowingHomeLink } from "~/components/place-following";
 import { Text } from "~/components/text";
 import {
   Avatar,
@@ -34,6 +35,7 @@ const NEARBY_RADIUS_M = 3000;
 
 export default function Home() {
   const { t } = useI18n();
+  const utils = trpc.useUtils();
   const me = trpc.me.get.useQuery();
   const pending = usePendingReports(false);
   const [here, setHere] = useState<Coords | null>(null);
@@ -49,7 +51,7 @@ export default function Home() {
 
   const refreshing = me.isRefetching || upcoming.isRefetching || recent.isRefetching;
   const refresh = async () => {
-    await Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), hotspots.refetch()]);
+    await Promise.all([me.refetch(), upcoming.refetch(), recent.refetch(), ...(box ? [hotspots.refetch()] : []), utils.following.invalidate()]);
   };
 
   const next = upcoming.data?.[0];
@@ -130,6 +132,8 @@ export default function Home() {
           <Text className="flex-1 font-semibold text-amber">{t("home.pendingUploads", { n: pending })}</Text>
         </View>
       ) : null}
+
+      <FollowingHomeLink />
 
       {/* What to do */}
       <Section title={t("homeX.whatToday")}>

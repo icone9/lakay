@@ -25,6 +25,7 @@ export type QueuedReport = {
   category: ReportCategory;
   severity: Severity;
   note?: string;
+  previousReportId?: string;
   attempts: number;
 };
 
@@ -106,6 +107,7 @@ async function sendOne(item: QueuedReport): Promise<SendOutcome | "wait"> {
       category: item.category,
       severity: item.severity,
       note: item.note,
+      previousReportId: item.previousReportId,
     });
     return result.duplicateOf
       ? { status: "duplicate", existingId: result.duplicateOf }
