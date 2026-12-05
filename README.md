@@ -24,6 +24,9 @@ pnpm dev:mobile                             # scan the QR with Expo Go
 
 - Lakay uses its own ports (API **3101**, Metro **8082**) so it runs alongside KMarkets
   (3001 / 8081) without clashing.
+- Preview scripts hide Expo’s floating Tools button with `EXPO_NO_DEV_MENU=1`.
+  Reopen the app from the new QR code to apply this; a hot reload keeps the old launch options.
+  Shake the device or use the CLI shortcuts to open developer tools when needed.
 - The phone finds the API automatically, using Metro's LAN IP on port 3101. Set
   `EXPO_PUBLIC_API_URL` to override that.
 - **The sign-in code is printed in the API terminal**: `📱 SMS to +509…: Lakay: kòd ou se 123456`.

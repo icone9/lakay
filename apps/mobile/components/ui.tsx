@@ -4,6 +4,9 @@ import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  useWindowDimensions,
   Pressable,
   type PressableProps,
   ScrollView,
@@ -17,6 +20,7 @@ import Animated, {
   useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  useReducedMotion,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
@@ -36,8 +40,8 @@ export { Text };
 // ─── Layout ────────────────────────────────────────────────────────────────────
 
 /**
- * A page. `footer` sticks to the bottom above the home indicator. `tabBar` leaves room
- * for the floating tab bar on tab screens.
+ * A page with keyboard-aware content and an inset-aware footer. The tab navigator
+ * reserves its own dock space; tab pages only need their normal content padding.
  */
 export function Screen({
   children,
@@ -55,25 +59,29 @@ export function Screen({
   tabBar?: boolean;
 }) {
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={edges}>
-      {scroll ? (
-        <ScrollView
-          contentContainerClassName={`px-5 pt-3 gap-6 ${tabBar ? "pb-36" : "pb-10"}`}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshControl}
-          showsVerticalScrollIndicator={false}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        children
-      )}
-      {footer ? (
-        // Padding lives on the inner View: SafeAreaView overwrites its own padding with insets.
-        <SafeAreaView edges={["bottom"]} className="bg-background">
-          <View className="gap-2 px-5 pb-2 pt-3">{footer}</View>
-        </SafeAreaView>
-      ) : null}
+    <SafeAreaView className="flex-1 bg-background" edges={footer || tabBar ? edges : [...new Set([...edges, "bottom" as const])]}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "web" ? undefined : "padding"}>
+        {scroll ? (
+          <ScrollView
+            contentContainerClassName={`px-5 pt-3 gap-6 ${tabBar ? "pb-6" : "pb-8"}`}
+            contentContainerStyle={{ width: "100%", maxWidth: 680, alignSelf: "center" }}
+            keyboardDismissMode="on-drag"
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
+        ) : (
+          children
+        )}
+        {footer ? (
+          // Padding lives on the inner View: SafeAreaView overwrites its own padding with insets.
+          <SafeAreaView edges={["bottom"]} className="bg-background">
+            <View className="w-full max-w-[680px] self-center gap-2 px-5 pb-3 pt-3">{footer}</View>
+          </SafeAreaView>
+        ) : null}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -85,7 +93,7 @@ export function RoundButton({ children, onPress, label, dark }: { children: Reac
       accessibilityLabel={label}
       hitSlop={10}
       onPress={onPress}
-      className={`h-12 w-12 items-center justify-center rounded-full active:opacity-70 ${dark ? "bg-ink" : "bg-card"}`}
+      className={`h-[48px] w-[48px] items-center justify-center rounded-full active:opacity-70 ${dark ? "bg-ink" : "bg-card"}`}
     >
       {children}
     </Pressable>
@@ -95,12 +103,12 @@ export function RoundButton({ children, onPress, label, dark }: { children: Reac
 /** Back button, optional title, optional right-hand action. */
 export function Header({ title, right, onBack }: { title?: string; right?: ReactNode; onBack?: () => void }) {
   return (
-    <View className="h-12 flex-row items-center justify-between">
+    <View className="min-h-[48px] flex-row items-center justify-between">
       <RoundButton label="Back" onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace("/")))}>
         <ChevronLeft color={colors.ink} size={24} strokeWidth={2.5} />
       </RoundButton>
-      {title ? <Text className="text-[18px] font-bold text-ink">{title}</Text> : null}
-      <View className="min-w-12 items-end">{right}</View>
+      {title ? <Text className="mx-3 flex-1 text-center text-[18px] font-bold text-ink" numberOfLines={1}>{title}</Text> : null}
+      <View className="min-w-[48px] items-end">{right}</View>
     </View>
   );
 }
@@ -108,13 +116,15 @@ export function Header({ title, right, onBack }: { title?: string; right?: React
 // ─── Type ──────────────────────────────────────────────────────────────────────
 
 export function Title({ children }: { children: ReactNode }) {
-  return <Text className="font-display text-[34px] leading-[38px] tracking-tight text-ink">{children}</Text>;
+  return <Text accessibilityRole="header" className="font-display text-[32px] leading-[36px] tracking-tight text-ink">{children}</Text>;
 }
 
 /** A headline with one word in colour: "Ann fè Delmas *pi pwòp!*". */
 export function Headline({ lead, accent, color = colors.pink }: { lead: string; accent: string; color?: string }) {
+  const { width } = useWindowDimensions();
+  const size = width < 360 ? 32 : 36;
   return (
-    <Text className="font-display text-[38px] leading-[40px] tracking-tight text-ink">
+    <Text accessibilityRole="header" className="font-display tracking-tight text-ink" style={{ fontSize: size, lineHeight: size + 4 }}>
       {lead}
       {"\n"}
       <Text className="font-display" style={{ color }}>
@@ -128,7 +138,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between">
-        <Text className="font-display text-[22px] tracking-tight text-ink">{title}</Text>
+        <Text className="mr-3 flex-1 font-display text-[22px] leading-7 tracking-tight text-ink">{title}</Text>
         {action}
       </View>
       {children}
@@ -243,7 +253,7 @@ export function Button({
   small?: boolean;
 }) {
   const inactive = disabled || loading;
-  const size = small ? "h-11 px-5" : "h-14 px-6";
+  const size = small ? "min-h-[44px] px-5 py-2.5" : "min-h-[56px] px-6 py-3";
   const textSize = small ? "text-[14px]" : "text-[16px]";
 
   if (variant === "ghost") {
@@ -255,7 +265,7 @@ export function Button({
         className={`flex-row items-center justify-center gap-2 ${size} active:opacity-60 ${inactive ? "opacity-40" : ""}`}
       >
         {loading ? <ActivityIndicator color={colors.ink} /> : icon}
-        <Text className={`${textSize} font-bold text-ink underline`}>{label}</Text>
+        <Text className={`${textSize} shrink text-center font-bold text-ink underline`}>{label}</Text>
       </Pressable>
     );
   }
@@ -268,7 +278,7 @@ export function Button({
     <Press3D face={style.face} border={style.border} radius={999} onPress={onPress} disabled={inactive} accessibilityLabel={label}>
       <View className={`flex-row items-center justify-center gap-2 ${size}`}>
         {loading ? <ActivityIndicator color={style.spinner} /> : icon}
-        <Text className={`${textSize} font-bold ${style.text}`}>{label}</Text>
+        <Text className={`${textSize} shrink text-center font-bold ${style.text}`}>{label}</Text>
       </View>
     </Press3D>
   );
@@ -280,7 +290,7 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      className={`h-11 flex-row items-center gap-1.5 rounded-full px-4 active:opacity-80 ${selected ? "bg-ink" : "bg-card"}`}
+      className={`min-h-[44px] flex-row items-center gap-1.5 rounded-full px-4 py-2 active:opacity-80 ${selected ? "bg-ink" : "bg-card"}`}
     >
       {icon}
       <Text className={`text-[14px] font-bold ${selected ? "text-white" : "text-ink"}`}>{label}</Text>
@@ -308,7 +318,7 @@ export function Segmented<T extends string>({
             accessibilityRole="button"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.value)}
-            className={`h-11 flex-1 items-center justify-center rounded-full ${selected ? "bg-ink" : ""}`}
+            className={`min-h-[44px] flex-1 items-center justify-center rounded-full px-2 py-2 ${selected ? "bg-ink" : ""}`}
           >
             <Text className={`text-[14px] font-bold ${selected ? "text-white" : "text-muted"}`}>{o.label}</Text>
           </Pressable>
@@ -324,7 +334,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
       {label ? <Text className="text-[14px] font-bold text-ink">{label}</Text> : null}
       <TextInput
         placeholderTextColor={colors.faint}
-        className="min-h-14 rounded-2xl bg-card px-4 text-[16px] text-ink"
+        className="min-h-[56px] rounded-2xl bg-card px-4 text-[16px] text-ink"
         style={[{ fontFamily: FONT.medium }, style]}
         {...props}
       />
@@ -417,12 +427,12 @@ export function Row({
   return (
     <Pressable disabled={!onPress} onPress={onPress} className="flex-row items-center gap-3 py-3 active:opacity-70">
       {icon}
-      <View className="flex-1 gap-0.5">
-        <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="text-[16px] font-bold text-ink" numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-[13px] text-muted" numberOfLines={1}>
+          <Text className="text-[13px] text-muted" numberOfLines={2}>
             {subtitle}
           </Text>
         ) : null}
@@ -456,7 +466,7 @@ export function Stat({ value, label, light }: { value: ReactNode; label: string;
 /** A solid colour tile with a big number: "28 Netwayaj". */
 export function StatTile({ value, label, bg, dark }: { value: ReactNode; label: string; bg: string; dark?: boolean }) {
   return (
-    <View style={{ backgroundColor: bg }} className="flex-1 gap-0.5 rounded-[24px] px-4 py-4">
+    <View style={{ backgroundColor: bg }} className="flex-1 gap-0.5 rounded-[24px] px-[12px] py-4">
       <Text className={`font-display text-[30px] leading-[34px] ${dark ? "text-white" : "text-ink"}`}>{value}</Text>
       <Text className={`text-[13px] font-bold ${dark ? "text-white/85" : "text-ink/75"}`}>{label}</Text>
     </View>
@@ -465,11 +475,12 @@ export function StatTile({ value, label, bg, dark }: { value: ReactNode; label: 
 
 /** Rounded bar that fills on mount. */
 export function ProgressBar({ value, light, color }: { value: number; light?: boolean; color?: string }) {
-  const target = Math.max(0.05, Math.min(1, value));
+  const target = Math.max(0, Math.min(1, value));
+  const reducedMotion = useReducedMotion();
   const width = useSharedValue(0);
   useEffect(() => {
-    width.value = withTiming(target, { duration: 900, easing: Easing.out(Easing.cubic) });
-  }, [target, width]);
+    width.value = reducedMotion ? target : withTiming(target, { duration: 900, easing: Easing.out(Easing.cubic) });
+  }, [target, width, reducedMotion]);
   const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (
     <View className={`h-3 overflow-hidden rounded-full ${light ? "bg-white/30" : "bg-surface"}`}>
@@ -485,12 +496,13 @@ export function CountUp({ value, format = (n: number) => String(n), className, d
   className?: string;
   duration?: number;
 }) {
+  const reducedMotion = useReducedMotion();
   const progress = useSharedValue(0);
   const [shown, setShown] = useState(0);
   useEffect(() => {
     progress.value = 0;
-    progress.value = withTiming(value, { duration, easing: Easing.out(Easing.cubic) });
-  }, [value, duration, progress]);
+    progress.value = reducedMotion ? value : withTiming(value, { duration, easing: Easing.out(Easing.cubic) });
+  }, [value, duration, progress, reducedMotion]);
   useAnimatedReaction(
     () => Math.round(progress.value),
     (n, prev) => {
@@ -503,7 +515,7 @@ export function CountUp({ value, format = (n: number) => String(n), className, d
 /** Points balance as a chip, always one tap from the profile. */
 export function PointsChip({ points, onPress }: { points: number; onPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" className="h-11 flex-row items-center gap-1.5 rounded-full bg-card pl-2 pr-4 active:opacity-70">
+    <Pressable onPress={onPress} accessibilityRole="button" className="min-h-[44px] flex-row items-center gap-1.5 rounded-full bg-card pl-2 pr-4 active:opacity-70">
       <Emoji name="gemStone" size={26} />
       <Text className="font-display text-[18px] text-ink">{points}</Text>
     </Pressable>

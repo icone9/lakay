@@ -20,6 +20,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "app.lakay",
+    softwareKeyboardLayoutMode: "resize",
   },
   plugins: [
     "expo-router",

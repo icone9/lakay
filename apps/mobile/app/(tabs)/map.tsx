@@ -150,7 +150,7 @@ export default function MapScreen() {
       </SafeAreaView>
 
       {/* Bottom: locate + selected card */}
-      <View className="absolute bottom-[104px] left-0 right-0 gap-3 p-4" pointerEvents="box-none">
+      <View className="absolute bottom-0 left-0 right-0 gap-3 p-4" pointerEvents="box-none">
         <Pressable
           accessibilityRole="button"
           onPress={locate}

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, cancelAnimation, useReducedMotion, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import { Emoji, type EmojiName } from "./emoji";
 
 type Item = { name: EmojiName; x: number; y: number; size: number; tilt: number };
@@ -16,26 +16,28 @@ const ITEMS: Item[] = [
   { name: "house", x: 66, y: 76, size: 50, tilt: 6 },
 ];
 
-function Floating({ item, index }: { item: Item; index: number }) {
+function Floating({ item, index, scale }: { item: Item; index: number; scale: number }) {
+  const reducedMotion = useReducedMotion();
   const t = useSharedValue(0);
   useEffect(() => {
-    t.value = withDelay(index * 180, withRepeat(withTiming(1, { duration: 1800 + index * 260, easing: Easing.inOut(Easing.sin) }), -1, true));
-  }, [index, t]);
+    t.value = reducedMotion ? 0.5 : withDelay(index * 180, withRepeat(withTiming(1, { duration: 1800 + index * 260, easing: Easing.inOut(Easing.sin) }), -1, true));
+    return () => cancelAnimation(t);
+  }, [index, t, reducedMotion]);
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: -8 + t.value * 16 }, { rotate: `${item.tilt + (t.value - 0.5) * 8}deg` }],
+    transform: [{ translateY: (-8 + t.value * 16) * scale }, { rotate: `${item.tilt + (t.value - 0.5) * 8}deg` }],
   }));
   return (
     <Animated.View style={[{ position: "absolute", left: `${item.x}%`, top: `${item.y}%` }, style]}>
-      <Emoji name={item.name} size={item.size} />
+      <Emoji name={item.name} size={item.size * scale} />
     </Animated.View>
   );
 }
 
-export function FloatingEmoji() {
+export function FloatingEmoji({ scale = 1 }: { scale?: number }) {
   return (
     <View style={{ flex: 1 }} pointerEvents="none">
       {ITEMS.map((item, i) => (
-        <Floating key={item.name} item={item} index={i} />
+        <Floating key={item.name} item={item} index={i} scale={scale} />
       ))}
     </View>
   );

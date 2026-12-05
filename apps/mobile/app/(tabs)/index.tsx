@@ -101,13 +101,13 @@ export default function Home() {
                   {[t("homeX.going", { n: next.participants }), here ? formatDistance(distanceM(here, next)) : null].filter(Boolean).join(" · ")}
                 </Text>
               </View>
-              <View className="flex-row items-center gap-2 self-start rounded-full bg-ink py-2.5 pl-4 pr-3">
-                <Text className="text-[14px] font-bold text-white">{t("homeX.see")}</Text>
-                <ChevronRight color="#fff" size={16} strokeWidth={3} />
+              <View className="flex-row items-end justify-between gap-3">
+                <View className="min-h-[44px] flex-row items-center gap-2 self-start rounded-full bg-ink py-2.5 pl-4 pr-3">
+                  <Text className="text-[14px] font-bold text-white">{t("homeX.see")}</Text>
+                  <ChevronRight color="#fff" size={16} strokeWidth={3} />
+                </View>
+                <Emoji name="broom" size={64} />
               </View>
-            </View>
-            <View className="absolute -bottom-3 -right-4" style={{ transform: [{ rotate: "-14deg" }] }}>
-              <Emoji name="broom" size={150} />
             </View>
           </View>
         </Press3D>
@@ -116,12 +116,10 @@ export default function Home() {
           <View className="z-10 flex-1 gap-3">
             <Text className="font-display text-[24px] leading-[26px] text-ink">{t("homeX.noneTitle")}</Text>
             <Text className="text-[14px] font-semibold text-ink/70">{t("homeX.noneBody")}</Text>
-            <View className="self-start">
-              <Button small label={t("homeX.organizeCta")} onPress={() => router.push("/cleanup/new")} />
+            <View className="flex-row items-end justify-between gap-3">
+              <View className="shrink"><Button small label={t("homeX.organizeCta")} onPress={() => router.push("/cleanup/new")} /></View>
+              <Emoji name="seedling" size={56} />
             </View>
-          </View>
-          <View className="absolute -bottom-2 -right-3">
-            <Emoji name="seedling" size={120} />
           </View>
         </View>
       )}
@@ -137,13 +135,13 @@ export default function Home() {
       <Section title={t("homeX.whatToday")}>
         <View className="flex-row gap-2.5">
           <Tile bg={colors.orange} emoji="camera" title={t("homeX.tileReport")} sub={t("homeX.tileReportSub")} onPress={() => router.push("/report/new")} />
-          <Tile bg={colors.purple} emoji="broom" title={t("homeX.tileOrganize")} sub={t("homeX.tileOrganizeSub")} onPress={() => router.push("/cleanup/new")} />
+          <Tile bg={colors.purpleShadow} emoji="broom" title={t("homeX.tileOrganize")} sub={t("homeX.tileOrganizeSub")} onPress={() => router.push("/cleanup/new")} />
           <Tile bg={colors.cyan} emoji="worldMap" title={t("homeX.tileMap")} sub={t("homeX.tileMapSub")} onPress={() => router.push("/map")} />
         </View>
       </Section>
 
       {/* Where the bags go */}
-      <Pressable onPress={() => router.push("/sites")} accessibilityRole="button" className="flex-row items-center gap-4 rounded-[28px] bg-purple p-5 active:opacity-90">
+      <Pressable onPress={() => router.push("/sites")} accessibilityRole="button" className="flex-row items-center gap-4 rounded-[28px] bg-purple-shadow p-5 active:opacity-90">
         <View className="flex-1 gap-1">
           <Text className="font-display text-[22px] leading-[26px] text-white">{t("sites.homeTitle")}</Text>
           <Text className="text-[14px] font-semibold leading-5 text-white/85">{t("sites.homeBody")}</Text>
@@ -218,11 +216,11 @@ function Tile({ bg, emoji, title, sub, onPress }: { bg: string; emoji: EmojiName
   return (
     <View className="flex-1">
       <Press3D face={bg} radius={24} onPress={onPress} accessibilityLabel={title}>
-        <View className="h-[132px] justify-between p-3.5">
+        <View className="min-h-[140px] gap-4 p-3">
           <Emoji name={emoji} size={42} />
           <View>
-            <Text className="text-[16px] font-bold text-white">{title}</Text>
-            <Text className="text-[12px] font-semibold text-white/80" numberOfLines={1}>{sub}</Text>
+            <Text className={`text-[15px] font-bold ${bg === colors.purpleShadow ? "text-white" : "text-ink"}`}>{title}</Text>
+            <Text className={`mt-1 text-[13px] leading-[18px] ${bg === colors.purpleShadow ? "text-white" : "text-ink"}`}>{sub}</Text>
           </View>
         </View>
       </Press3D>

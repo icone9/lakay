@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Redirect, router, Tabs } from "expo-router";
 import { House, Images, type LucideIcon, Map, Plus, Trophy } from "lucide-react-native";
 import type { ComponentProps } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "~/components/text";
 import { ConnectionError, Loading } from "~/components/ui";
@@ -10,6 +10,7 @@ import { authClient } from "~/lib/auth";
 import { useI18n } from "~/lib/i18n";
 import { usePendingReports } from "~/lib/queue";
 import { colors } from "~/lib/theme";
+import { useKeyboardVisible } from "~/lib/use-keyboard-visible";
 import { trpc } from "~/lib/trpc";
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>["tabBar"]>>[0];
@@ -28,51 +29,56 @@ const ICONS: Record<string, LucideIcon> = {
  */
 function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const keyboardVisible = useKeyboardVisible();
   const { t } = useI18n();
+  const compact = width < 360;
+  if (keyboardVisible) return null;
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: "absolute", left: 0, right: 0, bottom: Math.max(insets.bottom, 12) + 4 }}
-      className="flex-row items-center gap-3 px-4"
+      style={{ paddingBottom: Math.max(insets.bottom, 10), paddingTop: 8, paddingHorizontal: compact ? 12 : 16, backgroundColor: colors.background, flexShrink: 0 }}
     >
-      <View className="h-[68px] flex-1 flex-row items-center justify-between rounded-full bg-ink px-2" style={shadow}>
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
-          const Icon = ICONS[route.name] ?? House;
-          const label = descriptors[route.key]?.options.title ?? route.name;
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-              onPress={() => {
-                const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) {
-                  void Haptics.selectionAsync();
-                  navigateToTab(route.key);
-                }
-              }}
-              className={`h-[52px] flex-row items-center justify-center gap-1.5 rounded-full ${focused ? "bg-lime px-4" : "w-[52px]"}`}
-            >
-              <Icon color={focused ? colors.ink : "#FFFFFFB3"} size={22} strokeWidth={2.25} />
-              {focused ? <Text className="text-[14px] font-bold text-ink">{label}</Text> : null}
-            </Pressable>
-          );
-        })}
+      <View className="w-full max-w-[680px] self-center flex-row items-center gap-2.5">
+        <View className="h-[64px] flex-1 flex-row items-center rounded-full bg-ink px-1.5" style={shadow}>
+          {state.routes.map((route, index) => {
+            const focused = state.index === index;
+            const Icon = ICONS[route.name] ?? House;
+            const label = descriptors[route.key]?.options.title ?? route.name;
+            return (
+              <Pressable
+                key={route.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: focused }}
+                accessibilityLabel={label}
+                onPress={() => {
+                  const event = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                  if (!focused && !event.defaultPrevented) {
+                    void Haptics.selectionAsync();
+                    navigateToTab(route.key);
+                  }
+                }}
+                className={`h-[48px] flex-row items-center justify-center gap-1 rounded-full ${focused ? "min-w-0 flex-1 bg-lime px-2" : "w-[44px]"}`}
+              >
+                <Icon color={focused ? colors.ink : "#FFFFFFB3"} size={22} strokeWidth={2.25} />
+                {focused ? <Text className="shrink text-[13px] font-bold text-ink" numberOfLines={1}>{label}</Text> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("tabs.action")}
+          onPress={() => {
+            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            router.push("/action");
+          }}
+          className="h-[60px] w-[60px] items-center justify-center rounded-full bg-lime active:scale-95"
+          style={[shadow, compact ? { width: 56, height: 56 } : undefined]}
+        >
+          <Plus color={colors.ink} size={28} strokeWidth={2.5} />
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("tabs.action")}
-        onPress={() => {
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          router.push("/action");
-        }}
-        className="h-[68px] w-[68px] items-center justify-center rounded-full bg-lime active:scale-95"
-        style={shadow}
-      >
-        <Plus color={colors.ink} size={32} strokeWidth={2.75} />
-      </Pressable>
     </View>
   );
 }
@@ -119,8 +125,8 @@ export default function TabsLayout() {
 
 const shadow = {
   shadowColor: "#121412",
-  shadowOpacity: 0.18,
-  shadowRadius: 16,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 8,
+  shadowOpacity: 0.08,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 3 },
+  elevation: 3,
 };

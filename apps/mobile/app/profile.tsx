@@ -5,7 +5,7 @@ import { Lock, MapPin } from "lucide-react-native";
 import { View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { Text } from "~/components/text";
-import { Button, Card, Divider, EmptyState, Header, ProgressBar, Row, Screen, Section, StatTile } from "~/components/ui";
+import { Button, Card, Divider, EmptyState, Header, Loading, Notice, ProgressBar, Row, Screen, Section, StatTile } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { type BadgeKey, badgesFor } from "~/lib/badges";
 import { formatNumber, formatWhen } from "~/lib/format";
@@ -23,7 +23,7 @@ const BADGE_EMOJI: Record<BadgeKey, EmojiName> = {
 };
 
 export default function Profile() {
-  const { t } = useI18n();
+  const { t, errorText } = useI18n();
   const utils = trpc.useUtils();
   const me = trpc.me.get.useQuery();
   const history = trpc.me.history.useQuery();
@@ -44,25 +44,29 @@ export default function Profile() {
     router.replace("/sign-in");
   }
 
+  if (me.isPending) return <Loading />;
+
   return (
     <Screen>
       <Header />
       <Text className="font-display text-[34px] leading-[38px] tracking-tight text-ink">{t("profile.title")}</Text>
 
+      {me.error ? <><Notice tone="red">{errorText(me.error)}</Notice><Button label={t("common.retry")} onPress={() => { void me.refetch(); }} /></> : null}
+
       {m && level ? (
         <>
           {/* Identity card */}
-          <View className="gap-5 overflow-hidden rounded-[32px] bg-pink p-5">
+          <View className="gap-5 overflow-hidden rounded-[32px] bg-pink-soft p-5">
             <View className="flex-row gap-4">
               <View className="flex-1 gap-2">
-                <View className="flex-row items-center gap-1.5 self-start rounded-full bg-white/25 px-3 py-1">
+                <View className="flex-row items-center gap-1.5 self-start rounded-full bg-white px-3 py-1">
                   <Emoji name="glowingStar" size={16} />
-                  <Text className="text-[12px] font-bold text-white">{t(`levels.${level.key}`)}</Text>
+                  <Text className="text-[12px] font-bold text-ink">{t(`levels.${level.key}`)}</Text>
                 </View>
-                <Text className="font-display text-[34px] leading-[36px] text-white" numberOfLines={2}>{m.name}</Text>
+                <Text className="font-display text-[34px] leading-[36px] text-ink" numberOfLines={2}>{m.name}</Text>
                 <View className="flex-row items-center gap-1">
-                  <MapPin color="#fff" size={14} strokeWidth={2.5} />
-                  <Text className="text-[14px] font-semibold text-white/90">{m.communityName}</Text>
+                  <MapPin color={colors.muted} size={14} strokeWidth={2.5} />
+                  <Text className="flex-1 text-[14px] font-semibold text-ink/80">{m.communityName}</Text>
                 </View>
               </View>
               <View className="h-[104px] w-[104px] items-center justify-center rounded-[26px] bg-white">
@@ -71,11 +75,11 @@ export default function Profile() {
             </View>
             <View className="gap-2">
               <View className="flex-row justify-between">
-                <Text className="text-[13px] font-bold text-white">{formatNumber(m.points)} pwen</Text>
-                {level.next !== null ? <Text className="text-[13px] font-bold text-white/80">{formatNumber(level.next)} pwen</Text> : null}
+                <Text className="text-[13px] font-bold text-ink">{formatNumber(m.points)} pwen</Text>
+                {level.next !== null ? <Text className="text-[13px] font-bold text-muted">{formatNumber(level.next)} pwen</Text> : null}
               </View>
-              <ProgressBar value={progress} light />
-              <Text className="text-[13px] font-semibold text-white/90">
+              <ProgressBar value={progress} color={colors.pink} />
+              <Text className="text-[13px] font-semibold text-ink/80">
                 {nextLevel && level.next !== null
                   ? t("profile.nextLevel", { n: level.next - m.points, level: t(`levels.${nextLevel.key}`) })
                   : t("profile.maxLevel")}
@@ -101,7 +105,7 @@ export default function Profile() {
               <Row
                 icon={
                   <View className={`h-14 w-14 items-center justify-center rounded-2xl ${b.earned ? "bg-gold-soft" : "bg-surface"}`}>
-                    <View style={{ opacity: b.earned ? 1 : 0.35 }}>
+                    <View style={{ opacity: b.earned ? 1 : 0.55 }}>
                       <Emoji name={BADGE_EMOJI[b.key]} size={36} />
                     </View>
                   </View>
@@ -117,6 +121,7 @@ export default function Profile() {
 
       {/* Points history */}
       <Section title={t("profile.history")}>
+        {history.error ? <><Notice tone="red">{errorText(history.error)}</Notice><Button small variant="secondary" label={t("common.retry")} onPress={() => { void history.refetch(); }} /></> : null}
         {history.data?.length === 0 ? <EmptyState emoji="gemStone" message={t("profile.noHistory")} /> : null}
         {history.data && history.data.length > 0 ? (
           <Card className="px-4 py-1">

@@ -1,6 +1,6 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Linking, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { SiteLine } from "~/components/sites";
 import { Text } from "~/components/text";
@@ -15,18 +15,31 @@ type Filter = "all" | "active" | "proposed" | "mine";
 
 /** Where trash can go around here: find a site, propose one, look after one. */
 export default function Sites() {
-  const { t } = useI18n();
+  const { t, errorText } = useI18n();
   const session = authClient.useSession();
   const [here, setHere] = useState<Coords | null>(null);
   const [locError, setLocError] = useState(false);
+  const [locBusy, setLocBusy] = useState(true);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+
+  const locate = useCallback(async () => {
+    setLocBusy(true);
+    setLocError(false);
+    setSettingsError(null);
+    try {
+      setHere(await currentPosition());
+    } catch {
+      setLocError(true);
+    } finally {
+      setLocBusy(false);
+    }
+  }, []);
 
   useEffect(() => {
     lastKnownPosition().then((p) => p && setHere((cur) => cur ?? p)).catch(() => undefined);
-    currentPosition()
-      .then(setHere)
-      .catch(() => setLocError(true));
-  }, []);
+    void locate();
+  }, [locate]);
 
   const nearby = trpc.sites.nearby.useQuery(
     { ...here!, stage: filter === "active" || filter === "proposed" ? filter : undefined },
@@ -45,7 +58,7 @@ export default function Sites() {
 
   return (
     <Screen
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={async () => { await query.refetch(); }} tintColor={colors.ink} />}
+      refreshControl={<RefreshControl refreshing={query.isRefetching || (locBusy && !here && filter !== "mine")} onRefresh={async () => { if (filter !== "mine" && !here) await locate(); else await query.refetch(); }} tintColor={colors.ink} />}
       footer={session.data ? <Button label={t("sites.add")} variant="lime" onPress={() => router.push("/sites/new")} /> : null}
     >
       <Header />
@@ -54,12 +67,12 @@ export default function Sites() {
         <Text className="text-[15px] leading-[22px] text-muted">{t("sites.subtitle")}</Text>
       </View>
 
-      {/* How it works: the whole lifecycle, in three cards. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 pr-5" className="-mr-5">
+      {/* Keep every step visible without a hidden horizontal carousel. */}
+      <View className="gap-2">
         <HowCard n={1} bg={colors.pink} emoji="roundPushpin" text={t("sites.how1")} />
         <HowCard n={2} bg={colors.lime} emoji="peopleHugging" text={t("sites.how2")} />
         <HowCard n={3} bg={colors.cyan} emoji="checkMarkButton" text={t("sites.how3")} />
-      </ScrollView>
+      </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-5" className="-mr-5">
         {filters.map((f) => (
@@ -69,7 +82,12 @@ export default function Sites() {
 
       {filter !== "mine" && !here ? (
         locError ? (
-          <Notice tone="amber">{t("sites.needLocation")}</Notice>
+          <View className="gap-3">
+            <Notice tone="amber">{t("sites.needLocation")}</Notice>
+            <Button label={t("sites.tryLocation")} variant="secondary" loading={locBusy} onPress={() => { void locate(); }} />
+            {Platform.OS !== "web" ? <Button small variant="ghost" label={t("sites.openSettings")} onPress={() => { void Linking.openSettings().catch((error: unknown) => setSettingsError(errorText(error))); }} /> : null}
+            {settingsError ? <Notice tone="red">{settingsError}</Notice> : null}
+          </View>
         ) : (
           <View className="flex-row items-center gap-2">
             <ActivityIndicator color={colors.muted} size="small" />
@@ -78,6 +96,11 @@ export default function Sites() {
         )
       ) : query.isPending ? (
         <ActivityIndicator color={colors.ink} className="py-6" />
+      ) : query.error ? (
+        <View className="gap-3">
+          <Notice tone="red">{errorText(query.error)}</Notice>
+          <Button label={t("common.retry")} variant="secondary" onPress={() => { void query.refetch(); }} />
+        </View>
       ) : rows.length === 0 ? (
         <EmptyState
           emoji="wastebasket"
@@ -102,14 +125,12 @@ export default function Sites() {
 
 function HowCard({ n, bg, emoji, text }: { n: number; bg: string; emoji: EmojiName; text: string }) {
   return (
-    <View style={{ backgroundColor: bg }} className="w-56 gap-3 rounded-[24px] p-4">
-      <View className="flex-row items-center justify-between">
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-ink">
-          <Text className="text-[14px] font-bold text-white">{n}</Text>
-        </View>
-        <Emoji name={emoji} size={36} />
+    <View style={{ backgroundColor: bg }} className="flex-row items-center gap-3 rounded-[20px] p-3">
+      <View className="h-8 w-8 items-center justify-center rounded-full bg-ink">
+        <Text className="text-[14px] font-bold text-white">{n}</Text>
       </View>
-      <Text className="text-[14px] font-semibold leading-5 text-ink">{text}</Text>
+      <Text className="flex-1 text-[14px] font-semibold leading-5 text-ink">{text}</Text>
+      <Emoji name={emoji} size={30} />
     </View>
   );
 }

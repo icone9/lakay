@@ -34,26 +34,28 @@ export default function ReportDetail() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="pb-8" showsVerticalScrollIndicator={false}>
-        <Image source={{ uri: resolveMediaUrl(r.photoUrl) }} style={{ height: 340, backgroundColor: colors.border }} contentFit="cover" />
-        <View className="-mt-7 gap-5 rounded-t-3xl bg-background px-5 pt-6">
-          <View className="gap-2">
-            <Pill label={t(`reportDetail.status.${r.status}`)} tone={TONE[r.status]} />
-            <View className="flex-row items-center gap-3">
-              <IconTile tone="red" icon={<Icon color={colors.red} size={22} />} />
-              <Text className="flex-1 text-[26px] font-extrabold leading-8 text-ink">{t(`report.categories.${r.category}`)}</Text>
+      <SafeAreaView edges={r.status === "open" ? ["top"] : ["top", "bottom"]} style={{ flex: 1 }}>
+        <ScrollView contentContainerClassName="pb-8" showsVerticalScrollIndicator={false}>
+          <Image source={{ uri: resolveMediaUrl(r.photoUrl) }} style={{ height: 340, backgroundColor: colors.border }} contentFit="cover" />
+          <View className="-mt-7 gap-5 rounded-t-3xl bg-background px-5 pt-6">
+            <View className="gap-2">
+              <Pill label={t(`reportDetail.status.${r.status}`)} tone={TONE[r.status]} />
+              <View className="flex-row items-center gap-3">
+                <IconTile tone="red" icon={<Icon color={colors.red} size={22} />} />
+                <Text className="flex-1 text-[26px] font-extrabold leading-8 text-ink">{t(`report.categories.${r.category}`)}</Text>
+              </View>
             </View>
+            <Card className="py-1">
+              <Row icon={<MapPin color={colors.muted} size={20} />} title={place ? t("reportX.near", { place }) : "—"} subtitle={t(`report.severities.${r.severity}`)} />
+              <Divider />
+              <Row icon={<CalendarDays color={colors.muted} size={20} />} title={formatWhen(r.createdAt)} />
+              <Divider />
+              <Row icon={<User color={colors.muted} size={20} />} title={t("reportDetail.reportedBy", { name: r.reporterName || "—" })} />
+            </Card>
+            {r.note ? <Text className="text-base leading-6 text-ink">“{r.note}”</Text> : null}
           </View>
-          <Card className="py-1">
-            <Row icon={<MapPin color={colors.muted} size={20} />} title={place ? t("reportX.near", { place }) : "—"} subtitle={t(`report.severities.${r.severity}`)} />
-            <Divider />
-            <Row icon={<CalendarDays color={colors.muted} size={20} />} title={formatWhen(r.createdAt)} />
-            <Divider />
-            <Row icon={<User color={colors.muted} size={20} />} title={t("reportDetail.reportedBy", { name: r.reporterName || "—" })} />
-          </Card>
-          {r.note ? <Text className="text-base leading-6 text-ink">“{r.note}”</Text> : null}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </SafeAreaView>
 
       <SafeAreaView edges={["top"]} className="absolute left-0 top-0">
         <View className="pl-4">

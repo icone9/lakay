@@ -7,6 +7,7 @@ const ht = {
     tagline: "Lakay nou. Responsablite nou.",
     continue: "Kontinye",
     cancel: "Anile",
+    close: "Fèmen",
     retry: "Eseye ankò",
     loading: "Ap chaje…",
     points: "pwen",
@@ -16,6 +17,7 @@ const ht = {
     share: "Pataje",
   },
   welcome: {
+    impactLink: "Gade enpak la",
     headline: "Yon mouvman pou yon Ayiti pi pwòp.",
     lead: "Yon mouvman pou",
     accent: "yon Ayiti pi pwòp.",
@@ -286,6 +288,8 @@ const ht = {
     emptyMine: "Ou poko gadyen okenn depo. Chwazi youn epi vin gadyen l.",
     caretakers: "{n} gadyen",
     locating: "N ap chèche kote ou ye…",
+    tryLocation: "Aktive pozisyon mwen",
+    openSettings: "Paramèt pozisyon",
     needLocation: "Aktive pozisyon an pou wè depo ki toupre w yo.",
     kinds: {
       collection: "Pwen kamyon",

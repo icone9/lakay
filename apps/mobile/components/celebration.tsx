@@ -6,6 +6,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  useReducedMotion,
   withDelay,
   withSpring,
   withTiming,
@@ -19,7 +20,7 @@ import { CountUp } from "./ui";
 
 const CONFETTI = [colors.lime, colors.purple, colors.pink, colors.orange, colors.cyan];
 
-/** Twenty-four flat pieces, falling once. Felt, not decorative wallpaper. */
+/** A short burst of confetti, skipped when reduced motion is enabled. */
 function Confetti() {
   const { width } = useWindowDimensions();
   const pieces = useMemo(
@@ -74,14 +75,15 @@ export function Celebration({
   pointsEarned: number;
 }) {
   const { t } = useI18n();
+  const reducedMotion = useReducedMotion();
   const pop = useSharedValue(0.6);
   const party = useSharedValue(0);
 
   useEffect(() => {
-    pop.value = withDelay(450, withSpring(1, { damping: 8, stiffness: 140 }));
-    party.value = withSpring(1, { damping: 6, stiffness: 120 });
+    pop.value = reducedMotion ? 1 : withDelay(250, withSpring(1, { damping: 18, stiffness: 180 }));
+    party.value = reducedMotion ? 1 : withSpring(1, { damping: 18, stiffness: 160 });
     if (pointsEarned > 0) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  }, [pop, pointsEarned]);
+  }, [pop, party, pointsEarned, reducedMotion]);
 
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
   const partyStyle = useAnimatedStyle(() => ({
@@ -90,13 +92,13 @@ export function Celebration({
 
   return (
     <View className="gap-5">
-      <Confetti />
+      {reducedMotion ? null : <Confetti />}
       <View className="items-center gap-1 pt-2">
         <Animated.View style={partyStyle}>
-          <Emoji name="partyPopper" size={96} />
+          <Emoji name="partyPopper" size={76} />
         </Animated.View>
-        <Text className="font-display text-[38px] leading-[42px] text-ink">{t("cleanup.verifiedTitle")}</Text>
-        <Text className="text-[16px] font-semibold text-muted">{title}</Text>
+        <Text className="text-center font-display text-[34px] leading-[40px] text-ink">{t("cleanup.verifiedTitle")}</Text>
+        <Text className="px-2 text-center text-[16px] leading-6 font-semibold text-muted">{title}</Text>
       </View>
 
       <View className="flex-row gap-2">
@@ -128,7 +130,7 @@ export function Celebration({
 function Labeled({ label, tone, url }: { label: string; tone: string; url: string | null }) {
   return (
     <View className="flex-1">
-      <Image source={{ uri: resolveMediaUrl(url) }} style={{ height: 200, borderRadius: 24, backgroundColor: colors.surface }} contentFit="cover" />
+      <Image source={{ uri: resolveMediaUrl(url) }} style={{ aspectRatio: 0.95, borderRadius: 24, backgroundColor: colors.surface }} contentFit="cover" />
       <View style={{ backgroundColor: tone }} className="absolute left-2.5 top-2.5 rounded-full px-3 py-1">
         <Text className="text-[12px] font-bold text-white">{label}</Text>
       </View>

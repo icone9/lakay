@@ -5,7 +5,7 @@ import { Image } from "expo-image";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, Check, ChevronLeft, MapPin, Share2 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
 import { LakayMap } from "~/components/map/lakay-map";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CleanupInvitation } from "~/components/cleanup-invitation";
@@ -188,179 +188,179 @@ export default function CleanupDetail() {
           : null;
 
   return (
-    <View className="flex-1 bg-background">
-      <ScrollView
-        contentContainerClassName="pb-8"
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={async () => { await cleanup.refetch(); }} tintColor={colors.primary} />}
-      >
-        {c.status === "verified" ? (
-          <SafeAreaView edges={["top"]}>
+    <KeyboardAvoidingView className="flex-1 bg-background" behavior={Platform.OS === "web" ? undefined : "padding"}>
+      <SafeAreaView edges={action ? ["top"] : ["top", "bottom"]} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerClassName="pb-8"
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={async () => { await cleanup.refetch(); }} tintColor={colors.primary} />}
+        >
+          {c.status === "verified" ? (
             <View className="px-5 pt-14">
-            <Celebration
-              title={c.title}
-              people={people}
-              bags={c.bagsCollected ?? 0}
-              beforeUrl={c.beforeUrl}
-              afterUrl={c.afterUrl}
-              pointsEarned={v.pointsEarned}
-            />
+              <Celebration
+                title={c.title}
+                people={people}
+                bags={c.bagsCollected ?? 0}
+                beforeUrl={c.beforeUrl}
+                afterUrl={c.afterUrl}
+                pointsEarned={v.pointsEarned}
+              />
             </View>
-          </SafeAreaView>
-        ) : hero ? (
-          <Image source={{ uri: resolveMediaUrl(hero) }} style={{ height: 300, backgroundColor: colors.border }} contentFit="cover" />
-        ) : (
-          <LakayMap
-              style={{ height: 260 }}
-              center={c}
-              zoom={16}
-              interactive={false}
-              pins={[{ id: "site", lat: c.lat, lng: c.lng, color: colors.blue, icon: "users" }]}
-            />
-        )}
+          ) : hero ? (
+            <Image source={{ uri: resolveMediaUrl(hero) }} style={{ height: 300, backgroundColor: colors.border }} contentFit="cover" />
+          ) : (
+            <LakayMap
+                style={{ height: 260 }}
+                center={c}
+                zoom={16}
+                interactive={false}
+                pins={[{ id: "site", lat: c.lat, lng: c.lng, color: colors.blue, icon: "users" }]}
+              />
+          )}
 
-        <View className={`gap-5 bg-background px-5 pt-6 ${c.status === "verified" ? "" : "-mt-7 rounded-t-3xl"}`}>
-          {c.status !== "verified" ? (
-            <View className="gap-2">
-              <Pill label={t(`cleanup.status.${c.status}`)} tone={TONE[c.status]} />
-              <Text className="text-[28px] font-extrabold leading-[34px] tracking-tight text-ink">{c.title}</Text>
-            </View>
-          ) : null}
-
-          <Card className="py-1">
-            <Row icon={<CalendarDays color={colors.muted} size={20} />} title={formatWhen(c.startsAt)} />
-            <Divider />
-            <Row icon={<MapPin color={colors.muted} size={20} />} title={place ? t("cleanupX.place", { place }) : "—"} />
-            <Divider />
-            <Row
-              icon={<Avatar name={c.organizerName} seed={c.organizerId} size={32} />}
-              title={t("cleanup.organizedBy", { name: c.organizerName || "—" })}
-            />
-            {c.disposal ? (
-              <>
-                <Divider />
-                {c.disposalSite ? (
-                  <Row
-                    icon={<Emoji name={SITE_KIND_EMOJI[c.disposalSite.kind]} size={30} />}
-                    title={c.disposalSite.name}
-                    subtitle={t("disposal.wentTo")}
-                    onPress={() => router.push(`/sites/${c.disposalSite!.id}`)}
-                  />
-                ) : (
-                  <Row
-                    icon={<Emoji name={c.disposal === "truck" ? "deliveryTruck" : "hourglassNotDone"} size={30} />}
-                    title={c.disposal === "truck" ? t("disposal.wentTruck") : t("disposal.wentWaiting")}
-                  />
-                )}
-              </>
-            ) : null}
-          </Card>
-
-          {(c.status === "planned" || c.status === "active") ? <CleanupInvitation cleanup={c} place={place} /> : null}
-          {v.joined ? <CleanupReminderControl cleanup={c} /> : null}
-          {c.reviewReason ? <Notice tone="red">{t("admin.reasonGiven", { reason: c.reviewReason })}</Notice> : null}
-
-          {pickingDisposal ? (
-            <Section title={t("disposal.question")}>
+          <View className={`gap-5 bg-background px-5 pt-6 ${c.status === "verified" ? "" : "-mt-7 rounded-t-3xl"}`}>
+            {c.status !== "verified" ? (
               <View className="gap-2">
-                <Body muted>{t("disposal.why")}</Body>
-                {(disposalSites.data ?? []).slice(0, 4).map((site) => (
-                  <DisposalOption
-                    key={site.id}
-                    selected={disposal?.siteId === site.id}
-                    icon={<SiteBadge kind={site.kind} size={40} />}
-                    title={site.name}
-                    subtitle={`${t(`sites.kinds.${site.kind}`)} · ${formatDistance(site.distanceM)}`}
-                    onPress={() => setDisposal({ method: "site", siteId: site.id })}
-                  />
-                ))}
-                <DisposalOption
-                  selected={disposal?.method === "truck"}
-                  icon={<Emoji name="deliveryTruck" size={34} />}
-                  title={t("disposal.truck")}
-                  onPress={() => setDisposal({ method: "truck" })}
-                />
-                <DisposalOption
-                  selected={disposal?.method === "waiting"}
-                  icon={<Emoji name="hourglassNotDone" size={34} />}
-                  title={t("disposal.waiting")}
-                  onPress={() => setDisposal({ method: "waiting" })}
-                />
-                {disposal?.method === "waiting" ? (
-                  <Notice tone="amber">{t("disposal.waitingHint")}</Notice>
-                ) : null}
-                {disposal?.method === "waiting" ? (
-                  <Button small variant="secondary" label={t("disposal.addSite")} onPress={() => router.push("/sites/new")} />
-                ) : null}
+                <Pill label={t(`cleanup.status.${c.status}`)} tone={TONE[c.status]} />
+                <Text className="text-[28px] font-extrabold leading-[34px] tracking-tight text-ink">{c.title}</Text>
               </View>
-            </Section>
-          ) : null}
+            ) : null}
 
-          {c.status !== "verified" ? (
-            <View className="flex-row gap-2">
-              <StatTile emoji="peopleHugging" value={people} label={t("cleanupX.joining")} tone="bg-cyan" />
-              <StatTile emoji="checkMarkButton" value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} tone="bg-lime" />
-              <StatTile emoji="shoppingBags" value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} tone="bg-orange" />
-            </View>
-          ) : null}
-
-          {c.description ? (
-            <Section title={t("cleanupX.mission")}>
-              <Body>{c.description}</Body>
-            </Section>
-          ) : null}
-
-          {c.status === "submitted" && c.beforeUrl && c.afterUrl ? (
-            <View className="flex-row gap-2">
-              <Shot label={t("cleanup.before")} url={c.beforeUrl} />
-              <Shot label={t("cleanup.after")} url={c.afterUrl} />
-            </View>
-          ) : null}
-
-          {c.status === "submitted" ? (
-            <Notice tone="amber">{t("cleanup.waiting", { n: c.confirmations, total: c.confirmationsNeeded })}</Notice>
-          ) : null}
-          {v.confirmed ? <Notice tone="green">{t("cleanup.confirmed")}</Notice> : null}
-          {v.joined && !v.isOrganizer && c.status === "planned" ? <Notice tone="green">{t("cleanup.joinedNote")}</Notice> : null}
-
-          <Section title={t("cleanup.participants", { n: people })} action={<AvatarStack people={c.participants.map((p) => ({ id: p.userId, name: p.name }))} max={4} />}>
             <Card className="py-1">
-              {c.participants.map((p, i) => (
-                <View key={p.userId}>
-                  {i > 0 ? <Divider /> : null}
-                  <Row
-                    icon={<Avatar name={p.name} seed={p.userId} size={36} />}
-                    title={p.name || "—"}
-                    trailing={
-                      p.confirmed || p.userId === c.organizerId ? (
-                        <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
-                          <Check color="#fff" size={14} strokeWidth={3} />
-                        </View>
-                      ) : null
-                    }
-                  />
-                </View>
-              ))}
+              <Row icon={<CalendarDays color={colors.muted} size={20} />} title={formatWhen(c.startsAt)} />
+              <Divider />
+              <Row icon={<MapPin color={colors.muted} size={20} />} title={place ? t("cleanupX.place", { place }) : "—"} />
+              <Divider />
+              <Row
+                icon={<Avatar name={c.organizerName} seed={c.organizerId} size={32} />}
+                title={t("cleanup.organizedBy", { name: c.organizerName || "—" })}
+              />
+              {c.disposal ? (
+                <>
+                  <Divider />
+                  {c.disposalSite ? (
+                    <Row
+                      icon={<Emoji name={SITE_KIND_EMOJI[c.disposalSite.kind]} size={30} />}
+                      title={c.disposalSite.name}
+                      subtitle={t("disposal.wentTo")}
+                      onPress={() => router.push(`/sites/${c.disposalSite!.id}`)}
+                    />
+                  ) : (
+                    <Row
+                      icon={<Emoji name={c.disposal === "truck" ? "deliveryTruck" : "hourglassNotDone"} size={30} />}
+                      title={c.disposal === "truck" ? t("disposal.wentTruck") : t("disposal.wentWaiting")}
+                    />
+                  )}
+                </>
+              ) : null}
             </Card>
-          </Section>
 
-          {v.joined && !v.isOrganizer && c.status === "planned" ? (
-            <Button label={t("cleanup.leave")} variant="ghost" onPress={() => run(() => leave.mutateAsync({ id: c.id }))} />
-          ) : null}
-          {v.isOrganizer && (c.status === "planned" || c.status === "active") ? (
-            <Button
-              label={t("cleanup.cancel")}
-              variant="danger"
-              onPress={() =>
-                Alert.alert(t("cleanup.cancel"), t("cleanup.cancelConfirm"), [
-                  { text: t("common.cancel"), style: "cancel" },
-                  { text: "OK", style: "destructive", onPress: () => run(() => cancel.mutateAsync({ id: c.id })) },
-                ])
-              }
-            />
-          ) : null}
-        </View>
-      </ScrollView>
+            {(c.status === "planned" || c.status === "active") ? <CleanupInvitation cleanup={c} place={place} /> : null}
+            {v.joined ? <CleanupReminderControl cleanup={c} /> : null}
+            {c.reviewReason ? <Notice tone="red">{t("admin.reasonGiven", { reason: c.reviewReason })}</Notice> : null}
+
+            {pickingDisposal ? (
+              <Section title={t("disposal.question")}>
+                <View className="gap-2">
+                  <Body muted>{t("disposal.why")}</Body>
+                  {(disposalSites.data ?? []).slice(0, 4).map((site) => (
+                    <DisposalOption
+                      key={site.id}
+                      selected={disposal?.siteId === site.id}
+                      icon={<SiteBadge kind={site.kind} size={40} />}
+                      title={site.name}
+                      subtitle={`${t(`sites.kinds.${site.kind}`)} · ${formatDistance(site.distanceM)}`}
+                      onPress={() => setDisposal({ method: "site", siteId: site.id })}
+                    />
+                  ))}
+                  <DisposalOption
+                    selected={disposal?.method === "truck"}
+                    icon={<Emoji name="deliveryTruck" size={34} />}
+                    title={t("disposal.truck")}
+                    onPress={() => setDisposal({ method: "truck" })}
+                  />
+                  <DisposalOption
+                    selected={disposal?.method === "waiting"}
+                    icon={<Emoji name="hourglassNotDone" size={34} />}
+                    title={t("disposal.waiting")}
+                    onPress={() => setDisposal({ method: "waiting" })}
+                  />
+                  {disposal?.method === "waiting" ? (
+                    <Notice tone="amber">{t("disposal.waitingHint")}</Notice>
+                  ) : null}
+                  {disposal?.method === "waiting" ? (
+                    <Button small variant="secondary" label={t("disposal.addSite")} onPress={() => router.push("/sites/new")} />
+                  ) : null}
+                </View>
+              </Section>
+            ) : null}
+
+            {c.status !== "verified" ? (
+              <View className="flex-row gap-2">
+                <StatTile emoji="peopleHugging" value={people} label={t("cleanupX.joining")} tone="bg-cyan" />
+                <StatTile emoji="checkMarkButton" value={`${c.confirmations}/${c.confirmationsNeeded}`} label={t("cleanupX.confirmations")} tone="bg-lime" />
+                <StatTile emoji="shoppingBags" value={c.bagsCollected ?? "—"} label={t("cleanupX.bags")} tone="bg-orange" />
+              </View>
+            ) : null}
+
+            {c.description ? (
+              <Section title={t("cleanupX.mission")}>
+                <Body>{c.description}</Body>
+              </Section>
+            ) : null}
+
+            {c.status === "submitted" && c.beforeUrl && c.afterUrl ? (
+              <View className="flex-row gap-2">
+                <Shot label={t("cleanup.before")} url={c.beforeUrl} />
+                <Shot label={t("cleanup.after")} url={c.afterUrl} />
+              </View>
+            ) : null}
+
+            {c.status === "submitted" ? (
+              <Notice tone="amber">{t("cleanup.waiting", { n: c.confirmations, total: c.confirmationsNeeded })}</Notice>
+            ) : null}
+            {v.confirmed ? <Notice tone="green">{t("cleanup.confirmed")}</Notice> : null}
+            {v.joined && !v.isOrganizer && c.status === "planned" ? <Notice tone="green">{t("cleanup.joinedNote")}</Notice> : null}
+
+            <Section title={t("cleanup.participants", { n: people })} action={<AvatarStack people={c.participants.map((p) => ({ id: p.userId, name: p.name }))} max={4} />}>
+              <Card className="py-1">
+                {c.participants.map((p, i) => (
+                  <View key={p.userId}>
+                    {i > 0 ? <Divider /> : null}
+                    <Row
+                      icon={<Avatar name={p.name} seed={p.userId} size={36} />}
+                      title={p.name || "—"}
+                      trailing={
+                        p.confirmed || p.userId === c.organizerId ? (
+                          <View className="h-6 w-6 items-center justify-center rounded-full bg-primary">
+                            <Check color="#fff" size={14} strokeWidth={3} />
+                          </View>
+                        ) : null
+                      }
+                    />
+                  </View>
+                ))}
+              </Card>
+            </Section>
+
+            {v.joined && !v.isOrganizer && c.status === "planned" ? (
+              <Button label={t("cleanup.leave")} variant="ghost" onPress={() => run(() => leave.mutateAsync({ id: c.id }))} />
+            ) : null}
+            {v.isOrganizer && (c.status === "planned" || c.status === "active") ? (
+              <Button
+                label={t("cleanup.cancel")}
+                variant="danger"
+                onPress={() =>
+                  Alert.alert(t("cleanup.cancel"), t("cleanup.cancelConfirm"), [
+                    { text: t("common.cancel"), style: "cancel" },
+                    { text: "OK", style: "destructive", onPress: () => run(() => cancel.mutateAsync({ id: c.id })) },
+                  ])
+                }
+              />
+            ) : null}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
 
       {/* Floating top controls */}
       <SafeAreaView edges={["top"]} className="absolute left-0 right-0 top-0" pointerEvents="box-none">
@@ -395,7 +395,7 @@ export default function CleanupDetail() {
           </View>
         </SafeAreaView>
       ) : null}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
