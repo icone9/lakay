@@ -3,8 +3,6 @@ export type Config = {
   NODE_ENV: string;
   APP_URL: string;
   AUTH_SECRET: string;
-  DATABASE_URL: string;
-  DATABASE_AUTH_TOKEN?: string;
   /**
    * Public base URL photos are served from (e.g. R2's public domain). Unset, photo
    * URLs are relative (`/media/…`) and the app resolves them against the API URL it
@@ -30,8 +28,6 @@ export function readConfig(env: Record<string, unknown>): Config {
     NODE_ENV: str("NODE_ENV") ?? "development",
     APP_URL: required("APP_URL"),
     AUTH_SECRET: required("AUTH_SECRET"),
-    DATABASE_URL: required("DATABASE_URL"),
-    DATABASE_AUTH_TOKEN: str("DATABASE_AUTH_TOKEN"),
     MEDIA_URL: str("MEDIA_URL"),
     TWILIO_ACCOUNT_SID: str("TWILIO_ACCOUNT_SID"),
     TWILIO_AUTH_TOKEN: str("TWILIO_AUTH_TOKEN"),

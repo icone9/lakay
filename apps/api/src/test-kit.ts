@@ -1,17 +1,32 @@
 import { resolve } from "node:path";
 import { communities, createDb, photos, users, type Db } from "@lakay/db";
 import { COMMUNITIES } from "@lakay/db/communities";
-import { createClient } from "@libsql/client";
-import { migrate } from "drizzle-orm/libsql/migrator";
+import { getPlatformProxy } from "wrangler";
+import { afterEach } from "vitest";
+import { migrate } from "drizzle-orm/d1/migrator";
 import type { Context, SessionUser } from "./lib/context";
 import { appRouter } from "./routers";
 
+let dispose: (() => Promise<void>) | undefined;
+afterEach(async () => {
+  await dispose?.();
+  dispose = undefined;
+});
+
 /** A fresh in-memory database with every commune, plus helpers to act as a user. */
 export async function testKit() {
-  const client = createClient({ url: ":memory:" });
-  const db: Db = createDb(client);
+  const proxy = await getPlatformProxy<{ DB: D1Database }>({
+    configPath: resolve(import.meta.dirname, "../wrangler.jsonc"),
+    persist: false,
+    remoteBindings: false,
+  });
+  dispose = proxy.dispose;
+  const db: Db = createDb(proxy.env.DB);
   await migrate(db, { migrationsFolder: resolve(import.meta.dirname, "../../../packages/db/migrations") });
-  await db.insert(communities).values(COMMUNITIES.map((c) => ({ id: c.slug, ...c })));
+  const [first, ...rest] = COMMUNITIES.map((c) =>
+    db.insert(communities).values({ id: c.slug, ...c }),
+  );
+  if (first) await db.batch([first, ...rest]);
 
   let photoSeq = 0;
   let userSeq = 0;
@@ -35,7 +50,7 @@ export async function testKit() {
   function as(user: SessionUser | null) {
     const ctx: Context = {
       db,
-      config: { NODE_ENV: "test", APP_URL: "http://t", AUTH_SECRET: "x", DATABASE_URL: ":memory:" },
+      config: { NODE_ENV: "test", APP_URL: "http://t", AUTH_SECRET: "x" },
       auth: {} as Context["auth"],
       storage: {} as Context["storage"],
       getUser: async () => user,

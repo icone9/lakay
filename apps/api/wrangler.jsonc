@@ -1,12 +1,8 @@
 {
   // Cloudflare Workers deployment for @lakay/api. `pnpm dev` runs the same app on Node.
   //
-  // Before the first `wrangler deploy`:
-  //   wrangler r2 bucket create lakay-photos
-  //   wrangler secret put DATABASE_URL          # libsql://lakay-<you>.turso.io
-  //   wrangler secret put DATABASE_AUTH_TOKEN   # turso db tokens create lakay
-  //   wrangler secret put AUTH_SECRET           # openssl rand -base64 32
-  //   wrangler secret put TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN / TWILIO_FROM
+  // Create D1 with `wrangler d1 create lakay`, then replace database_id below.
+  // Set AUTH_SECRET and optional TWILIO_* secrets before deploying.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lakay-api",
   "main": "src/worker.ts",
@@ -17,5 +13,11 @@
     "NODE_ENV": "production",
     "APP_URL": "https://api.lakay.app"
   },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "lakay",
+    "database_id": "00000000-0000-0000-0000-000000000000",
+    "migrations_dir": "../../packages/db/migrations"
+  }],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "lakay-photos" }]
 }

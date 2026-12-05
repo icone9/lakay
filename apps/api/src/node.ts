@@ -2,18 +2,20 @@ import "dotenv/config";
 import { resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import { createDb } from "@lakay/db";
-import { createClient } from "@libsql/client";
+import { getPlatformProxy } from "wrangler";
 import { createApp } from "./app";
 import { createAuth } from "./lib/auth";
 import { readConfig } from "./lib/config";
 import type { Services } from "./lib/context";
 import { fsStorage } from "./lib/fs-storage";
 
-/** Node entry — local development. Opens `file:` SQLite or a remote Turso database. */
+/** Node development server using Wrangler's persistent local D1 database. */
 const config = readConfig(process.env);
-const db = createDb(
-  createClient({ url: config.DATABASE_URL, authToken: config.DATABASE_AUTH_TOKEN }),
-);
+const proxy = await getPlatformProxy<{ DB: D1Database }>({ remoteBindings: false });
+const db = createDb(proxy.env.DB);
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.once(signal, () => { void proxy.dispose().finally(() => process.exit(0)); });
+}
 const services: Services = {
   db,
   config,

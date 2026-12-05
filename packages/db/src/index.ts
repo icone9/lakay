@@ -1,17 +1,13 @@
-import { drizzle } from "drizzle-orm/libsql";
-import type { Client } from "@libsql/client";
+import { drizzle } from "drizzle-orm/d1";
+import type { D1Database } from "@cloudflare/workers-types";
 import * as schema from "./schema";
 
 export * from "./schema";
 export { schema };
 
-/**
- * Wraps a libSQL client. The caller picks the client build: `@libsql/client/web` on
- * Workers (HTTP only), `@libsql/client` on Node (which also opens `file:` databases
- * for local development).
- */
-export function createDb(client: Client) {
-  return drizzle(client, { schema });
+/** Wrap a Cloudflare D1 binding, including Wrangler's local D1 emulator. */
+export function createDb(binding: D1Database) {
+  return drizzle(binding, { schema });
 }
 
 export type Db = ReturnType<typeof createDb>;

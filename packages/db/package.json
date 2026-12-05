@@ -14,22 +14,23 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio",
+    "db:migrate": "wrangler d1 migrations apply DB --local --config ../../apps/api/wrangler.jsonc",
+    "db:studio": "drizzle-kit studio --config drizzle.studio.config.ts",
     "db:seed": "tsx src/seed.ts",
     "db:seed-demo": "tsx src/seed-demo.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.1",
-    "nanoid": "^5.0.9"
+    "nanoid": "^5.0.9",
+    "@cloudflare/workers-types": "^5.20261003.1"
   },
   "devDependencies": {
-    "@libsql/client": "^0.15.15",
     "@types/node": "^24.1.0",
     "dotenv": "^17.2.3",
     "drizzle-kit": "^0.31.8",
     "tsx": "^4.19.2",
     "typescript": "5.9.3",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "wrangler": "^4.114.0"
   }
 }

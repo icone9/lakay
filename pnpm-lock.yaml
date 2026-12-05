@@ -32,9 +32,6 @@ importers:
       '@lakay/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@libsql/client':
-        specifier: ^0.15.15
-        version: 0.15.15
       '@trpc/server':
         specifier: ^11.4.2
         version: 11.19.0(typescript@5.9.3)
@@ -149,7 +146,7 @@ importers:
         version: 57.0.2(expo@57.0.26)(react@19.2.3)
       expo-router:
         specifier: ~57.0.22
-        version: 57.0.24(1bdcec80f562eb439d7fe3499b3ceae4)
+        version: 57.0.24(847d1d31bb1e526267ef053fa45d34da)
       expo-secure-store:
         specifier: ~57.0.4
         version: 57.0.4(expo@57.0.26)
@@ -232,6 +229,9 @@ importers:
 
   packages/db:
     dependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261001.1
+        version: 5.20261003.1
       drizzle-orm:
         specifier: ^0.45.1
         version: 0.45.3(@cloudflare/workers-types@5.20261003.1)(@libsql/client@0.15.15)(kysely@0.29.6)
@@ -239,9 +239,6 @@ importers:
         specifier: ^5.0.9
         version: 5.1.16
     devDependencies:
-      '@libsql/client':
-        specifier: ^0.15.15
-        version: 0.15.15
       '@types/node':
         specifier: ^24.1.0
         version: 24.19.1
@@ -260,6 +257,9 @@ importers:
       vitest:
         specifier: ^4.1.10
         version: 4.1.11(@types/node@24.19.1)(vite@8.3.2(@types/node@24.19.1)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
+      wrangler:
+        specifier: ^4.114.0
+        version: 4.147.0(@cloudflare/workers-types@5.20261003.1)(@types/node@24.19.1)
 
 packages:
 
@@ -6143,7 +6143,7 @@ snapshots:
       ws: 8.22.0
       zod: 3.25.76
     optionalDependencies:
-      expo-router: 57.0.24(1bdcec80f562eb439d7fe3499b3ceae4)
+      expo-router: 57.0.24(847d1d31bb1e526267ef053fa45d34da)
       react-native: 0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.18)(react@19.2.3)(supports-color@10.2.2)
     transitivePeerDependencies:
       - '@expo/dom-webview'
@@ -6420,7 +6420,7 @@ snapshots:
       react: 19.2.3
     optionalDependencies:
       '@expo/metro-runtime': 57.0.16(@expo/log-box@57.0.4)(expo@57.0.26)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.18)(react@19.2.3)(supports-color@10.2.2))(react@19.2.3)
-      expo-router: 57.0.24(1bdcec80f562eb439d7fe3499b3ceae4)
+      expo-router: 57.0.24(847d1d31bb1e526267ef053fa45d34da)
       react-dom: 19.2.3(react@19.2.3)
     transitivePeerDependencies:
       - supports-color
@@ -6629,10 +6629,12 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+    optional: true
 
   '@libsql/core@0.15.15':
     dependencies:
       js-base64: 3.9.4
+    optional: true
 
   '@libsql/darwin-arm64@0.5.29':
     optional: true
@@ -6649,8 +6651,10 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+    optional: true
 
-  '@libsql/isomorphic-fetch@0.3.1': {}
+  '@libsql/isomorphic-fetch@0.3.1':
+    optional: true
 
   '@libsql/isomorphic-ws@0.1.5':
     dependencies:
@@ -6659,6 +6663,7 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+    optional: true
 
   '@libsql/linux-arm-gnueabihf@0.5.29':
     optional: true
@@ -6681,7 +6686,8 @@ snapshots:
   '@libsql/win32-x64-msvc@0.5.29':
     optional: true
 
-  '@neon-rs/load@0.0.4': {}
+  '@neon-rs/load@0.0.4':
+    optional: true
 
   '@noble/ciphers@2.4.0': {}
 
@@ -7186,6 +7192,7 @@ snapshots:
   '@types/ws@8.18.2':
     dependencies:
       '@types/node': 24.19.1
+    optional: true
 
   '@types/yargs-parser@21.0.3': {}
 
@@ -7666,7 +7673,8 @@ snapshots:
 
   csstype@3.2.3: {}
 
-  data-uri-to-buffer@4.0.1: {}
+  data-uri-to-buffer@4.0.1:
+    optional: true
 
   debug@2.6.9(supports-color@10.2.2):
     dependencies:
@@ -7702,7 +7710,8 @@ snapshots:
 
   detect-libc@1.0.3: {}
 
-  detect-libc@2.0.2: {}
+  detect-libc@2.0.2:
+    optional: true
 
   detect-libc@2.1.2: {}
 
@@ -8021,7 +8030,7 @@ snapshots:
       expo: 57.0.26(63c7a572dc037fefc436397475ea0bf6)
       react: 19.2.3
 
-  expo-router@57.0.24(1bdcec80f562eb439d7fe3499b3ceae4):
+  expo-router@57.0.24(847d1d31bb1e526267ef053fa45d34da):
     dependencies:
       '@expo/log-box': 57.0.4(@expo/dom-webview@57.0.1)(expo@57.0.26)(react-native@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.18)(react@19.2.3)(supports-color@10.2.2))(react@19.2.3)
       '@expo/metro-runtime': 57.0.16(@expo/log-box@57.0.4)(expo@57.0.26)(react-dom@19.2.3(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.86.3(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.2.18)(react@19.2.3)(supports-color@10.2.2))(react@19.2.3)
@@ -8215,6 +8224,7 @@ snapshots:
     dependencies:
       node-domexception: 1.0.0
       web-streams-polyfill: 3.3.3
+    optional: true
 
   fetch-nodeshim@0.4.10: {}
 
@@ -8243,6 +8253,7 @@ snapshots:
   formdata-polyfill@4.0.10:
     dependencies:
       fetch-blob: 3.2.0
+    optional: true
 
   fresh@0.5.2: {}
 
@@ -8414,7 +8425,8 @@ snapshots:
 
   jose@6.2.12: {}
 
-  js-base64@3.9.4: {}
+  js-base64@3.9.4:
+    optional: true
 
   js-tokens@4.0.0: {}
 
@@ -8452,6 +8464,7 @@ snapshots:
       '@libsql/linux-x64-gnu': 0.5.29
       '@libsql/linux-x64-musl': 0.5.29
       '@libsql/win32-x64-msvc': 0.5.29
+    optional: true
 
   lighthouse-logger@1.4.2(supports-color@10.2.2):
     dependencies:
@@ -9036,7 +9049,8 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  node-domexception@1.0.0: {}
+  node-domexception@1.0.0:
+    optional: true
 
   node-fetch@2.7.0:
     dependencies:
@@ -9047,6 +9061,7 @@ snapshots:
       data-uri-to-buffer: 4.0.1
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
+    optional: true
 
   node-forge@1.4.0: {}
 
@@ -9195,7 +9210,8 @@ snapshots:
 
   progress@2.0.3: {}
 
-  promise-limit@2.7.0: {}
+  promise-limit@2.7.0:
+    optional: true
 
   promise@7.3.1:
     dependencies:
@@ -9940,7 +9956,8 @@ snapshots:
     dependencies:
       defaults: 1.0.4
 
-  web-streams-polyfill@3.3.3: {}
+  web-streams-polyfill@3.3.3:
+    optional: true
 
   webidl-conversions@3.0.1: {}
 

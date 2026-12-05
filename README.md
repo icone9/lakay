@@ -9,7 +9,7 @@ cleanup events, before/after verification, server-side points and leaderboards.
 ```
 apps/mobile    Expo SDK 57 · Expo Router · NativeWind · tRPC client · Kreyòl/FR/EN
 apps/api       Hono · tRPC · better-auth (phone OTP) · runs on Node (dev) or Cloudflare Workers
-packages/db    Drizzle schema for Turso/libSQL · migrations · pure game rules (shared)
+packages/db    Drizzle schema for Cloudflare D1 · migrations · pure game rules (shared)
 ```
 
 ## Run it locally (no accounts needed)
@@ -17,7 +17,7 @@ packages/db    Drizzle schema for Turso/libSQL · migrations · pure game rules 
 ```bash
 pnpm install
 cp apps/api/.env.example apps/api/.env      # then set AUTH_SECRET (openssl rand -base64 32)
-pnpm db:migrate && pnpm db:seed             # creates apps/api/local.db + 11 communities
+pnpm db:migrate && pnpm db:seed             # creates local D1 tables + communities
 pnpm dev:api                                # http://localhost:3101
 pnpm dev:mobile                             # scan the QR with Expo Go
 ```
@@ -31,11 +31,11 @@ pnpm dev:mobile                             # scan the QR with Expo Go
 - Verifying a cleanup for real takes 3 accounts (an organizer and 2 participants) near each
   other. The whole flow is also covered by `apps/api/src/cleanup-flow.test.ts` (`pnpm test`).
 - **Demo content:** `pnpm db:seed-demo` fills the local DB with people, hotspots and cleanups
-  in every state (sign in as `+509 3700 0001`). It refuses to run against a remote database.
+  in every state (sign in as `+509 3700 0001`). It always targets local D1.
 - **Design preview without a phone:** `EXPO_PUBLIC_API_URL=http://localhost:3101 pnpm -F @lakay/mobile web`
   runs the app in a browser, real map included.
 - To make yourself an admin (approve/reject cleanups):
-  `sqlite3 apps/api/local.db "update users set role='admin' where phone_number='+509…'"`
+  `pnpm -F @lakay/api exec wrangler d1 execute DB --local --command="update users set role='admin' where phone_number='+509…'"`
 
 ## Game rules (`packages/db/src/rules.ts`)
 
@@ -81,21 +81,36 @@ sites also show on the map under "Depo".
   only an admin can remove a verified one. Limit: 3 new sites per person per day; two
   sites of the same kind within 40 m are merged.
 
-## Go live on Turso + Cloudflare
+## Go live on Cloudflare D1 + Workers
 
 ```bash
-turso db create lakay
-turso db show lakay --url               # → DATABASE_URL in apps/api/.env
-turso db tokens create lakay            # → DATABASE_AUTH_TOKEN
-pnpm db:migrate && pnpm db:seed         # now runs against Turso
-
 cd apps/api
-wrangler r2 bucket create lakay-photos
-wrangler secret put DATABASE_URL        # and DATABASE_AUTH_TOKEN, AUTH_SECRET, TWILIO_*
-wrangler deploy
+pnpm exec wrangler d1 create lakay
+# Copy the returned database_id into wrangler.jsonc's DB binding.
+pnpm exec wrangler d1 migrations apply DB --remote
+pnpm exec wrangler r2 bucket create lakay-photos
+pnpm exec wrangler secret put AUTH_SECRET
+# Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM for real SMS.
+pnpm exec wrangler deploy
 ```
 
-Then build the app with `EXPO_PUBLIC_API_URL=https://api.lakay.app`.
+D1 is supplied through the `DB` binding; no database URL or token is needed by the
+Worker. Drizzle generates SQLite migrations (`pnpm db:generate`); Wrangler applies
+them. `pnpm db:migrate` and the seed commands target local D1 only. Local data is in
+`apps/api/.wrangler/state/v3`, shared by the Node development server and Wrangler.
+`pnpm db:studio` opens Drizzle Studio against remote D1; set
+`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID`, and `CLOUDFLARE_D1_TOKEN`
+(a token with D1 edit permissions) in `apps/api/.env` first. For production community data, export
+only the `communities` table from local D1 and import it into remote D1:
+
+```bash
+pnpm -F @lakay/api exec wrangler d1 export DB --local --table=communities --no-schema --output=/tmp/lakay-communities.sql
+pnpm -F @lakay/api exec wrangler d1 execute DB --remote --file=/tmp/lakay-communities.sql
+```
+
+Existing libSQL/Turso data is not copied automatically. Export and validate any
+existing data separately before switching production. Then build the app with
+`EXPO_PUBLIC_API_URL=https://api.lakay.app`.
 
 The map is MapLibre + OpenStreetMap ([OpenFreeMap](https://openfreemap.org)) in a WebView:
 no Google Maps key, no tile key, no usage limits. The style URL lives in
