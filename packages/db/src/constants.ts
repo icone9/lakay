@@ -73,3 +73,9 @@ export type SiteCheckResult = (typeof SITE_CHECK_RESULTS)[number];
 /** Where a cleanup's bags went. "waiting" is allowed, but it's the gap we want to see. */
 export const DISPOSAL_METHODS = ["site", "truck", "waiting"] as const;
 export type DisposalMethod = (typeof DISPOSAL_METHODS)[number];
+
+/** Ways to help without requiring attendance or a payment. */
+export const HELP_KINDS = ["time", "bags", "gloves", "tools", "transport"] as const;
+export type HelpKind = (typeof HELP_KINDS)[number];
+export const HELP_STATUSES = ["offered", "accepted", "declined", "withdrawn"] as const;
+export const PICKUP_STATUSES = ["needed", "scheduled", "collected"] as const;

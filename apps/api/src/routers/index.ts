@@ -1,4 +1,5 @@
 import { router } from "../lib/trpc";
+import { coordinationRouter } from "./coordination";
 import { cleanupsRouter } from "./cleanups";
 import { communitiesRouter } from "./communities";
 import { impactRouter } from "./impact";
@@ -12,6 +13,7 @@ export const appRouter = router({
   communities: communitiesRouter,
   reports: reportsRouter,
   cleanups: cleanupsRouter,
+  coordination: coordinationRouter,
   leaderboard: leaderboardRouter,
   impact: impactRouter,
   sites: sitesRouter,

@@ -11,6 +11,9 @@ import {
 import { nanoid } from "nanoid";
 import {
   CLEANUP_STATUSES,
+  HELP_KINDS,
+  HELP_STATUSES,
+  PICKUP_STATUSES,
   DISPOSAL_METHODS,
   REPORT_CATEGORIES,
   REPORT_STATUSES,
@@ -241,6 +244,38 @@ export const cleanupParticipants = sqliteTable(
     index("cleanup_participants_user_idx").on(t.userId),
   ],
 );
+
+/** One current offer per person/category; edits request acceptance again. */
+export const cleanupHelpOffers = sqliteTable("cleanup_help_offers", {
+  id: id(),
+  cleanupId: text("cleanup_id").notNull().references(() => cleanups.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id),
+  kind: text("kind", { enum: HELP_KINDS }).notNull(),
+  note: text("note").notNull(),
+  status: text("status", { enum: HELP_STATUSES }).notNull().default("offered"),
+  /** Used to reject stale organizer decisions and edits. */
+  version: integer("version").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("cleanup_help_user_kind_idx").on(t.cleanupId, t.userId, t.kind),
+  index("cleanup_help_cleanup_status_idx").on(t.cleanupId, t.status),
+]);
+
+/** A publicly readable collection plan, maintained by the cleanup organizer. */
+export const cleanupPickups = sqliteTable("cleanup_pickups", {
+  cleanupId: text("cleanup_id").primaryKey().references(() => cleanups.id, { onDelete: "cascade" }),
+  status: text("status", { enum: PICKUP_STATUSES }).notNull().default("needed"),
+  collectorName: text("collector_name"),
+  pickupAt: integer("pickup_at", { mode: "timestamp_ms" }),
+  meetingPoint: text("meeting_point"),
+  destination: text("destination"),
+  note: text("note"),
+  collectedAt: integer("collected_at", { mode: "timestamp_ms" }),
+  updatedBy: text("updated_by").notNull().references(() => users.id),
+  version: integer("version").notNull().default(1),
+  updatedAt: updatedAt(),
+});
 
 /**
  * Places trash can go: collection points, bins, dumps, recyclers, compost. Run by the

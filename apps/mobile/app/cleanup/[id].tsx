@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Share, View } from "react-native";
 import { LakayMap } from "~/components/map/lakay-map";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CleanupCoordination } from "~/components/cleanup-coordination";
 import { CleanupInvitation } from "~/components/cleanup-invitation";
 import { CleanupReminderControl } from "~/components/reminders";
 import { getApiUrl } from "~/lib/config";
@@ -67,6 +68,7 @@ export default function CleanupDetail() {
 
   const onDone = () => {
     void utils.cleanups.invalidate();
+    void utils.coordination.invalidate();
     void utils.me.invalidate();
     void utils.leaderboard.invalidate();
   };
@@ -192,8 +194,10 @@ export default function CleanupDetail() {
       <SafeAreaView edges={action ? ["top"] : ["top", "bottom"]} style={{ flex: 1 }}>
         <ScrollView
           contentContainerClassName="pb-8"
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={async () => { await cleanup.refetch(); }} tintColor={colors.primary} />}
+          refreshControl={<RefreshControl refreshing={cleanup.isRefetching} onRefresh={async () => { await Promise.all([cleanup.refetch(), utils.coordination.invalidate()]); }} tintColor={colors.primary} />}
         >
           {c.status === "verified" ? (
             <View className="px-5 pt-14">
@@ -249,11 +253,14 @@ export default function CleanupDetail() {
                     <Row
                       icon={<Emoji name={c.disposal === "truck" ? "deliveryTruck" : "hourglassNotDone"} size={30} />}
                       title={c.disposal === "truck" ? t("disposal.wentTruck") : t("disposal.wentWaiting")}
+                      subtitle={c.disposal === "waiting" ? t("coordination.atSubmission") : undefined}
                     />
                   )}
                 </>
               ) : null}
             </Card>
+
+            <CleanupCoordination key={c.id} cleanup={c} />
 
             {(c.status === "planned" || c.status === "active") ? <CleanupInvitation cleanup={c} place={place} /> : null}
             {v.joined ? <CleanupReminderControl cleanup={c} /> : null}

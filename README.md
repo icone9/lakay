@@ -84,6 +84,28 @@ sites also show on the map under "Depo".
   only an admin can remove a verified one. Limit: 3 new sites per person per day; two
   sites of the same kind within 40 m are merged.
 
+## Cleanup help and pickup coordination
+
+Cleanup detail pages now let neighbors offer **time, bags, gloves, tools, or transport**
+without joining as attendees. Each person has one offer per category. Organizers accept
+or decline offers; authors can edit or withdraw them. An organizer’s own contribution
+is confirmed immediately. When a helper edits an accepted offer, the organizer must
+accept it again. Free-text offer details are visible only to the author and organizer;
+accepted names and categories are public. Offers do not award points.
+
+Organizers can arrange a pickup with a collector/team, Haiti-local date and time, a
+collection point, and a destination. The public plan moves from **needed → scheduled →
+collected**. A scheduled plan can be edited or cleared before collection. Collection is
+an organizer declaration; it does not replace photo evidence, verification, or the points
+rules. Transport help stays available after a submitted/verified cleanup if bags were
+reported as waiting. Previously completed cleanups with recorded disposal are preserved.
+
+Apply migration `0004_cleanup_coordination.sql` before running the updated API:
+`pnpm -F @lakay/db db:migrate` for local D1. For production, apply the pending migrations
+with Wrangler's `--remote` flag before deploying the API and app. Plans and offers have
+version checks, so simultaneous edits require refreshing rather than overwriting a newer
+commitment. This coordinates people inside Lakay; it does not dispatch a collection service.
+
 ## Go live on Cloudflare D1 + Workers
 
 ```bash
