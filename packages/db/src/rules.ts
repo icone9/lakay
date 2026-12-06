@@ -28,6 +28,9 @@ export type PointReason = keyof typeof POINTS;
 export const LIMITS = {
   /** Open hotspot reports one person can file per day. Stops map spam. */
   reportsPerDay: 10,
+  teamsOwned: 10,
+  teamsJoined: 100,
+  membersPerTeam: 500,
   /** Cleanups one person can be paid attendance for per day. */
   paidCleanupsPerDay: 3,
   /** Cleanups one person can have planned/active at once as organizer. */

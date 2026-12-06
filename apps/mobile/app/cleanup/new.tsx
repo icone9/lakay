@@ -30,9 +30,14 @@ function haitiTime(daysAhead: number, hour: number): number {
 
 export default function NewCleanup() {
   const { t, errorText } = useI18n();
-  const params = useLocalSearchParams<{ reportId?: string; lat?: string; lng?: string }>();
+  const params = useLocalSearchParams<{ reportId?: string; lat?: string; lng?: string; teamId?: string }>();
   const fromReport = params.reportId && params.lat && params.lng ? { lat: Number(params.lat), lng: Number(params.lng) } : null;
 
+  const me = trpc.me.get.useQuery();
+  const myTeams = trpc.teams.mine.useQuery({ accountId: me.data?.id ?? "" }, { enabled: Boolean(me.data?.id) });
+  const organizing = myTeams.data?.filter(team => team.role === "owner" || team.role === "organizer") ?? [];
+  const [teamId, setTeamId] = useState<string | undefined>(params.teamId);
+  const teamValid = !teamId || organizing.some(team => team.id === teamId);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [day, setDay] = useState(1);
@@ -55,7 +60,8 @@ export default function NewCleanup() {
   const place = coords ? communeAt(coords).name : null;
 
   async function submit() {
-    if (!coords) return;
+    if (!coords || !teamValid) return;
+    try {
     const { id } = await create.mutateAsync({
       title: title.trim(),
       description: description.trim() || undefined,
@@ -63,11 +69,14 @@ export default function NewCleanup() {
       lng: coords.lng,
       startsAt,
       reportId: params.reportId,
+      teamId,
     });
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     void utils.cleanups.invalidate();
     void utils.reports.invalidate();
+    void utils.teams.invalidate();
     router.replace(`/cleanup/${id}`);
+    } catch { /* The mutation error is shown in the footer. */ }
   }
 
   const days = Array.from({ length: 7 }, (_, n) => ({
@@ -88,7 +97,7 @@ export default function NewCleanup() {
             label={t("cleanupNew.create")}
             onPress={submit}
             loading={create.isPending}
-            disabled={!coords || title.trim().length < 3 || inPast}
+            disabled={!coords || title.trim().length < 3 || inPast || !teamValid}
           />
         </>
       }
@@ -96,6 +105,13 @@ export default function NewCleanup() {
       <Header />
       <Title>{t("cleanupNew.title")}</Title>
 
+      <Section title={t("teams.cleanupTeam")}>
+        <View className="flex-row flex-wrap gap-2"><Chip label={t("teams.personal")} selected={!teamId} onPress={() => setTeamId(undefined)} />
+          {organizing.map(team => <Chip key={team.id} label={team.name} selected={teamId === team.id} onPress={() => setTeamId(team.id)} />)}
+        </View>
+        {!teamValid && !myTeams.isPending ? <Notice tone="red">{t("teams.selectionInvalid")}</Notice> : null}
+        {myTeams.error ? <Notice tone="red">{errorText(myTeams.error)}</Notice> : null}
+      </Section>
       <Field label={t("cleanupNew.name")} placeholder={t("cleanupNew.namePlaceholder")} value={title} onChangeText={setTitle} maxLength={80} />
       <Field
         label={t("cleanupNew.description")}

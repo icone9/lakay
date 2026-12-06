@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { authReturnPath } from "./auth-return";
 
 it("resumes following and report details without allowing external or privileged destinations", () => {
+  for (const path of ["/teams", "/teams/new", "/teams/team-123"]) expect(authReturnPath(path)).toBe(path);
   expect(authReturnPath("/following")).toBe("/following");
   expect(authReturnPath("/report/abc-123")).toBe("/report/abc-123");
   expect(authReturnPath("/cleanup/a_12")).toBe("/cleanup/a_12");

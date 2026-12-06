@@ -204,13 +204,39 @@ bundled as PNGs in `apps/mobile/assets/emoji/`.
 Apply the new migration with `pnpm db:migrate` locally, and
 `pnpm -F @lakay/api exec wrangler d1 migrations apply DB --remote` before deploying.
 
-## Not built yet (on purpose)
+## Neighborhood teams
 
-The remaining roadmap includes pickup coordination, sponsors and a rewards
-marketplace, community challenges, and remote push notifications (for example,
-telling caretakers when a disposal site is full). Basic badges and admin cleanup
-review are already built.
+Open **Ekip katye** from Home to discover public teams, view your memberships,
+or create a team with a name, description, and commune. Team names, descriptions,
+member names, roles, and cleanup history are public; private contact details are
+never included in the roster. Team invitations use `/invite/team/:id` and
+`lakay://teams/:id`; set `WEB_APP_URL` for the web alternative.
 
-Before building any of these, run a pilot in one neighborhood and answer:
-- Do people come back for a second cleanup?
-- Will one business pay $50–100 to sponsor a challenge?
+The owner can edit team details, promote/demote organizers, remove members, and
+transfer ownership to an active member. Owners must transfer responsibility before
+leaving. Removed accounts cannot rejoin until the owner allows them back; allowing
+someone back does not enroll them automatically. Joining requires a completed
+profile. Limits are 10 owned teams, 100 active memberships per account, and 500 active
+members per team. Creation retries reuse a client ID; stale role/ownership edits are
+rejected.
+
+Owners and organizers can select their team when creating a cleanup. Team pages
+show upcoming cleanups and past results, with totals from verified work only.
+Membership never joins an event, awards points, or schedules reminders: people
+still register for each cleanup separately. The individual cleanup organizer keeps
+responsibility for attendance, proof, cancellation, and pickup coordination even if
+they leave the team later. Other team leaders cannot take over their events.
+Recurring schedules and automatic event generation are not included yet.
+
+Apply migration `0006_neighborhood_teams.sql` locally with `pnpm db:migrate` and to
+remote D1 before deploying the API. This migration adds tables and a nullable team
+link; existing cleanups continue to work without a team.
+
+## Remaining roadmap
+
+Recurring team schedules, sponsors and rewards, community challenges, and remote
+push notifications remain future work. Pickup coordination, place following,
+reports of returning trash, basic badges, and admin cleanup review are built.
+
+Before expanding further, run a pilot in one neighborhood and measure whether
+people return for a second cleanup and whether collection happens as planned.

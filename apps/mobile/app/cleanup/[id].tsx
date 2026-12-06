@@ -69,6 +69,7 @@ export default function CleanupDetail() {
   const onDone = () => {
     void utils.cleanups.invalidate();
     void utils.coordination.invalidate();
+    void utils.teams.invalidate();
     void utils.me.invalidate();
     void utils.leaderboard.invalidate();
   };
@@ -239,6 +240,7 @@ export default function CleanupDetail() {
                 icon={<Avatar name={c.organizerName} seed={c.organizerId} size={32} />}
                 title={t("cleanup.organizedBy", { name: c.organizerName || "—" })}
               />
+              {c.team ? <><Divider /><Row title={c.team.name} subtitle={t("teams.title")} onPress={() => router.push(`/teams/${c.team!.id}`)} /></> : null}
               {c.disposal ? (
                 <>
                   <Divider />

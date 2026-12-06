@@ -5,6 +5,7 @@ import { CalendarDays, ChevronRight, CloudUpload } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
+import { TeamHomeLink } from "~/components/teams";
 import { FollowingHomeLink } from "~/components/place-following";
 import { Text } from "~/components/text";
 import {
@@ -134,6 +135,7 @@ export default function Home() {
       ) : null}
 
       <FollowingHomeLink />
+      <TeamHomeLink />
 
       {/* What to do */}
       <Section title={t("homeX.whatToday")}>

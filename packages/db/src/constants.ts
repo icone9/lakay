@@ -87,3 +87,7 @@ export const PLACE_UPDATE_KINDS = [
   "pickup_scheduled", "pickup_updated", "pickup_needed", "pickup_collected",
 ] as const;
 export type PlaceUpdateKind = (typeof PLACE_UPDATE_KINDS)[number];
+
+export const TEAM_MEMBER_ROLES = ["member", "organizer"] as const;
+export type TeamMemberRole = (typeof TEAM_MEMBER_ROLES)[number];
+export const TEAM_MEMBER_STATUSES = ["active", "removed"] as const;

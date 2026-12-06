@@ -6,12 +6,15 @@ import {
   pointTransactions,
   reports,
   sites,
+  teams,
   users,
   type Cleanup,
 } from "@lakay/db";
 import { distanceM, LIMITS } from "@lakay/db/rules";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, sum, gt, or } from "drizzle-orm";
 import { communeAt } from "@lakay/db/places";
+import { nanoid } from "nanoid";
+import { assertTeamOrganizer } from "../services/teams";
 import { z } from "zod";
 import { mediaUrl } from "../lib/config";
 import { bounds, inHaiti, latLng } from "../lib/geo";
@@ -46,6 +49,7 @@ function assertNear(
 const listColumns = {
   id: cleanups.id,
   title: cleanups.title,
+  teamId: cleanups.teamId,
   lat: cleanups.lat,
   lng: cleanups.lng,
   startsAt: cleanups.startsAt,
@@ -62,10 +66,12 @@ export const cleanupsRouter = router({
         ...latLng,
         startsAt: z.number().int(),
         reportId: z.string().optional(),
+        teamId: z.string().min(1).max(64).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const { db, user } = ctx;
+      if (input.teamId) await assertTeamOrganizer(db, input.teamId, user.id);
       if (!inHaiti(input.lat, input.lng)) fail("BAD_REQUEST", "outside_haiti");
       if (input.startsAt < Date.now() - 60 * 60 * 1000) {
         fail("BAD_REQUEST", "starts_in_past");
@@ -84,33 +90,34 @@ export const cleanupsRouter = router({
         fail("TOO_MANY_REQUESTS", "cleanup_limit");
       }
 
-      if (input.reportId) {
-        // Claim the hotspot atomically so two organizers can't both take it.
-        const claimed = await db
-          .update(reports)
-          .set({ status: "planned" })
-          .where(and(eq(reports.id, input.reportId), eq(reports.status, "open")))
-          .returning({ id: reports.id });
-        if (claimed.length === 0) fail("CONFLICT", "report_taken");
+      const cleanupId = nanoid();
+      // Claim the report, link the team, and enroll the organizer in one D1 transaction.
+      // Permission and quota predicates are rechecked inside the write for races.
+      const result = await db.$client.batch([
+        db.$client.prepare(`INSERT INTO cleanups (id, organizer_id, community_id, report_id, team_id, title, description, lat, lng, starts_at)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE
+          (? IS NULL OR EXISTS (SELECT 1 FROM teams t JOIN team_members m ON m.team_id = t.id
+            WHERE t.id = ? AND m.user_id = ? AND m.status = 'active' AND (t.owner_id = ? OR m.role = 'organizer'))) AND
+          (? IS NULL OR EXISTS (SELECT 1 FROM reports WHERE id = ? AND status = 'open')) AND
+          (SELECT COUNT(*) FROM cleanups WHERE organizer_id = ? AND status IN ('planned', 'active')) < ? RETURNING id`)
+          .bind(cleanupId, user.id, communeAt(input).slug, input.reportId ?? null, input.teamId ?? null,
+            input.title, input.description || null, input.lat, input.lng, input.startsAt,
+            input.teamId ?? null, input.teamId ?? null, user.id, user.id,
+            input.reportId ?? null, input.reportId ?? null, user.id, LIMITS.openCleanupsPerOrganizer),
+        db.$client.prepare(`UPDATE reports SET status = 'planned' WHERE id = ? AND status = 'open'
+          AND EXISTS (SELECT 1 FROM cleanups WHERE id = ?)`).bind(input.reportId ?? null, cleanupId),
+        db.$client.prepare(`INSERT INTO cleanup_participants (cleanup_id, user_id)
+          SELECT ?, ? WHERE EXISTS (SELECT 1 FROM cleanups WHERE id = ?)`).bind(cleanupId, user.id, cleanupId),
+      ]);
+      if (!result[0]?.results.length) {
+        if (input.teamId) await assertTeamOrganizer(db, input.teamId, user.id);
+        if (input.reportId) {
+          const [report] = await db.select({ status: reports.status }).from(reports).where(eq(reports.id, input.reportId));
+          if (report?.status !== 'open') fail("CONFLICT", "report_taken");
+        }
+        fail("TOO_MANY_REQUESTS", "cleanup_limit");
       }
-
-      const [cleanup] = await db
-        .insert(cleanups)
-        .values({
-          organizerId: user.id,
-          communityId: communeAt(input).slug,
-          reportId: input.reportId ?? null,
-          title: input.title,
-          description: input.description || null,
-          lat: input.lat,
-          lng: input.lng,
-          startsAt: new Date(input.startsAt),
-        })
-        .returning({ id: cleanups.id });
-      await db
-        .insert(cleanupParticipants)
-        .values({ cleanupId: cleanup!.id, userId: user.id });
-      return { id: cleanup!.id };
+      return { id: cleanupId };
     }),
 
   /** Map pins. */
@@ -280,6 +287,7 @@ export const cleanupsRouter = router({
             .where(eq(sites.id, cleanup.disposalSiteId))
         : [];
 
+      const [team] = cleanup.teamId ? await ctx.db.select({ id: teams.id, name: teams.name }).from(teams).where(eq(teams.id, cleanup.teamId)) : [];
       const organizer = participants.find((p) => p.userId === cleanup.organizerId);
       const me = viewer ? participants.find((p) => p.userId === viewer.id) : undefined;
       const confirmations = participants.filter(
@@ -288,6 +296,7 @@ export const cleanupsRouter = router({
 
       return {
         ...cleanup,
+        team: team ?? null,
         organizerName: organizer?.name ?? "",
         beforeUrl: url(cleanup.beforePhotoId),
         afterUrl: url(cleanup.afterPhotoId),

@@ -16,6 +16,8 @@ import {
   HELP_STATUSES,
   PICKUP_STATUSES,
   PLACE_UPDATE_KINDS,
+  TEAM_MEMBER_ROLES,
+  TEAM_MEMBER_STATUSES,
   DISPOSAL_METHODS,
   REPORT_CATEGORIES,
   REPORT_STATUSES,
@@ -189,6 +191,40 @@ export const reports = sqliteTable(
   ],
 );
 
+/** Public neighborhood groups; ownership can move without changing cleanup history. */
+export const teams = sqliteTable("teams", {
+  id: id(),
+  name: text("name").notNull(),
+  description: text("description").notNull().default(""),
+  communityId: text("community_id").notNull().references(() => communities.id),
+  ownerId: text("owner_id").notNull().references(() => users.id),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  clientId: text("client_id").notNull(),
+  version: integer("version").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("teams_creator_client_idx").on(t.createdBy, t.clientId),
+  index("teams_community_created_idx").on(t.communityId, t.createdAt, t.id),
+  index("teams_owner_idx").on(t.ownerId),
+]);
+
+/** Removed rows prevent self-rejoining; voluntary leave deletes the membership. */
+export const teamMembers = sqliteTable("team_members", {
+  id: text("id").notNull().$defaultFn(() => nanoid()),
+  teamId: text("team_id").notNull().references(() => teams.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull().references(() => users.id),
+  role: text("role", { enum: TEAM_MEMBER_ROLES }).notNull().default("member"),
+  status: text("status", { enum: TEAM_MEMBER_STATUSES }).notNull().default("active"),
+  version: integer("version").notNull().default(1),
+  joinedAt: integer("joined_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [
+  primaryKey({ columns: [t.teamId, t.userId] }),
+  uniqueIndex("team_members_id_idx").on(t.id),
+  index("team_members_user_status_idx").on(t.userId, t.status),
+  index("team_members_team_status_idx").on(t.teamId, t.status, t.joinedAt, t.userId),
+]);
+
 export const cleanups = sqliteTable(
   "cleanups",
   {
@@ -197,6 +233,8 @@ export const cleanups = sqliteTable(
       .notNull()
       .references(() => users.id),
     communityId: text("community_id").references(() => communities.id),
+    /** Optional team affiliation; the named organizer still runs this event. */
+    teamId: text("team_id").references(() => teams.id),
     /** The hotspot this cleanup is fixing, if it started from one. */
     reportId: text("report_id").references(() => reports.id),
     title: text("title").notNull(),
@@ -224,6 +262,7 @@ export const cleanups = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("cleanups_team_starts_idx").on(t.teamId, t.startsAt),
     index("cleanups_status_idx").on(t.status),
     index("cleanups_starts_at_idx").on(t.startsAt),
     index("cleanups_community_idx").on(t.communityId),

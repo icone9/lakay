@@ -1,4 +1,4 @@
-import { cleanups, communities } from "@lakay/db";
+import { cleanups, communities, teams } from "@lakay/db";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { html } from "hono/html";
@@ -8,6 +8,22 @@ import { cleanupCalendar } from "./lib/invitation";
 /** Public, shareable previews: no account or installed app required to read an invitation. */
 export function invitationRoutes(getServices: () => Services) {
   const app = new Hono();
+  app.get("/team/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!/^[\w-]{1,64}$/.test(id)) return c.notFound();
+    const { db, config } = getServices();
+    const [team] = await db.select({ name: teams.name, description: teams.description, community: communities.name })
+      .from(teams).innerJoin(communities, eq(communities.id, teams.communityId)).where(eq(teams.id, id));
+    if (!team) return c.notFound();
+    c.header("Cache-Control", "no-store");
+    const web = config.WEB_APP_URL ? `${config.WEB_APP_URL.replace(/\/$/, "")}/teams/${encodeURIComponent(id)}` : null;
+    return c.html(html`<!doctype html><html lang="ht"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>${team.name} · Lakay</title><meta property="og:title" content="${team.name}"><meta name="description" content="Antre nan ekip katye a pou nou òganize netwayaj ansanm.">
+      <style>body{margin:0;background:#f7f6f0;color:#121412;font:17px/1.6 system-ui}main{max-width:560px;margin:auto;padding:36px 24px}h1{font-size:42px;line-height:1.1;overflow-wrap:anywhere}p{white-space:pre-wrap}a{display:block;background:#121412;color:white;padding:16px;border-radius:32px;text-align:center;margin:16px 0;text-decoration:none}small{color:#555d55}</style>
+      </head><body><main><header>Lakay 🇭🇹 · Ekip katye</header><h1>${team.name}</h1><strong>${team.community}</strong><p>${team.description}</p>
+      <a href="${`lakay://teams/${encodeURIComponent(id)}`}">Louvri nan Lakay</a>${web ? html`<a href="${web}">Kontinye sou entènèt</a>` : ""}
+      <small>Louvri Lakay pou antre nan ekip la. Ou toujou bezwen enskri apa nan chak netwayaj ou vle patisipe.</small></main></body></html>`);
+  });
   app.get("/:id", async (c) => {
     const rawId = c.req.param("id");
     const calendar = rawId.endsWith(".ics");

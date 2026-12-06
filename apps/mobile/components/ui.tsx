@@ -333,6 +333,7 @@ export function Field({ label, style, ...props }: TextInputProps & { label?: str
     <View className="gap-2">
       {label ? <Text className="text-[14px] font-bold text-ink">{label}</Text> : null}
       <TextInput
+        accessibilityLabel={label}
         placeholderTextColor={colors.faint}
         className="min-h-[56px] rounded-2xl bg-card px-4 text-[16px] text-ink"
         style={[{ fontFamily: FONT.medium }, style]}
