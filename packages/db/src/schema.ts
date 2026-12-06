@@ -25,6 +25,15 @@ export type CampaignHistoryEntry = {
   note: string;
   snapshot?: { title: string; description: string; completionCriteria: string; budget: CampaignBudgetItem[] };
 };
+
+export type ClaimAllocation = { userId: string; kind: "individual" | "team"; amountMinor: number };
+export type ClaimHistoryEntry = {
+  version: number; actorId: string; at: number;
+  action: "created" | "edited" | "receipt_added" | "submitted" | "approved" | "rejected";
+  note: string;
+  allocations?: ClaimAllocation[];
+  description?: string;
+};
 import {
   CLEANUP_STATUSES,
   HELP_KINDS,
@@ -288,6 +297,36 @@ export const cleanupCampaigns = sqliteTable("cleanup_campaigns", {
   index("cleanup_campaigns_team_status_idx").on(t.teamId, t.status, t.createdAt, t.id),
   index("cleanup_campaigns_status_idx").on(t.status, t.updatedAt, t.id),
 ]);
+
+export const campaignClaims = sqliteTable("campaign_claims", {
+  id: id(),
+  campaignId: text("campaign_id").notNull().references(() => cleanupCampaigns.id),
+  budgetIndex: integer("budget_index").notNull(),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  description: text("description").notNull(),
+  allocations: text("allocations", { mode: "json" }).$type<ClaimAllocation[]>().notNull(),
+  requestedMinor: integer("requested_minor").notNull(),
+  approvedAllocations: text("approved_allocations", { mode: "json" }).$type<ClaimAllocation[]>().notNull().default([]),
+  approvedMinor: integer("approved_minor").notNull().default(0),
+  status: text("status", { enum: ["draft", "submitted", "approved", "rejected"] }).notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<ClaimHistoryEntry[]>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  uniqueIndex("campaign_claims_budget_idx").on(t.campaignId, t.budgetIndex),
+  index("campaign_claims_status_id_idx").on(t.status, t.id),
+]);
+
+/** Bytes live in a dedicated private bucket, never the public photo bucket. */
+export const claimReceipts = sqliteTable("claim_receipts", {
+  id: id(),
+  claimId: text("claim_id").notNull().references(() => campaignClaims.id),
+  uploadedBy: text("uploaded_by").notNull().references(() => users.id),
+  key: text("key").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("claim_receipts_hash_idx").on(t.sha256), index("claim_receipts_claim_idx").on(t.claimId)]);
 
 export const cleanups = sqliteTable(
   "cleanups",

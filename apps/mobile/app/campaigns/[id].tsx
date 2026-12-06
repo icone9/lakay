@@ -1,3 +1,4 @@
+import { CampaignClaims } from "~/components/claims";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -23,7 +24,7 @@ export default function CampaignDetail() {
     setBusy(true); setError(null);
     try { await operation(); setEditing(false); setAction(null); setNote(""); }
     catch (e) { setError(errorText(e)); }
-    finally { await utils.campaigns.invalidate(); setBusy(false); }
+    finally { await Promise.all([utils.campaigns.invalidate(), utils.claims.invalidate()]); setBusy(false); }
   }
   function save(value: CampaignContent) { return perform(() => update.mutateAsync({ ...value, id, version: c!.version })); }
   function confirm() {
@@ -39,7 +40,7 @@ export default function CampaignDetail() {
     <Notice tone="amber">{t("campaigns.noPayments")}</Notice>
     {error || query.error ? <Notice tone="red">{error ?? errorText(query.error)}</Notice> : null}
     {c.cleanup ? <Button small variant="secondary" label={`${c.cleanup.title} · ${t(`cleanup.status.${c.cleanup.status}`)}`} onPress={() => router.push(`/cleanup/${c.cleanup!.id}`)} /> : null}
-    {!planned ? <Notice tone="amber">{t("campaigns.cleanupChanged")}</Notice> : null}
+    {!planned && c.status !== "approved" ? <Notice tone="amber">{t("campaigns.cleanupChanged")}</Notice> : null}
     {editing ? <CampaignForm key={c.version} initial={proposed} busy={busy} onSave={save} onCancel={() => setEditing(false)} /> : <>
       <Body>{c.description}</Body>
       <View className="rounded-[28px] bg-lime p-5 gap-2"><Body>{t("campaigns.total")}</Body><Text className="font-display text-[36px] text-ink">{campaignMoney(c.expenseMinor + c.compensationMinor)}</Text><Body>{t("campaigns.expense")}: {campaignMoney(c.expenseMinor)}</Body><Body>{t("campaigns.compensation")}: {campaignMoney(c.compensationMinor)}</Body></View>
@@ -60,6 +61,7 @@ export default function CampaignDetail() {
         <Button label={t(action === "submit" ? "campaigns.submit" : action === "withdraw" ? "campaigns.withdraw" : action === "approved" ? "campaigns.approve" : "campaigns.reject")} loading={busy} disabled={busy || (action !== "submit" && note.trim().length < 5)} onPress={confirm} />
         <Button variant="ghost" label={t("common.cancel")} disabled={busy} onPress={() => { setAction(null); setNote(""); }} /></Card>}
     </>}
+    <CampaignClaims campaignId={id} accountId={session.data?.user.id ?? null} canManage={c.canManage} approved={c.status === "approved"} budget={c.budget} />
     <Button small variant="ghost" label={t("teams.refresh")} disabled={busy} onPress={() => { void query.refetch(); }} />
   </Screen>;
 }

@@ -9,6 +9,8 @@ export type Services = {
   auth: Auth;
   config: Config;
   storage: Storage;
+  /** Dedicated non-public storage; receipts never share the public photo bucket. */
+  receiptStorage?: Storage;
 };
 
 export type SessionUser = {

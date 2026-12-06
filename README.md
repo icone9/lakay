@@ -302,3 +302,52 @@ payment processing, financial accounting, refunds and payout review are later ph
 
 Apply `0008_cleanup_campaigns.sql` to D1 before deploying the API; it adds one table
 and indexes and does not change existing cleanup verification or place-update triggers.
+
+## Expense claims and compensation review
+
+Approved campaigns have one private claim per budget line. Active team owners and
+organizers can save a draft, identify up to 20 recipients by Lakay account, split
+the amount in HTG centimes, and explain the expense/work. The requested total may
+not exceed that line's approved budget. Creation retries return the existing claim
+without replacing its contents. Approved claims are final; a reduced approval does
+not create another claim for the remaining balance.
+
+Expense claims need at least one receipt. Both expense and compensation submissions
+require the cleanup to be verified, with distinct before/after photos and a declared
+waste destination. This phase handles reimbursement after verification, not advances.
+Individual compensation requires confirmed attendance (or the cleanup organizer).
+Team payments identify one or more active member representatives; approval does not
+prove those representatives distributed money to the rest of the group. Recipients
+must have a Lakay account; direct payments to external suppliers are not implemented.
+
+Admins review receipts, existing cleanup evidence, and recipient allocations in
+**Revizyon**. They can approve each requested amount or reduce it (including zero
+for some recipients), or request corrections with a reason. They cannot increase
+amounts, substitute recipients, review claims they prepared, claims naming them
+(including historical allocations), or claims for their current team/participated
+cleanup. A reviewer can review a corrected resubmission of their previous rejection.
+Campaign status, evidence, recipient eligibility and reviewer independence are
+rechecked inside the write. Version guards serialize submissions, receipt uploads,
+edits and decisions. Rejected requests may be corrected and resubmitted; snapshots
+and decisions remain in the history. Approval means reviewed amount, **not paid**.
+
+Claims and receipts are visible only to admins, current team organizers, the claim
+creator and named recipients. They are not exposed by public campaign/cleanup APIs.
+Up to five JPEG receipt images (4 MB each) can be photographed or selected from the
+library; the client compresses/normalizes them and strips metadata. Attachments are
+retained for the audit trail. Byte-identical uploads retry safely and cannot be
+reused on another claim. Receipt downloads require an active authorized session,
+reject untrusted browser origins and use `private, no-store` caching. Public media
+routes accept only public `photos/` keys.
+
+**Storage setup:** create a separate R2 bucket named `lakay-receipts` for the
+`RECEIPTS` Worker binding in `apps/api/wrangler.jsonc`. Keep both its r2.dev endpoint
+and custom public domains disabled. Never point this binding at the public PHOTOS
+bucket or set a receipt CDN URL. Without the binding, receipt upload fails closed.
+The Node server uses the git-ignored `apps/api/private-receipts/` folder, separate
+from public uploads. An interrupted upload may leave an unreferenced private object;
+object cleanup and retention policies are future operational work.
+
+Apply `0009_campaign_claims.sql` before deploying the API. It adds claims and private
+receipt metadata without altering cleanup verification or place-update triggers.
+No contributions, transfers, payout credentials or payment processing are added.

@@ -1,3 +1,5 @@
+import { ClaimReviewQueue } from "~/components/claims";
+import { authClient } from "~/lib/auth";
 import { CampaignReviewQueue } from "~/components/campaign-review-queue";
 import { Image } from "expo-image";
 import { router } from "expo-router";
@@ -15,10 +17,12 @@ export default function AdminReviewQueue() { return <AdminGate><ReviewQueue /></
 function ReviewQueue() {
   const { t, errorText } = useI18n();
   const utils = trpc.useUtils();
+  const accountId = authClient.useSession().data?.user.id ?? "";
   const queue = trpc.cleanups.reviewQueue.useInfiniteQuery({}, { getNextPageParam: (page) => page.nextCursor ?? undefined });
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
-  return <Screen refreshControl={<RefreshControl refreshing={queue.isRefetching} onRefresh={async () => { await Promise.all([queue.refetch(), utils.campaigns.reviewQueue.invalidate()]); }} tintColor={colors.ink} />}>
+  return <Screen refreshControl={<RefreshControl refreshing={queue.isRefetching} onRefresh={async () => { await Promise.all([queue.refetch(), utils.campaigns.reviewQueue.invalidate(), utils.claims.reviewQueue.invalidate()]); }} tintColor={colors.ink} />}>
     <Header /><Title>{t("campaigns.adminTitle")}</Title>
+    <ClaimReviewQueue accountId={accountId} />
     <CampaignReviewQueue />
     <Section title={t("admin.title")}><Body muted>{t("admin.intro")}</Body>
     {queue.isPending ? <Loading /> : null}

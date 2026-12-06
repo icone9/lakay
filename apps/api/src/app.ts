@@ -1,3 +1,4 @@
+import { receiptRoutes } from "./receipts";
 import { trpcServer } from "@hono/trpc-server";
 import { photos } from "@lakay/db";
 import { and, eq } from "drizzle-orm";
@@ -30,6 +31,8 @@ export function createApp(getServices: () => Services) {
   app.route("/invite", invitationRoutes(getServices));
 
   app.use("*", cors({ origin: (origin) => origin, credentials: true }));
+
+  app.route("/api/receipts", receiptRoutes(getServices));
 
   app.get("/", (c) => c.json({ name: "lakay-api", ok: true }));
 
@@ -105,6 +108,7 @@ export function createApp(getServices: () => Services) {
   /** Serves photos. In production put R2's public domain in MEDIA_URL instead. */
   app.get("/media/*", async (c) => {
     const key = c.req.path.slice("/media/".length);
+    if (!key.startsWith("photos/")) return c.notFound();
     const object = await getServices().storage.get(key);
     if (!object) return c.notFound();
     return new Response(object.body, {

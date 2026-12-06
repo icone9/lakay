@@ -21,6 +21,7 @@ const services: Services = {
   config,
   auth: createAuth(db, config),
   storage: fsStorage(resolve("uploads")),
+  receiptStorage: fsStorage(resolve("private-receipts")),
 };
 
 const app = createApp(() => services);

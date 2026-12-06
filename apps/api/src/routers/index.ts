@@ -1,3 +1,4 @@
+import { claimsRouter } from "./claims";
 import { campaignsRouter } from "./campaigns";
 import { router } from "../lib/trpc";
 import { schedulesRouter } from "./schedules";
@@ -22,6 +23,7 @@ export const appRouter = router({
   teams: teamsRouter,
   schedules: schedulesRouter,
   campaigns: campaignsRouter,
+  claims: claimsRouter,
   leaderboard: leaderboardRouter,
   impact: impactRouter,
   sites: sitesRouter,

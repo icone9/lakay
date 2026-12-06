@@ -35,8 +35,9 @@ const config: ExpoConfig = {
       "expo-image-picker",
       {
         cameraPermission:
-          "Lakay bezwen kamera a pou pran foto fatra a ak foto anvan/apre netwayaj yo.",
-        photosPermission: false,
+          "Lakay bezwen kamera a pou foto anvan/apre netwayaj yo ak foto resi depans yo.",
+        photosPermission:
+          "Lakay bezwen aksè ak foto ou chwazi yo pou atache resi depans nan demann ekip la.",
       },
     ],
     [
