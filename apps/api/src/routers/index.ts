@@ -1,3 +1,4 @@
+import { providersRouter } from "./providers";
 import { fundsRouter } from "./funds";
 import { claimsRouter } from "./claims";
 import { campaignsRouter } from "./campaigns";
@@ -15,6 +16,7 @@ import { reportsRouter } from "./reports";
 import { sitesRouter } from "./sites";
 
 export const appRouter = router({
+  providers: providersRouter,
   me: meRouter,
   communities: communitiesRouter,
   reports: reportsRouter,

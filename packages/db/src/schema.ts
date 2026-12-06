@@ -74,6 +74,40 @@ const updatedAt = () =>
     .default(sql`(unixepoch() * 1000)`)
     .$onUpdate(() => new Date());
 
+export type ProviderArea = { communityId: string; details: string };
+export type ProviderHistory = {
+  version: number; actorId: string; action: string; at: number; note: string;
+  snapshot?: { name: string; description: string; contactPhone: string; disposalPolicy: string; serviceAreas: ProviderArea[] };
+};
+
+/** Commercial providers are separate from volunteer teams and donation campaigns. */
+export const collectionProviders = sqliteTable("collection_providers", {
+  id: id(), ownerId: text("owner_id").notNull().references(() => users.id),
+  clientId: text("client_id").notNull(), name: text("name").notNull(),
+  description: text("description").notNull(), contactPhone: text("contact_phone").notNull(),
+  disposalPolicy: text("disposal_policy").notNull(),
+  serviceAreas: text("service_areas", { mode: "json" }).$type<ProviderArea[]>().notNull().default([]),
+  status: text("status", { enum: ["draft", "submitted", "approved", "rejected", "suspended"] }).notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<ProviderHistory[]>().notNull().default([]),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex("collection_providers_retry_idx").on(t.ownerId, t.clientId), index("collection_providers_status_idx").on(t.status, t.id)]);
+
+export const collectionPlans = sqliteTable("collection_plans", {
+  id: id(), providerId: text("provider_id").notNull().references(() => collectionProviders.id),
+  clientId: text("client_id").notNull(), name: text("name").notNull(), description: text("description").notNull(),
+  priceMinor: integer("price_minor").notNull(), currency: text("currency").notNull().default("HTG"),
+  billingPeriod: text("billing_period").notNull().default("monthly"),
+  weekdays: text("weekdays", { mode: "json" }).$type<number[]>().notNull(),
+  windowStart: text("window_start").notNull(), windowEnd: text("window_end").notNull(),
+  bagsPerPickup: integer("bags_per_pickup").notNull(),
+  acceptedWaste: text("accepted_waste").notNull(), excludedWaste: text("excluded_waste").notNull(),
+  terms: text("terms").notNull(),
+  status: text("status", { enum: ["draft", "published", "paused", "archived"] }).notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex("collection_plans_retry_idx").on(t.providerId, t.clientId), index("collection_plans_provider_idx").on(t.providerId, t.status, t.id)]);
+
 // ─── Auth (better-auth core tables + phone-number plugin) ──────────────────────
 
 export const users = sqliteTable(

@@ -136,6 +136,7 @@ export default function Home() {
 
       <FollowingHomeLink />
       <TeamHomeLink />
+      <Button label={t("providers.title")} variant="secondary" onPress={() => router.push("/providers")} />
 
       {/* What to do */}
       <Section title={t("homeX.whatToday")}>

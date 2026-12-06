@@ -1,8 +1,10 @@
+import { providerStrings } from "./provider-strings";
 /**
  * All user-facing copy. The app is Kreyòl only.
  * API errors arrive as keys (e.g. "too_far") and are looked up under `errors`.
  */
 const ht = {
+  providers: providerStrings,
   funds: {
     adminTitle: "Kontribisyon ak peman manyèl", campaignTitle: "Lajan kanpay la", operations: "Sipò pou fonksyònman Lakay",
     operationsHint: "Fon sa a apa de lajan netwayaj yo. Isit la se sèlman kontribisyon pou fonksyònman ki anrejistre; depans fonksyònman yo pa jere nan ekran sa a.",
@@ -664,6 +666,20 @@ const ht = {
     open: "Gade netwayaj la", published: "Deja pibliye · {status}", cancel: "Anile", confirm: "Konfime",
   },
   errors: {
+    provider_phone: "Mete +509 ak 8 chif pou telefòn nan.",
+    provider_areas: "Chwazi komin ki valab san repetisyon, ak presizyon sou katye yo.",
+    provider_days: "Chwazi jou diferan pou koleksyon an.",
+    provider_window: "Lè fen an dwe apre lè kòmansman an.",
+    provider_owner: "Se sèlman responsab sèvis la ki ka fè sa.",
+    provider_changed: "Sèvis la oswa plan an chanje. Mete paj la ajou anvan ou eseye ankò.",
+    provider_profile: "Fini pwofil Lakay ou anvan ou kreye yon sèvis.",
+    provider_suspended: "Sèvis la sispann. Kontakte administratè Lakay la.",
+    provider_independent: "Yon lòt administratè dwe revize sèvis ou a.",
+    provider_ineligible: "Kont responsab sèvis la pa elijib kounye a.",
+    provider_approval_required: "Pwofil sèvis la dwe apwouve anvan ou pibliye yon plan.",
+    provider_limit: "Ou rive nan limit 5 sèvis pou yon kont.",
+    provider_plan_limit: "Ou rive nan limit 50 plan pou sèvis sa a, ak plan achive yo ladan l.",
+    provider_history_limit: "Istwa pwofil la plen. Kontakte administratè Lakay la.",
     fund_reference_invalid: "Antre yon non sèvis ak yon referans tranzaksyon oswa resi ki valab.",
     fund_date_invalid: "Antre yon dat ak lè valab ki pa nan lavni.",
     fund_changed: "Anrejistreman an chanje oswa referans lan deja sèvi. Rafrechi paj la epi tcheke detay yo.",

@@ -422,3 +422,45 @@ and retention considerations also apply to these objects.
 Apply `0010_contribution_tracking_manual_payouts.sql` before deploying the API.
 It adds three tables/indexes, preserves existing cleanup and place-update behavior,
 and needs no new bucket or payment-provider credentials.
+
+## Collection providers and plans
+
+Open **Koleksyon fatra** from Home or Profile (`/providers`). An existing Lakay account
+can create up to five owner-managed businesses. A business profile contains its name,
+description, private Haitian business phone, declared disposal method/destination,
+and up to twenty service areas. Each area selects a real commune and describes the
+specific neighborhoods/limits; listing a commune does not promise full coverage.
+Businesses are separate from volunteer teams and sponsored cleanup funds.
+
+Profiles start as drafts. Owners submit them; a different admin reviews them in
+**Revize sèvis koleksyon** (`/admin/providers`). Admins approve, request corrections,
+suspend approved services, or reopen suspended profiles for a new review. A reason
+is required and every profile revision/decision keeps a private snapshot. Approval
+means a Lakay profile review, not a license or a guarantee of service. Reviewers should
+contact the provider and check its declared destination and coverage before approval.
+Owners cannot approve their own business or remove a suspension. Editing profile or
+coverage returns it to draft and hides the business and all plans until reapproved.
+Banned owners' businesses also disappear from public results.
+
+Owners can draft up to fifty plans per business (archived plans count). Plans specify
+a monthly HTG price stored in integer centimes, weekly collection days, a same-day
+arrival window in Haiti time, bags per pickup, accepted/excluded waste, and terms for
+cancellation, missed pickups and extra charges. Publishing requires an approved
+business. Editing a plan returns it to draft; owners can pause or permanently archive
+it. Archived plans cannot be edited or republished. All plans cover the business's
+stated service areas. Public visitors see approved businesses and published plans;
+private contacts, draft plans and review history stay with the owner/admins. Lists
+use cursor pagination; version guards prevent stale edits and review races; creation
+retries retain the original records rather than replacing them.
+
+Apply `0011_collection_providers.sql` before using these screens or deploying this
+API version. This phase creates no subscriptions, pickup jobs, appointments, charges,
+refunds, provider earnings or payouts. There is no checkout or booking button, and
+commercial plans do not generate volunteer cleanup points/reminders. Future billing
+must snapshot accepted plan terms and maintain a separate service ledger from donations.
+
+Local smoke test: create a provider with a covered commune, confirm it is hidden from
+another account, submit it, reject/correct/resubmit with an independent admin, approve,
+publish a plan and check the public detail page. Then edit coverage or suspend the
+provider and confirm both directory and direct links hide the service. Verify that
+private phone/history never appear publicly and archived plans cannot be restored.

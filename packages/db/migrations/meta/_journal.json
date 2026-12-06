@@ -78,6 +78,13 @@
       "when": 1796582432036,
       "tag": "0010_contribution_tracking_manual_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796588786907,
+      "tag": "0011_collection_providers",
+      "breakpoints": true
     }
   ]
 }
