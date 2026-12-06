@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { TeamCampaigns } from "~/components/campaigns";
 import { TeamSchedules } from "~/components/team-schedules";
 import { TeamShare } from "~/components/teams";
 import { Avatar, Body, Button, Card, Chip, Field, Header, Loading, Notice, Screen, Section, Text, Title } from "~/components/ui";
@@ -30,7 +31,7 @@ export default function TeamDetail() {
     setError(null);
     try { await action(); setConfirm(null); setEdit(null); setSelected(null); }
     catch (e) { setError(errorText(e)); }
-    finally { await Promise.all([utils.teams.invalidate(), utils.schedules.invalidate()]); }
+    finally { await Promise.all([utils.teams.invalidate(), utils.schedules.invalidate(), utils.campaigns.invalidate()]); }
   }
   const d = team.data;
   function joinTeam() {
@@ -59,6 +60,7 @@ export default function TeamDetail() {
     {isOwner && !edit ? <Button small variant="secondary" label={t("teams.edit")} onPress={() => setEdit({ name: d.name, description: d.description, version: d.version })} /> : null}
     {isOwner && edit ? <Card className="gap-3"><Field label={t("teams.name")} value={edit.name} onChangeText={name => setEdit({ ...edit, name })} maxLength={80} editable={!busy} /><Field label={t("teams.description")} value={edit.description} onChangeText={description => setEdit({ ...edit, description })} multiline maxLength={500} editable={!busy} />
       <Button small label={t("teams.save")} loading={update.isPending} disabled={busy || edit.name.trim().length < 3} onPress={() => { void perform(() => update.mutateAsync({ id, ...edit })); }} /><Button small variant="ghost" disabled={busy} label={t("teams.cancel")} onPress={() => setEdit(null)} /></Card> : null}
+    <TeamCampaigns teamId={id} accountId={accountId} canOrganize={d.viewer.canOrganize} />
     <TeamSchedules teamId={id} communityId={d.communityId} canOrganize={d.viewer.canOrganize} />
     <Section title={t("teams.members", { n: d.members })}>
       {isOwner ? <View className="flex-row flex-wrap gap-2"><Chip label={t("teams.member")} selected={!removed} onPress={() => { setRemoved(false); setSelected(null); }} /><Chip label={t("teams.removed")} selected={removed} onPress={() => { setRemoved(true); setSelected(null); }} /></View> : null}
@@ -78,7 +80,7 @@ export default function TeamDetail() {
       <View className="flex-row flex-wrap gap-2"><Chip label={t("teams.upcoming")} selected={!past} onPress={() => setPast(false)} /><Chip label={t("teams.past")} selected={past} onPress={() => setPast(true)} /></View>
       {cleanups.error ? <Notice tone="red">{errorText(cleanups.error)}</Notice> : null}
       {cleanups.isPending ? <Loading /> : !events.length && !cleanups.error ? <Body muted>{t("teams.noCleanups")}</Body> : null}
-      {events.map(c => <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/cleanup/${c.id}`)}><Card className="gap-2"><Text className="text-[18px] font-bold text-ink">{c.title}</Text><Body muted>{formatWhen(c.startsAt)}</Body><Text className="text-[13px] text-muted">{t("cleanup.organizedBy", { name: c.organizerName })}</Text><Text className="text-[13px] font-semibold text-ink">{t(`cleanup.status.${c.status}`)} · {t("homeX.going", { n: c.participants })}</Text></Card></Pressable>)}
+      {events.map(c => <View key={c.id} className="gap-2"><Pressable accessibilityRole="button" onPress={() => router.push(`/cleanup/${c.id}`)}><Card className="gap-2"><Text className="text-[18px] font-bold text-ink">{c.title}</Text><Body muted>{formatWhen(c.startsAt)}</Body><Text className="text-[13px] text-muted">{t("cleanup.organizedBy", { name: c.organizerName })}</Text><Text className="text-[13px] font-semibold text-ink">{t(`cleanup.status.${c.status}`)} · {t("homeX.going", { n: c.participants })}</Text></Card></Pressable>{d.viewer.canOrganize && c.status === "planned" ? <Button small variant="secondary" label={t("campaigns.prepare")} onPress={() => router.push({ pathname: "/campaigns/new", params: { cleanupId: c.id } })} /> : null}</View>)}
       {cleanups.hasNextPage ? <Button small variant="secondary" label={t("teams.more")} loading={cleanups.isFetchingNextPage} onPress={() => { void cleanups.fetchNextPage(); }} /> : null}
     </Section>
     {isOwner ? <Body muted>{t("teams.ownerHint")}</Body> : d.viewer.member ? <Button small variant="ghost" disabled={busy} label={t("teams.leave")} onPress={() => setConfirm({ kind: "leave" })} /> : null}

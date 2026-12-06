@@ -1,8 +1,9 @@
+import { CampaignReviewQueue } from "~/components/campaign-review-queue";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { RefreshControl, View } from "react-native";
 import { AdminGate } from "~/components/admin-gate";
-import { Body, Button, Card, Header, Loading, Notice, Screen, Text, Title } from "~/components/ui";
+import { Body, Button, Card, Header, Loading, Notice, Screen, Section, Text, Title } from "~/components/ui";
 import { resolveMediaUrl } from "~/lib/config";
 import { formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
@@ -13,10 +14,13 @@ export default function AdminReviewQueue() { return <AdminGate><ReviewQueue /></
 
 function ReviewQueue() {
   const { t, errorText } = useI18n();
+  const utils = trpc.useUtils();
   const queue = trpc.cleanups.reviewQueue.useInfiniteQuery({}, { getNextPageParam: (page) => page.nextCursor ?? undefined });
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
-  return <Screen refreshControl={<RefreshControl refreshing={queue.isRefetching} onRefresh={async () => { await queue.refetch(); }} tintColor={colors.ink} />}>
-    <Header /><Title>{t("admin.title")}</Title><Body muted>{t("admin.intro")}</Body>
+  return <Screen refreshControl={<RefreshControl refreshing={queue.isRefetching} onRefresh={async () => { await Promise.all([queue.refetch(), utils.campaigns.reviewQueue.invalidate()]); }} tintColor={colors.ink} />}>
+    <Header /><Title>{t("campaigns.adminTitle")}</Title>
+    <CampaignReviewQueue />
+    <Section title={t("admin.title")}><Body muted>{t("admin.intro")}</Body>
     {queue.isPending ? <Loading /> : null}
     {queue.error ? <><Notice tone="red">{errorText(queue.error)}</Notice><Button label={t("common.retry")} onPress={() => { void queue.refetch(); }} /></> : null}
     {!queue.isPending && !queue.error && !items.length ? <Notice tone="green">{t("admin.empty")}</Notice> : null}
@@ -30,5 +34,6 @@ function ReviewQueue() {
       <Button label={t("admin.review")} variant="secondary" onPress={() => router.push(`/admin/review/${item.id}`)} />
     </Card>)}
     {queue.hasNextPage ? <Button label={t("admin.more")} loading={queue.isFetchingNextPage} onPress={() => { void queue.fetchNextPage(); }} /> : null}
+    </Section>
   </Screen>;
 }

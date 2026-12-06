@@ -10,6 +10,21 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 import { nanoid } from "nanoid";
+
+export type CampaignBudgetItem = {
+  category: "expense" | "compensation";
+  label: string;
+  amountMinor: number;
+  recipient: string;
+};
+export type CampaignHistoryEntry = {
+  version: number;
+  action: "created" | "edited" | "submitted" | "approved" | "rejected" | "withdrawn";
+  actorId: string;
+  at: number;
+  note: string;
+  snapshot?: { title: string; description: string; completionCriteria: string; budget: CampaignBudgetItem[] };
+};
 import {
   CLEANUP_STATUSES,
   HELP_KINDS,
@@ -249,6 +264,29 @@ export const teamSchedules = sqliteTable("team_schedules", {
 }, (t) => [
   uniqueIndex("team_schedules_creator_client_idx").on(t.createdBy, t.clientId),
   index("team_schedules_team_status_idx").on(t.teamId, t.status, t.createdAt, t.id),
+]);
+
+export const cleanupCampaigns = sqliteTable("cleanup_campaigns", {
+  id: id(),
+  cleanupId: text("cleanup_id").notNull().references((): AnySQLiteColumn => cleanups.id),
+  teamId: text("team_id").notNull().references(() => teams.id),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  completionCriteria: text("completion_criteria").notNull(),
+  currency: text("currency", { enum: ["HTG"] }).notNull().default("HTG"),
+  budget: text("budget", { mode: "json" }).$type<CampaignBudgetItem[]>().notNull(),
+  expenseMinor: integer("expense_minor").notNull(),
+  compensationMinor: integer("compensation_minor").notNull(),
+  status: text("status", { enum: ["draft", "submitted", "approved", "rejected", "withdrawn"] }).notNull().default("draft"),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<CampaignHistoryEntry[]>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  uniqueIndex("cleanup_campaigns_cleanup_idx").on(t.cleanupId),
+  index("cleanup_campaigns_team_status_idx").on(t.teamId, t.status, t.createdAt, t.id),
+  index("cleanup_campaigns_status_idx").on(t.status, t.updatedAt, t.id),
 ]);
 
 export const cleanups = sqliteTable(

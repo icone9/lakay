@@ -1,3 +1,4 @@
+import { CleanupCampaignLink } from "~/components/campaigns";
 import type { DisposalMethod } from "@lakay/db/constants";
 import { communeAt } from "@lakay/db/places";
 import * as Haptics from "expo-haptics";
@@ -71,6 +72,7 @@ export default function CleanupDetail() {
     void utils.coordination.invalidate();
     void utils.teams.invalidate();
     void utils.schedules.invalidate();
+    void utils.campaigns.invalidate();
     void utils.me.invalidate();
     void utils.leaderboard.invalidate();
   };
@@ -243,6 +245,7 @@ export default function CleanupDetail() {
               />
               {c.scheduleId ? <Notice>{t("schedules.title")}</Notice> : null}
               {c.team ? <><Divider /><Row title={c.team.name} subtitle={t("teams.title")} onPress={() => router.push(`/teams/${c.team!.id}`)} /></> : null}
+              {c.team ? <CleanupCampaignLink cleanupId={c.id} canPrepare={v.isOrganizer && c.status === "planned"} /> : null}
               {c.disposal ? (
                 <>
                   <Divider />

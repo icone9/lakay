@@ -268,3 +268,37 @@ reports of returning trash, basic badges, and admin cleanup review are built.
 
 Before expanding further, run a pilot in one neighborhood and measure whether
 people return for a second cleanup and whether collection happens as planned.
+
+## Cleanup campaign budgets and review
+
+Team owners and active organizers can prepare a campaign for a future, planned,
+team-linked cleanup from the team page or cleanup details. Each cleanup has one
+campaign (create retries return that campaign). Amounts are fixed in HTG and stored
+as integer centimes, with separate expense and verified-work compensation totals.
+A budget has 1–20 positive line items and a maximum total of 1,000,000 HTG. Each
+line names a proposed supplier, individual or team representative; these names are
+private to authorized organizers, the creator and admins. They are proposals, not
+verified payment recipients. Never enter account details in a campaign.
+
+Drafts and rejected requests can be edited, then explicitly submitted. Submitted
+and approved budgets are locked. Admins see a paginated campaign queue alongside
+cleanup proof reviews; they approve the plan or request corrections with a reason.
+Creators, current team members/owners, cleanup organizers and enrolled participants
+cannot review their own affiliated campaign. Approval and submission require that
+the cleanup is still planned and in the future. Rejection and withdrawal remain
+possible after cancellation. Withdrawal is final for that cleanup's campaign.
+
+Approved campaign plans appear on the public team and cleanup pages. Drafts,
+review notes, recipient names and history are not public. Version guards protect
+concurrent edits/decisions; budget totals, status and append-only history (including
+budget snapshots on creation/edit) are updated together in one D1 write. Edit and
+submission limits reserve room for final review and withdrawal.
+
+This phase does **not** collect donations, track money received, verify recipients,
+promise compensation, or authorize/process payouts. No payment credentials or
+bank details are stored. Approval is for the proposed campaign plan only; cleanup
+proof verification stays separate. Operating donations, sponsorship recognition,
+payment processing, financial accounting, refunds and payout review are later phases.
+
+Apply `0008_cleanup_campaigns.sql` to D1 before deploying the API; it adds one table
+and indexes and does not change existing cleanup verification or place-update triggers.
