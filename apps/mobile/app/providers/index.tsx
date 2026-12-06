@@ -19,6 +19,7 @@ function Directory({ accountId, initialMine }: { accountId?: string; initialMine
   const query = mine ? own : list; const rows = mine ? own.data ?? [] : list.data?.pages.flatMap(p => p.items.map(item => ({ ...item, status: null }))) ?? [];
   return <Screen footer={<Button label={t("providers.create")} variant="lime" onPress={() => router.push('/providers/new')} />}>
     <Header /><Title>{t("providers.title")}</Title><Body muted>{t("providers.intro")}</Body><Notice>{t("providers.phase")}</Notice>
+    {accountId ? <Button label={t("households.title")} variant="secondary" onPress={() => router.push("/households")} /> : null}
     <View className="flex-row flex-wrap gap-2"><Chip label={t("providers.discover")} selected={!mine} onPress={() => setMine(false)} />{accountId ? <Chip label={t("providers.mine")} selected={mine} onPress={() => setMine(true)} /> : null}</View>
     {!mine ? <View className="gap-3"><Chip label={communityId ? communeBySlug(communityId)?.name ?? communityId : t("providers.all")} selected={!communityId} onPress={() => setCommunityId(undefined)} /><Field label={t("providers.search")} value={search} onChangeText={setSearch} />
       {search.trim() ? searchCommunes(search).slice(0, 8).map(c => <Chip key={c.slug} label={`${c.name} · ${c.department}`} onPress={() => { setCommunityId(c.slug); setSearch(''); }} />) : null}</View> : null}

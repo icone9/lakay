@@ -104,7 +104,7 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
   });
 
   map.on("moveend", emitRegion);
-  map.on("click", function () { send({ type: "tap" }); });
+  map.on("click", function (e) { send({ type: "tap", point: { lat: e.lngLat.lat, lng: e.lngLat.lng } }); });
   map.on("load", function () { send({ type: "ready" }); emitRegion(); });
 </script>
 </body></html>`;

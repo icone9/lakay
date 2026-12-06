@@ -1,5 +1,5 @@
 import { communeBySlug } from "@lakay/db/places";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { PlanForm, ProviderForm, type PlanDraft } from "~/components/provider-forms";
@@ -55,12 +55,14 @@ function Detail({ id, accountId }: { id: string; accountId: string | null }) {
         {!decision ? <View className="gap-2">{(p.status === 'submitted' ? ['approve', 'reject'] as const : p.status === 'approved' ? ['suspend'] as const : ['reopen'] as const).map(action => <Button key={action} label={t(`providers.${action}`)} variant={action === 'approve' ? 'lime' : 'secondary'} disabled={busy || note.trim().length < 10} onPress={() => setDecision(action)} />)}</View> : <><Notice tone="amber">{t(`providers.${decision}`)} · {t("providers.reviewConfirm")}</Notice><Button label={t("providers.confirm")} loading={busy} disabled={note.trim().length < 10} onPress={() => { void perform(() => review.mutateAsync({ id, version: p.version, action: decision, note })); }} /><Button label={t("providers.cancel")} variant="ghost" disabled={busy} onPress={() => setDecision(null)} /></>}
       </> : null}
     </Section> : null}
+    {d.canManage ? <Button label={t("households.inbox")} variant="secondary" onPress={() => router.push({ pathname: "/providers/requests", params: { providerId: id } })} /> : null}
     <Section title={t("providers.plans")}><Body muted>{t("providers.planScope")}</Body><Notice>{t("providers.phase")}</Notice>
       {!d.plans.length ? <Body muted>{t("providers.noPlans")}</Body> : null}
       {d.plans.map(plan => <Card key={plan.id} className="gap-3"><View className="gap-2"><Text className="font-display text-[24px] text-ink">{plan.name}</Text>{d.canManage || d.canReview ? <Pill label={t(`providers.planStatus.${plan.status}`)} tone={plan.status === 'published' ? 'green' : 'muted'} /> : null}</View>
         <Text className="font-display text-[26px] text-ink">{t("providers.monthly", { amount: (plan.priceMinor / 100).toLocaleString('fr-HT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })}</Text>
         <Body>{plan.description}</Body><Body>{plan.weekdays.map(day => providerStrings.day[day]).join(' · ')}</Body><Body>{plan.windowStart}–{plan.windowEnd} · {t("providers.timezone")}</Body><Body>{t("providers.allowance", { n: plan.bagsPerPickup })}</Body>
         <Body>{t("providers.accepted")}: {plan.acceptedWaste}</Body><Body>{t("providers.excluded")}: {plan.excludedWaste}</Body><Body>{t("providers.terms")}: {plan.terms}</Body>
+        {!d.canManage && plan.status === "published" && (!p || p.status === "approved") ? <Button label={t("households.request")} variant="lime" onPress={() => router.push({ pathname: "/households/new", params: { providerId: id, planId: plan.id } })} /> : null}
         {d.canManage && plan.status !== 'archived' ? <View className="gap-2">
           {editable ? <Button small variant="secondary" label={t("providers.editPlan")} disabled={busy} onPress={() => { setPlanEdit(plan); setError(null); }} /> : null}
           {plan.status !== 'published' && p?.status === 'approved' ? <Button small label={t("providers.publish")} disabled={busy} onPress={() => { void perform(() => planStatus.mutateAsync({ id: plan.id, version: plan.version, status: 'published' })); }} /> : plan.status === 'published' ? <Button small variant="secondary" label={t("providers.pause")} disabled={busy} onPress={() => { void perform(() => planStatus.mutateAsync({ id: plan.id, version: plan.version, status: 'paused' })); }} /> : null}

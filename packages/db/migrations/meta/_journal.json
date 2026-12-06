@@ -85,6 +85,13 @@
       "when": 1796588786907,
       "tag": "0011_collection_providers",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796593595012,
+      "tag": "0012_household_collection_requests",
+      "breakpoints": true
     }
   ]
 }

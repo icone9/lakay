@@ -67,3 +67,20 @@ export function nextOccurrences(rule: RecurrenceRule, now = Date.now(), limit = 
   }
   return result;
 }
+
+/** Tentative pickup windows only; never creates jobs, reminders, or paid service. */
+export function pickupSchedulePreview(rule: { startDate: string; weekdays: number[]; windowStart: string; windowEnd: string }, now = Date.now(), limit = 6) {
+  const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (!validDate(rule.startDate) || !time.test(rule.windowStart) || !time.test(rule.windowEnd) || rule.windowStart >= rule.windowEnd || !rule.weekdays.length || rule.weekdays.some(d => !Number.isInteger(d) || d < 0 || d > 6)) return [];
+  const first = rule.startDate > haitiDate(now) ? rule.startDate : haitiDate(now);
+  const seed = Date.parse(`${first}T12:00:00Z`);
+  const result: { date: string; startsAt: number; endsAt: number }[] = [];
+  for (let n = 0; n < 90 && result.length < Math.max(0, Math.min(12, limit)); n++) {
+    const day = new Date(seed + n * 86400000);
+    if (!rule.weekdays.includes(day.getUTCDay())) continue;
+    const date = day.toISOString().slice(0, 10);
+    const startsAt = haitiInstant(date, rule.windowStart), endsAt = haitiInstant(date, rule.windowEnd);
+    if (startsAt !== null && endsAt !== null && startsAt > now && endsAt > startsAt) result.push({ date, startsAt, endsAt });
+  }
+  return result;
+}

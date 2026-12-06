@@ -20,7 +20,7 @@ const planContent = z.object({ name: z.string().trim().min(3).max(80), descripti
 }).refine(p => p.windowStart < p.windowEnd, { message: "provider_window" });
 type Provider = typeof providers.$inferSelect;
 const visible = sql`collection_providers.status = 'approved' AND EXISTS (SELECT 1 FROM users WHERE users.id = collection_providers.owner_id AND users.banned = 0)`;
-const publicFields = { id: providers.id, name: providers.name, description: providers.description, disposalPolicy: providers.disposalPolicy, serviceAreas: providers.serviceAreas };
+const publicFields = { version: providers.version, id: providers.id, name: providers.name, description: providers.description, disposalPolicy: providers.disposalPolicy, serviceAreas: providers.serviceAreas };
 async function load(db: Db, providerId: string) {
   const [p] = await db.select().from(providers).where(eq(providers.id, providerId));
   if (!p) fail("NOT_FOUND", "not_found");
@@ -78,7 +78,7 @@ export const providersRouter = router({
     if (!publicRow && !manage && !admin) fail("NOT_FOUND", "not_found");
     const rows = await ctx.db.select().from(plans).where(and(eq(plans.providerId, p.id), manage || admin ? undefined : eq(plans.status, "published"))).orderBy(asc(plans.id));
     const [account] = manage || admin ? await ctx.db.select({ name: users.name }).from(users).where(eq(users.id, p.ownerId)) : [];
-    return { ownerName: account?.name ?? null, ...(publicRow ?? snapshot(p)), id: p.id, plans: rows.map(({ clientId, ...plan }) => plan), canManage: manage, canReview: admin && !manage,
+    return { ownerName: account?.name ?? null, ...(publicRow ?? { ...snapshot(p), version: p.version }), id: p.id, plans: rows.map(({ clientId, ...plan }) => plan), canManage: manage, canReview: admin && !manage,
       private: manage || admin ? p : null };
   }),
   update: protectedProcedure.input(profile.extend(revision.shape)).mutation(async ({ ctx, input }) => {

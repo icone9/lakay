@@ -21,6 +21,8 @@ export type LakayMapProps = {
   interactive?: boolean;
   onPinPress?: (id: string) => void;
   onMapPress?: () => void;
+  /** Optional private address pin selection; does not publish a report. */
+  onPointPress?: (point: LatLng) => void;
   onRegionChange?: (bounds: Bounds) => void;
   style?: object;
 };
@@ -34,7 +36,7 @@ export type MapEvent =
   | { type: "ready" }
   | { type: "region"; bounds: Bounds }
   | { type: "pin"; id: string }
-  | { type: "tap" };
+  | { type: "tap"; point?: LatLng };
 
 /** Commands sent into the map page. */
 export type MapCommand =

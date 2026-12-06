@@ -1,0 +1,43 @@
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { View } from "react-native";
+import { AgreedPlan, HouseholdCheck, PrivateAddress } from "~/components/household-details";
+import { HouseholdGate } from "~/components/household-gate";
+import { Body, Button, Chip, Field, Header, Loading, Notice, Pill, Screen, Section, Text, Title } from "~/components/ui";
+import { formatWhen } from "~/lib/format";
+import { useI18n } from "~/lib/i18n";
+import { trpc } from "~/lib/trpc";
+export default function RequestDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <HouseholdGate returnTo={`/households/${id}`}>{accountId => <Detail key={`${id}:${accountId}`} id={id} accountId={accountId} />}</HouseholdGate>;
+}
+function Detail({ id, accountId }: { id: string; accountId: string }) {
+  const { t, errorText } = useI18n(); const utils = trpc.useUtils(); const query = trpc.households.get.useQuery({ id, accountId }); const decide = trpc.households.decide.useMutation();
+  const [note, setNote] = useState(''), [coverage, setCoverage] = useState(false), [capacity, setCapacity] = useState(false);
+  const [action, setAction] = useState<'accept' | 'decline' | 'cancel' | null>(null);
+  async function perform() {
+    if (!query.data || !action) return;
+    try { await decide.mutateAsync({ id, version: query.data.version, action, note, confirmCoverage: coverage, confirmCapacity: capacity }); setAction(null); setNote(''); setCoverage(false); setCapacity(false); }
+    catch { /* Show mutation error without losing the decision note. */ }
+    finally { await utils.households.invalidate(); }
+  }
+  if (query.isPending) return <Loading />;
+  const d = query.data;
+  if (!d) return <Screen><Header /><Notice tone="red">{errorText(query.error)}</Notice><Button label={t("common.retry")} onPress={() => { void query.refetch(); }} /></Screen>;
+  const open = d.status === 'requested' || d.status === 'awaiting_payment';
+  return <Screen footer={decide.error ? <Notice tone="red">{errorText(decide.error)}</Notice> : undefined}><Header /><Title>{d.providerSnapshot.name}</Title><Pill label={t(`households.status.${d.status}`)} tone={open ? 'amber' : 'muted'} />
+    <Notice tone={d.status === 'awaiting_payment' ? 'amber' : 'blue'}>{t(d.status === 'requested' ? 'households.requested' : d.status === 'awaiting_payment' ? 'households.pending' : 'households.closed')}</Notice>
+    {!d.eligible && open ? <Notice tone="red">{t("households.unavailable")}</Notice> : null}
+    <Body>{t("households.proposedStart")}: {d.startDate}</Body><Section title={t("households.snapshot")}><AgreedPlan plan={d.planSnapshot} /><Body>{d.providerSnapshot.disposalPolicy}</Body></Section><PrivateAddress address={d.addressSnapshot} />
+    {d.status === 'awaiting_payment' ? <Section title={t("households.preview")}><Body muted>{t("households.previewHint")}</Body>{!d.preview.length ? <Body muted>{t("households.noPreview")}</Body> : d.preview.map(w => <View key={w.date} className="rounded-2xl bg-lime-soft px-4 py-3"><Text className="text-[15px] font-bold text-ink">{formatWhen(w.startsAt)} – {new Intl.DateTimeFormat('fr-HT', { timeZone: d.timeZone, hour: '2-digit', minute: '2-digit' }).format(w.endsAt)}</Text><Body muted>{t("providers.timezone")}</Body></View>)}</Section> : null}
+    {open ? <View className="gap-3"><Field label={t("households.note")} value={note} maxLength={500} multiline editable={!decide.isPending} onChangeText={setNote} />
+      {d.isProvider && d.status === 'requested' ? <><HouseholdCheck label={t("households.coverage")} disabled={decide.isPending} checked={coverage} onChange={() => { if (!decide.isPending) { setCoverage(!coverage); setAction(null); } }} /><HouseholdCheck label={t("households.capacity")} disabled={decide.isPending} checked={capacity} onChange={() => { if (!decide.isPending) { setCapacity(!capacity); setAction(null); } }} /></> : null}
+      {action ? <><Notice tone="amber">{t(`households.${action}`)} · {t("households.decisionConfirm")}</Notice><Button label={t("households.confirm")} loading={decide.isPending} disabled={note.trim().length < 10 || (action === 'accept' && (!coverage || !capacity || !d.eligible))} onPress={() => { void perform(); }} /><Button label={t("households.back")} variant="ghost" disabled={decide.isPending} onPress={() => setAction(null)} /></> : <>
+        {d.isProvider && d.status === 'requested' ? <><Button label={t("households.accept")} variant="lime" disabled={decide.isPending || !d.eligible || !coverage || !capacity || note.trim().length < 10} onPress={() => setAction('accept')} /><Button label={t("households.decline")} variant="secondary" disabled={decide.isPending || note.trim().length < 10} onPress={() => setAction('decline')} /></> : null}
+        <Button label={t("households.cancel")} variant="ghost" disabled={decide.isPending || note.trim().length < 10} onPress={() => setAction('cancel')} />
+      </>}
+    </View> : null}
+    <Section title={t("households.history")}>{d.history.map(h => <View key={h.version} className="gap-1"><Body>{t(`households.action.${h.action}`)} · {formatWhen(h.at)}</Body>{h.note ? <Body muted>{h.note}</Body> : null}</View>)}</Section>
+    <Button label={t("teams.refresh")} variant="ghost" loading={query.isRefetching} onPress={() => { void query.refetch(); }} />
+  </Screen>;
+}

@@ -57,7 +57,7 @@ export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function Lakay
       if (msg.type === "ready") setReady(true);
       else if (msg.type === "region") handlers.current.onRegionChange?.(msg.bounds);
       else if (msg.type === "pin") handlers.current.onPinPress?.(msg.id);
-      else if (msg.type === "tap") handlers.current.onMapPress?.();
+      else if (msg.type === "tap") { handlers.current.onMapPress?.(); if (msg.point && Number.isFinite(msg.point.lat) && Number.isFinite(msg.point.lng)) handlers.current.onPointPress?.(msg.point); }
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);

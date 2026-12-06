@@ -143,6 +143,7 @@ export default function Profile() {
         ) : null}
       </Section>
 
+      <Button label={t("households.title")} variant="secondary" onPress={() => router.push("/households")} />
       <Button label={t("providers.mine")} variant="secondary" onPress={() => router.push({ pathname: "/providers", params: { view: "mine" } })} />
       <Button label={t("funds.mine")} variant="secondary" onPress={() => router.push("/payouts")} />
       <Button label={t("claims.mine")} variant="secondary" onPress={() => router.push("/claims")} />

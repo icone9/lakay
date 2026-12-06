@@ -1,9 +1,11 @@
+import { householdStrings } from "./household-strings";
 import { providerStrings } from "./provider-strings";
 /**
  * All user-facing copy. The app is Kreyòl only.
  * API errors arrive as keys (e.g. "too_far") and are looked up under `errors`.
  */
 const ht = {
+  households: householdStrings,
   providers: providerStrings,
   funds: {
     adminTitle: "Kontribisyon ak peman manyèl", campaignTitle: "Lajan kanpay la", operations: "Sipò pou fonksyònman Lakay",
@@ -666,6 +668,17 @@ const ht = {
     open: "Gade netwayaj la", published: "Deja pibliye · {status}", cancel: "Anile", confirm: "Konfime",
   },
   errors: {
+    household_address_limit: "Ou rive nan limit 20 adrès, ak adrès achive yo ladan l.",
+    household_changed: "Demann lan oswa adrès la chanje. Mete paj la ajou anvan ou eseye ankò.",
+    household_address_busy: "Adrès la chanje oswa li gen yon demann ouvri. Mete paj la ajou; anile demann ouvri yo anvan ou modifye li.",
+    household_self_request: "Ou pa ka mande pwòp sèvis ou a pou kont sa a.",
+    household_offer_changed: "Sèvis, plan oswa adrès la chanje. Revize dènye detay yo anvan ou voye yon nouvo demann.",
+    household_not_covered: "Sèvis sa a pa deklare komin adrès la nan zòn li yo.",
+    household_date: "Chwazi yon dat valab soti jodi a rive nan 180 jou k ap vini yo.",
+    household_date_expired: "Dat kòmansman mande a deja pase. Kliyan an bezwen voye yon nouvo demann ak yon dat ki valab.",
+    household_duplicate: "Adrès sa a deja gen yon demann ouvri ak sèvis sa a. Ouvri demann ki deja la a.",
+    household_request_limit_or_changed: "Ou rive nan limit 10 demann ouvri oswa 10 demann pou jodi a, oswa detay yo chanje. Mete paj la ajou anvan ou eseye ankò.",
+    household_accept_checks: "Konfime zòn nan, aksè ak kapasite koleksyon an anvan ou aksepte.",
     provider_phone: "Mete +509 ak 8 chif pou telefòn nan.",
     provider_areas: "Chwazi komin ki valab san repetisyon, ak presizyon sou katye yo.",
     provider_days: "Chwazi jou diferan pou koleksyon an.",

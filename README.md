@@ -454,13 +454,69 @@ use cursor pagination; version guards prevent stale edits and review races; crea
 retries retain the original records rather than replacing them.
 
 Apply `0011_collection_providers.sql` before using these screens or deploying this
-API version. This phase creates no subscriptions, pickup jobs, appointments, charges,
-refunds, provider earnings or payouts. There is no checkout or booking button, and
-commercial plans do not generate volunteer cleanup points/reminders. Future billing
-must snapshot accepted plan terms and maintain a separate service ledger from donations.
+API version. The catalog does not activate paid service. Household enrollment is
+described below; checkout, appointment booking, pickup jobs, provider earnings and
+payouts remain separate future phases. Commercial plans do not generate volunteer
+cleanup points/reminders. Future billing must preserve the accepted terms and keep
+a separate service ledger from donations.
 
 Local smoke test: create a provider with a covered commune, confirm it is hidden from
 another account, submit it, reject/correct/resubmit with an independent admin, approve,
 publish a plan and check the public detail page. Then edit coverage or suspend the
 provider and confirm both directory and direct links hide the service. Verify that
 private phone/history never appear publicly and archived plans cannot be restored.
+
+
+## Household addresses and subscription requests
+
+Open **Koleksyon lakay mwen** from Profile or the collection directory. Customers can
+save up to twenty private household addresses (archived addresses count), including
+contact, street, access instructions, commune and exact pickup pin. Choose the pin
+on the map, use foreground GPS while at the property, or enter coordinates manually
+if tiles/GPS are unavailable. No address becomes a public map report. Only its owner
+can list/edit/archive an address. An open request prevents address edits or archival;
+cancel the open request first. Historical request snapshots retain the original
+address even after a later edit or archival.
+
+On a published plan from an approved provider, **Mande abònman sa a** lets a customer
+choose an active address in a declared service commune and a requested start date
+within the next 180 days. The customer explicitly agrees to the displayed terms and
+to sharing contact/location/access instructions with the selected provider owner.
+Commune coverage is a preliminary filter: the provider must still check the specific
+neighborhood, pin, access and collection capacity. Provider owners cannot request
+their own service. A household can have one open request per address/provider,
+up to ten open requests and ten new requests per Haiti day. Client IDs deduplicate
+retries without replacing any already-consented snapshot.
+
+Requests preserve the exact plan price/terms, provider coverage/disposal description,
+address and requested start date. Edits or review changes cannot silently replace
+these snapshots. Providers open **Demann kliyan yo** on their business profile, inspect
+the private request, and explicitly confirm coverage and capacity before accepting.
+Capacity is an operator confirmation in this phase, not an automated route or slot
+reservation. A changed/unpublished plan, unapproved provider, stale start date,
+changed address or suspended account prevents acceptance. Revise a stale offer by
+cancelling and submitting a newly reviewed request rather than changing agreed terms.
+
+The only states are **requested → awaiting_payment / declined / cancelled**, and
+**awaiting_payment → cancelled**. Both parties can cancel an open request with a
+recorded reason; only the provider owner can accept or decline it. Version guards
+serialize decisions with cancellation. Unrelated users, including unrelated admins,
+cannot read private household requests. Selected provider owners retain access to
+request history after closure; they cannot browse the customer's address book.
+
+Acceptance is not payment or activation. While payment is pending, both parties can
+see six tentative future collection windows, computed from the saved weekdays and
+arrival times in `America/Port-au-Prince`. Dates roll forward while payment remains
+pending, honor the requested start date and Haiti daylight-saving transitions, and
+skip nonexistent time windows. If the live provider/plan is no longer eligible or
+has changed since consent, preview is suppressed and a warning requests a fresh
+review. No confirmed pickup jobs, cleanup events, points, notifications, invoices,
+charges, funds reservations or payouts are created by this feature. Payment controls
+and paid-service activation are not available yet.
+
+Apply `0012_household_collection_requests.sql` before running this API. It adds the
+two tables, retry/open-request indexes, immutable snapshot and state-transition
+triggers, and the address lock for open requests. Preserve these custom triggers in
+future migrations; Drizzle's JSON snapshot does not describe them. A later billing
+phase must explicitly extend the state machine instead of marking an enrollment
+request paid or active through the current API.

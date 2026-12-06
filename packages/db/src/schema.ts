@@ -110,6 +110,46 @@ export const collectionPlans = sqliteTable("collection_plans", {
 
 // ─── Auth (better-auth core tables + phone-number plugin) ──────────────────────
 
+export type HouseholdAddressDetails = {
+  label: string; contactName: string; contactPhone: string; communityId: string;
+  street: string; landmark: string; instructions: string; lat: number; lng: number;
+};
+export type CollectionPlanSnapshot = {
+  name: string; description: string; version: number; priceMinor: number; currency: string;
+  billingPeriod: string; weekdays: number[]; windowStart: string; windowEnd: string;
+  bagsPerPickup: number; acceptedWaste: string; excludedWaste: string; terms: string;
+};
+export type CollectionRequestHistory = { version: number; actorId: string; action: "requested" | "accepted" | "declined" | "cancelled"; note: string; at: number };
+
+/** Exact household locations never appear in the public provider directory. */
+export const householdAddresses = sqliteTable("household_addresses", {
+  id: id(), userId: text("user_id").notNull().references(() => users.id), clientId: text("client_id").notNull(),
+  label: text("label").notNull(), contactName: text("contact_name").notNull(), contactPhone: text("contact_phone").notNull(),
+  communityId: text("community_id").notNull().references(() => communities.id),
+  street: text("street").notNull(), landmark: text("landmark").notNull(), instructions: text("instructions").notNull(),
+  lat: real("lat").notNull(), lng: real("lng").notNull(),
+  status: text("status", { enum: ["active", "archived"] }).notNull().default("active"),
+  version: integer("version").notNull().default(1), createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex("household_addresses_retry_idx").on(t.userId, t.clientId), index("household_addresses_user_idx").on(t.userId, t.status)]);
+
+/** Enrollment only: this table cannot represent paid or active service. */
+export const collectionRequests = sqliteTable("collection_requests", {
+  id: id(), customerId: text("customer_id").notNull().references(() => users.id),
+  providerId: text("provider_id").notNull().references(() => collectionProviders.id),
+  planId: text("plan_id").notNull().references(() => collectionPlans.id),
+  addressId: text("address_id").notNull().references(() => householdAddresses.id),
+  clientId: text("client_id").notNull(), startDate: text("start_date").notNull(),
+  addressSnapshot: text("address_snapshot", { mode: "json" }).$type<HouseholdAddressDetails & { version: number }>().notNull(),
+  planSnapshot: text("plan_snapshot", { mode: "json" }).$type<CollectionPlanSnapshot>().notNull(),
+  providerSnapshot: text("provider_snapshot", { mode: "json" }).$type<{ name: string; version: number; disposalPolicy: string; serviceAreas: ProviderArea[] }>().notNull(),
+  status: text("status", { enum: ["requested", "awaiting_payment", "declined", "cancelled"] }).notNull().default("requested"),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<CollectionRequestHistory[]>().notNull(),
+  createdAt: createdAt(), updatedAt: updatedAt(),
+}, t => [uniqueIndex("collection_requests_retry_idx").on(t.customerId, t.clientId),
+  uniqueIndex("collection_requests_open_idx").on(t.addressId, t.providerId).where(sql`${t.status} IN ('requested','awaiting_payment')`),
+  index("collection_requests_customer_idx").on(t.customerId, t.id), index("collection_requests_provider_idx").on(t.providerId, t.status, t.id)]);
+
 export const users = sqliteTable(
   "users",
   {
