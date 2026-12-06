@@ -226,15 +226,43 @@ Membership never joins an event, awards points, or schedules reminders: people
 still register for each cleanup separately. The individual cleanup organizer keeps
 responsibility for attendance, proof, cancellation, and pickup coordination even if
 they leave the team later. Other team leaders cannot take over their events.
-Recurring schedules and automatic event generation are not included yet.
+Recurring schedules are described below. Events require explicit publication by an
+organizer; no background event generation runs.
 
 Apply migration `0006_neighborhood_teams.sql` locally with `pnpm db:migrate` and to
 remote D1 before deploying the API. This migration adds tables and a nullable team
 link; existing cleanups continue to work without a team.
 
+## Recurring team cleanup schedules
+
+Team owners and active organizers can add a weekly schedule or a monthly schedule
+(first, second, third, fourth, or last weekday), with a Haiti local time, start date,
+optional inclusive end date, meeting-point description, and map location. A team can
+keep up to 10 active/paused schedules. The editor and team page preview the next three
+dates. Daylight-saving changes preserve local hours: nonexistent hours are skipped,
+and repeated hours use the first occurrence.
+
+Saving a schedule creates no cleanup or attendance. An organizer reviews a date,
+then publishes it as an ordinary team cleanup (up to 180 days ahead). The person who
+publishes becomes that event's organizer and sole initial attendee. Everyone else
+joins separately; existing invitations, reminders, proof, pickup coordination, and
+verification work as before. The normal limit of three planned/active cleanups per
+organizer still applies. There is no cron job or automatic publication.
+
+Each schedule/local-date pair can publish only once, including cancelled events.
+Concurrent publication and network retries return the existing cleanup. Edits and
+status changes reject stale versions and recheck current team permissions in the
+write. Editing a schedule affects only unpublished dates. Pause/resume controls
+future publication, and ending a schedule is permanent. Neither operation changes
+or cancels already-published cleanups; manage those on their individual pages.
+
+Apply migration `0007_recurring_team_schedules.sql` to D1 before deploying the API.
+It adds reusable schedule templates and nullable cleanup links while preserving
+existing cleanups and place-update triggers.
+
 ## Remaining roadmap
 
-Recurring team schedules, sponsors and rewards, community challenges, and remote
+Sponsors and rewards, community challenges, and remote
 push notifications remain future work. Pickup coordination, place following,
 reports of returning trash, basic badges, and admin cleanup review are built.
 

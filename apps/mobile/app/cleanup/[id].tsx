@@ -70,6 +70,7 @@ export default function CleanupDetail() {
     void utils.cleanups.invalidate();
     void utils.coordination.invalidate();
     void utils.teams.invalidate();
+    void utils.schedules.invalidate();
     void utils.me.invalidate();
     void utils.leaderboard.invalidate();
   };
@@ -240,6 +241,7 @@ export default function CleanupDetail() {
                 icon={<Avatar name={c.organizerName} seed={c.organizerId} size={32} />}
                 title={t("cleanup.organizedBy", { name: c.organizerName || "—" })}
               />
+              {c.scheduleId ? <Notice>{t("schedules.title")}</Notice> : null}
               {c.team ? <><Divider /><Row title={c.team.name} subtitle={t("teams.title")} onPress={() => router.push(`/teams/${c.team!.id}`)} /></> : null}
               {c.disposal ? (
                 <>

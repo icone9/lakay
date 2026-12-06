@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { TeamSchedules } from "~/components/team-schedules";
 import { TeamShare } from "~/components/teams";
 import { Avatar, Body, Button, Card, Chip, Field, Header, Loading, Notice, Screen, Section, Text, Title } from "~/components/ui";
 import { authClient } from "~/lib/auth";
@@ -29,7 +30,7 @@ export default function TeamDetail() {
     setError(null);
     try { await action(); setConfirm(null); setEdit(null); setSelected(null); }
     catch (e) { setError(errorText(e)); }
-    finally { await utils.teams.invalidate(); }
+    finally { await Promise.all([utils.teams.invalidate(), utils.schedules.invalidate()]); }
   }
   const d = team.data;
   function joinTeam() {
@@ -58,6 +59,7 @@ export default function TeamDetail() {
     {isOwner && !edit ? <Button small variant="secondary" label={t("teams.edit")} onPress={() => setEdit({ name: d.name, description: d.description, version: d.version })} /> : null}
     {isOwner && edit ? <Card className="gap-3"><Field label={t("teams.name")} value={edit.name} onChangeText={name => setEdit({ ...edit, name })} maxLength={80} editable={!busy} /><Field label={t("teams.description")} value={edit.description} onChangeText={description => setEdit({ ...edit, description })} multiline maxLength={500} editable={!busy} />
       <Button small label={t("teams.save")} loading={update.isPending} disabled={busy || edit.name.trim().length < 3} onPress={() => { void perform(() => update.mutateAsync({ id, ...edit })); }} /><Button small variant="ghost" disabled={busy} label={t("teams.cancel")} onPress={() => setEdit(null)} /></Card> : null}
+    <TeamSchedules teamId={id} communityId={d.communityId} canOrganize={d.viewer.canOrganize} />
     <Section title={t("teams.members", { n: d.members })}>
       {isOwner ? <View className="flex-row flex-wrap gap-2"><Chip label={t("teams.member")} selected={!removed} onPress={() => { setRemoved(false); setSelected(null); }} /><Chip label={t("teams.removed")} selected={removed} onPress={() => { setRemoved(true); setSelected(null); }} /></View> : null}
       {members.error ? <Notice tone="red">{errorText(members.error)}</Notice> : null}
@@ -81,6 +83,6 @@ export default function TeamDetail() {
     </Section>
     {isOwner ? <Body muted>{t("teams.ownerHint")}</Body> : d.viewer.member ? <Button small variant="ghost" disabled={busy} label={t("teams.leave")} onPress={() => setConfirm({ kind: "leave" })} /> : null}
     {confirm?.kind === "leave" ? confirmationPanel() : null}
-    <Button small variant="ghost" label={t("teams.refresh")} onPress={() => { void utils.teams.invalidate(); }} />
+    <Button small variant="ghost" label={t("teams.refresh")} onPress={() => { void utils.teams.invalidate(); void utils.schedules.invalidate(); }} />
   </Screen>;
 }

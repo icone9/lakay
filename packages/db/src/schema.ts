@@ -225,6 +225,32 @@ export const teamMembers = sqliteTable("team_members", {
   index("team_members_team_status_idx").on(t.teamId, t.status, t.joinedAt, t.userId),
 ]);
 
+/** Reusable templates; dates become real cleanups only when an organizer publishes. */
+export const teamSchedules = sqliteTable("team_schedules", {
+  id: id(),
+  teamId: text("team_id").notNull().references(() => teams.id),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  clientId: text("client_id").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  meetingPoint: text("meeting_point").notNull(),
+  lat: real("lat").notNull(),
+  lng: real("lng").notNull(),
+  frequency: text("frequency", { enum: ["weekly", "monthly"] }).notNull(),
+  weekday: integer("weekday").notNull(),
+  weekOfMonth: integer("week_of_month").notNull().default(1),
+  time: text("time").notNull(),
+  startDate: text("start_date").notNull(),
+  endDate: text("end_date"),
+  status: text("status", { enum: ["active", "paused", "ended"] }).notNull().default("active"),
+  version: integer("version").notNull().default(1),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("team_schedules_creator_client_idx").on(t.createdBy, t.clientId),
+  index("team_schedules_team_status_idx").on(t.teamId, t.status, t.createdAt, t.id),
+]);
+
 export const cleanups = sqliteTable(
   "cleanups",
   {
@@ -235,6 +261,8 @@ export const cleanups = sqliteTable(
     communityId: text("community_id").references(() => communities.id),
     /** Optional team affiliation; the named organizer still runs this event. */
     teamId: text("team_id").references(() => teams.id),
+    scheduleId: text("schedule_id").references(() => teamSchedules.id),
+    occurrenceDate: text("occurrence_date"),
     /** The hotspot this cleanup is fixing, if it started from one. */
     reportId: text("report_id").references(() => reports.id),
     title: text("title").notNull(),
@@ -262,6 +290,7 @@ export const cleanups = sqliteTable(
     createdAt: createdAt(),
   },
   (t) => [
+    uniqueIndex("cleanups_schedule_date_idx").on(t.scheduleId, t.occurrenceDate),
     index("cleanups_team_starts_idx").on(t.teamId, t.startsAt),
     index("cleanups_status_idx").on(t.status),
     index("cleanups_starts_at_idx").on(t.startsAt),

@@ -23,7 +23,7 @@ export function t(key: StringKey, vars?: Record<string, string | number>): strin
 
 export function errorText(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  if (/network request failed|fetch failed|timeout/i.test(message)) return t("errors.offline");
+  if (/network request failed|fetch failed|failed to fetch|timeout/i.test(message)) return t("errors.offline");
   const known = lookup(`errors.${message}`);
   // Anything without a translation is a bug or an unexpected failure: say so in dev.
   if (!known && __DEV__) console.warn("[lakay] untranslated error:", error);

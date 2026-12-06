@@ -50,6 +50,13 @@
       "when": 1796569656878,
       "tag": "0006_neighborhood_teams",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796571497799,
+      "tag": "0007_recurring_team_schedules",
+      "breakpoints": true
     }
   ]
 }

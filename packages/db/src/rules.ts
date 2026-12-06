@@ -31,6 +31,7 @@ export const LIMITS = {
   teamsOwned: 10,
   teamsJoined: 100,
   membersPerTeam: 500,
+  schedulesPerTeam: 10,
   /** Cleanups one person can be paid attendance for per day. */
   paidCleanupsPerDay: 3,
   /** Cleanups one person can have planned/active at once as organizer. */
