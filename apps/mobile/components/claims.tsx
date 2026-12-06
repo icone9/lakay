@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { campaignMoney } from "./campaigns";
 import { Body, Button, Card, Loading, Notice, Section, Text } from "./ui";
 import { useI18n } from "~/lib/i18n";
-import { readReceipt } from "~/lib/receipts";
+import { readPrivateImage } from "~/lib/receipts";
 import { trpc } from "~/lib/trpc";
 
 export function CampaignClaims({ campaignId, accountId, canManage, approved, budget }: { campaignId: string; accountId: string | null; canManage: boolean; approved: boolean; budget: { label: string; category: "expense" | "compensation"; amountMinor: number }[] }) {
@@ -36,16 +36,16 @@ export function ClaimReviewQueue({ accountId }: { accountId: string }) {
   </Section>;
 }
 
-export function ReceiptPreview({ id, index }: { id: string; index: number }) {
+export function ReceiptPreview({ id, index, paymentProof = false }: { id: string; index: number; paymentProof?: boolean }) {
   const { t, errorText } = useI18n(); const [open, setOpen] = useState(false); const [uri, setUri] = useState<string | null>(null); const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     if (!open) { setUri(null); return; }
     let cancelled = false; setError(null);
-    void readReceipt(id).then(value => { if (!cancelled) setUri(value); }).catch(e => { if (!cancelled) setError(errorText(e)); });
+    void readPrivateImage(paymentProof ? `/api/payment-proofs/file/${id}` : `/api/receipts/${id}`).then(value => { if (!cancelled) setUri(value); }).catch(e => { if (!cancelled) setError(errorText(e)); });
     return () => { cancelled = true; };
-  }, [id, open, errorText]);
-  return <View className="gap-3"><Button small variant="secondary" label={t(open ? "claims.closeReceipt" : "claims.viewReceipt", { n: index + 1 })} onPress={() => setOpen(!open)} />
+  }, [id, open, errorText, paymentProof]);
+  return <View className="gap-3"><Button small variant="secondary" label={t(paymentProof ? (open ? "funds.closeProof" : "funds.viewProof") : (open ? "claims.closeReceipt" : "claims.viewReceipt"), { n: index + 1 })} onPress={() => setOpen(!open)} />
     {open && !uri && !error ? <Loading /> : null}{open && error ? <Notice tone="red">{error}</Notice> : null}
-    {open && uri ? <Image source={{ uri }} style={{ width: "100%", height: 420, borderRadius: 16 }} contentFit="contain" cachePolicy="none" accessibilityLabel={t("claims.receiptImage", { n: index + 1 })} /> : null}
+    {open && uri ? <Image source={{ uri }} style={{ width: "100%", height: 420, borderRadius: 16 }} contentFit="contain" cachePolicy="none" accessibilityLabel={t(paymentProof ? "funds.proofImage" : "claims.receiptImage", { n: index + 1 })} /> : null}
   </View>;
 }

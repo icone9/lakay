@@ -297,8 +297,9 @@ submission limits reserve room for final review and withdrawal.
 This phase does **not** collect donations, track money received, verify recipients,
 promise compensation, or authorize/process payouts. No payment credentials or
 bank details are stored. Approval is for the proposed campaign plan only; cleanup
-proof verification stays separate. Operating donations, sponsorship recognition,
-payment processing, financial accounting, refunds and payout review are later phases.
+proof verification stays separate. Online donations, sponsorship recognition, payment processing, full financial
+accounting and refunds remain later phases. Claim review and manual bookkeeping
+are described below.
 
 Apply `0008_cleanup_campaigns.sql` to D1 before deploying the API; it adds one table
 and indexes and does not change existing cleanup verification or place-update triggers.
@@ -350,4 +351,74 @@ object cleanup and retention policies are future operational work.
 
 Apply `0009_campaign_claims.sql` before deploying the API. It adds claims and private
 receipt metadata without altering cleanup verification or place-update triggers.
-No contributions, transfers, payout credentials or payment processing are added.
+The claim-review phase adds no transfers, payout credentials or payment processing.
+The following section adds contribution and manual payout records.
+
+## Contributions, campaign balances and manual payouts
+
+This phase is **bookkeeping for money received or paid outside Lakay**, not a
+payment gateway, bank balance feed, or authorization to transfer money. All records
+are in HTG centimes. Admins use **Kontribisyon ak peman manyèl** from the review
+screen to select a campaign or the separate Lakay operating-contribution account.
+Operating contributions cannot fund cleanup payouts; operating expenses are not
+tracked by this version. Record the amount actually received, with its provider,
+transaction/receipt reference, Haiti date/time, explanation and optional private
+donor name. Dates cannot be in the future. Each entry is positive, up to 1,000,000
+HTG; larger or different-currency accounting is not handled automatically.
+
+Approved campaign pages expose only aggregate recorded contributions, reserved,
+paid, confirmed, disputed and available amounts. Donor identities and contribution
+references/history remain admin-only. Current team organizers can view their
+campaign's balance and payout metadata. These manually entered totals are not a
+verified bank balance or a guarantee of cash in custody.
+
+For an independently approved claim, admins can prepare partial payouts to its
+named recipients. A draft reserves both campaign funds and the remaining approved
+recipient allocation. Conditional D1 inserts recheck available funds, recipient
+caps, claim approval, campaign approval, cleanup proof and account suspension in
+one write, preventing concurrent reservations from overspending the ledger.
+An admin cannot prepare, attach proof to, or mark a payment to themselves; another
+admin must handle their payout. Client nonces make retried contributions and
+reservations idempotent; changing financial fields under the same nonce conflicts.
+
+Before marking a draft paid, attach at least one private JPEG proof and record the
+actual provider, transaction reference, date/time and explanation. This changes
+reserved funds to recorded paid funds without deducting them a second time. A
+previously reserved transfer that already happened can still be recorded after a
+campaign closes, so the ledger reflects reality; closed campaigns cannot receive
+new contributions or reservations. Do not make new transfers for closed campaigns.
+References are normalized (Unicode normalization, case, spaces and hyphens) and
+uniquely checked per method/provider, including cross-checks between incoming and
+outgoing transactions. These checks do not detect arbitrary reference aliases,
+forged evidence, or unreported external spending; manual reconciliation is still
+necessary.
+
+Recipients find **Peman pou mwen** in Profile. Only the named recipient can confirm
+receipt or report a problem. They can dispute a previous confirmation and later
+confirm a resolved dispute with an explanation. Disputed payments remain spent;
+admin notes or recipient responses never release money. Confirmation for a team
+representative means receipt by that representative, not distribution to members.
+Admins can add follow-up notes but cannot confirm on behalf of a recipient.
+
+Only unsent drafts can be cancelled to release their reservation. Erroneous
+contribution records can be reversed with a reason only while their entire amount
+is available; their original values and history remain, and a corrected entry can
+reuse that reference after reversal. Recorded/sent payout amounts and references
+are immutable. Automatic refunds, reversals of sent payouts, chargebacks, and
+bank reconciliation are not implemented: investigate disputes and retain the
+record rather than treating a complaint as returned funds. No records are deleted
+or silently reassigned between operating and cleanup funds.
+
+Payment proofs reuse the **private RECEIPTS bucket** configured in the previous
+phase. They have authenticated `/api/payment-proofs/file/:id` URLs, never public R2
+or CDN URLs, and are visible only to admins and that payout's recipient. Team
+membership or access to the underlying claim alone does not grant proof access.
+Up to three JPEG images (4 MB each) are accepted. Byte-identical proof cannot back
+two active payouts; proof on a cancelled, unsent draft can be reused when correcting
+that draft's replacement. Uploads serialize with payout revisions; stale edits and
+decisions cannot overwrite the audit history. The existing private-file cleanup
+and retention considerations also apply to these objects.
+
+Apply `0010_contribution_tracking_manual_payouts.sql` before deploying the API.
+It adds three tables/indexes, preserves existing cleanup and place-update behavior,
+and needs no new bucket or payment-provider credentials.

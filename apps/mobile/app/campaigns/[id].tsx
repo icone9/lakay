@@ -1,3 +1,4 @@
+import { CampaignBalance } from "~/components/funds";
 import { CampaignClaims } from "~/components/claims";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -24,7 +25,7 @@ export default function CampaignDetail() {
     setBusy(true); setError(null);
     try { await operation(); setEditing(false); setAction(null); setNote(""); }
     catch (e) { setError(errorText(e)); }
-    finally { await Promise.all([utils.campaigns.invalidate(), utils.claims.invalidate()]); setBusy(false); }
+    finally { await Promise.all([utils.campaigns.invalidate(), utils.claims.invalidate(), utils.funds.invalidate()]); setBusy(false); }
   }
   function save(value: CampaignContent) { return perform(() => update.mutateAsync({ ...value, id, version: c!.version })); }
   function confirm() {
@@ -61,6 +62,7 @@ export default function CampaignDetail() {
         <Button label={t(action === "submit" ? "campaigns.submit" : action === "withdraw" ? "campaigns.withdraw" : action === "approved" ? "campaigns.approve" : "campaigns.reject")} loading={busy} disabled={busy || (action !== "submit" && note.trim().length < 5)} onPress={confirm} />
         <Button variant="ghost" label={t("common.cancel")} disabled={busy} onPress={() => { setAction(null); setNote(""); }} /></Card>}
     </>}
+    {c.status === "approved" ? <CampaignBalance campaignId={id} accountId={session.data?.user.id ?? null} canManage={c.canManage} /> : null}
     <CampaignClaims campaignId={id} accountId={session.data?.user.id ?? null} canManage={c.canManage} approved={c.status === "approved"} budget={c.budget} />
     <Button small variant="ghost" label={t("teams.refresh")} disabled={busy} onPress={() => { void query.refetch(); }} />
   </Screen>;

@@ -71,6 +71,13 @@
       "when": 1796579309929,
       "tag": "0009_campaign_claims",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796582432036,
+      "tag": "0010_contribution_tracking_manual_payouts",
+      "breakpoints": true
     }
   ]
 }

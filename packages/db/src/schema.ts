@@ -34,6 +34,10 @@ export type ClaimHistoryEntry = {
   allocations?: ClaimAllocation[];
   description?: string;
 };
+
+export type FundHistoryEntry = {
+  version: number; actorId: string; at: number; action: string; note: string;
+};
 import {
   CLEANUP_STATUSES,
   HELP_KINDS,
@@ -327,6 +331,65 @@ export const claimReceipts = sqliteTable("claim_receipts", {
   sha256: text("sha256").notNull(),
   createdAt: createdAt(),
 }, t => [uniqueIndex("claim_receipts_hash_idx").on(t.sha256), index("claim_receipts_claim_idx").on(t.claimId)]);
+
+/** Null campaign means Lakay operating contributions, never a cleanup's money. */
+export const fundContributions = sqliteTable("fund_contributions", {
+  id: id(),
+  campaignId: text("campaign_id").references(() => cleanupCampaigns.id),
+  recordedBy: text("recorded_by").notNull().references(() => users.id),
+  clientId: text("client_id").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  donorName: text("donor_name").notNull().default(""),
+  method: text("method", { enum: ["cash", "bank", "mobile_money", "other"] }).notNull(),
+  provider: text("provider").notNull(),
+  providerKey: text("provider_key").notNull(),
+  reference: text("reference").notNull(),
+  referenceKey: text("reference_key").notNull(),
+  receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(),
+  status: text("status", { enum: ["recorded", "reversed"] }).notNull().default("recorded"),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(),
+  createdAt: createdAt(),
+}, t => [
+  uniqueIndex("fund_contributions_client_idx").on(t.recordedBy, t.clientId),
+  uniqueIndex("fund_contributions_reference_idx").on(t.method, t.providerKey, t.referenceKey).where(sql`${t.status} = 'recorded'`),
+  index("fund_contributions_campaign_idx").on(t.campaignId, t.status, t.id),
+]);
+
+export const manualPayouts = sqliteTable("manual_payouts", {
+  id: id(),
+  campaignId: text("campaign_id").notNull().references(() => cleanupCampaigns.id),
+  claimId: text("claim_id").notNull().references(() => campaignClaims.id),
+  recipientId: text("recipient_id").notNull().references(() => users.id),
+  recordedBy: text("recorded_by").notNull().references(() => users.id),
+  clientId: text("client_id").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  status: text("status", { enum: ["draft", "sent", "confirmed", "disputed", "cancelled"] }).notNull().default("draft"),
+  method: text("method", { enum: ["cash", "bank", "mobile_money", "other"] }),
+  provider: text("provider"),
+  providerKey: text("provider_key"),
+  reference: text("reference"),
+  referenceKey: text("reference_key"),
+  paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+  version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(),
+  createdAt: createdAt(),
+}, t => [
+  uniqueIndex("manual_payouts_client_idx").on(t.recordedBy, t.clientId),
+  uniqueIndex("manual_payouts_reference_idx").on(t.method, t.providerKey, t.referenceKey),
+  index("manual_payouts_campaign_idx").on(t.campaignId, t.status, t.id),
+  index("manual_payouts_claim_recipient_idx").on(t.claimId, t.recipientId, t.status),
+  index("manual_payouts_recipient_idx").on(t.recipientId, t.id),
+]);
+
+export const paymentProofs = sqliteTable("payment_proofs", {
+  id: id(),
+  payoutId: text("payout_id").notNull().references(() => manualPayouts.id),
+  uploadedBy: text("uploaded_by").notNull().references(() => users.id),
+  key: text("key").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: createdAt(),
+}, t => [index("payment_proofs_payout_idx").on(t.payoutId), index("payment_proofs_hash_idx").on(t.sha256)]);
 
 export const cleanups = sqliteTable(
   "cleanups",

@@ -1,3 +1,4 @@
+import { paymentProofRoutes } from "./payment-proofs";
 import { receiptRoutes } from "./receipts";
 import { trpcServer } from "@hono/trpc-server";
 import { photos } from "@lakay/db";
@@ -32,6 +33,7 @@ export function createApp(getServices: () => Services) {
 
   app.use("*", cors({ origin: (origin) => origin, credentials: true }));
 
+  app.route("/api/payment-proofs", paymentProofRoutes(getServices));
   app.route("/api/receipts", receiptRoutes(getServices));
 
   app.get("/", (c) => c.json({ name: "lakay-api", ok: true }));

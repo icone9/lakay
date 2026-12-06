@@ -21,16 +21,22 @@ export async function chooseReceipt(source: "camera" | "library"): Promise<strin
   return (await image.saveAsync({ compress: 0.85, format: SaveFormat.JPEG })).uri;
 }
 export async function uploadReceipt(claimId: string, version: number, uri: string) {
+  return uploadPrivateImage(`/api/receipts/${claimId}`, version, uri);
+}
+export async function uploadPrivateImage(path: string, version: number, uri: string) {
   const form = new FormData(); form.append("version", String(version));
   if (Platform.OS === "web") form.append("file", await (await fetch(uri)).blob(), "receipt.jpg");
   else form.append("file", { uri, name: "receipt.jpg", type: "image/jpeg" } as unknown as Blob);
-  const response = await fetchWithTimeout(`${getApiUrl()}/api/receipts/${claimId}`, { method: "POST", headers: await sessionCookieHeader(), credentials: "include", body: form }, 60_000);
+  const response = await fetchWithTimeout(`${getApiUrl()}${path}`, { method: "POST", headers: await sessionCookieHeader(), credentials: "include", body: form }, 60_000);
   const body = await response.json().catch(() => ({})) as { id?: string; error?: string };
   if (!response.ok || !body.id) throw new Error(body.error ?? "generic");
   return body.id;
 }
 export async function readReceipt(receiptId: string): Promise<string> {
-  const response = await fetchWithTimeout(`${getApiUrl()}/api/receipts/${receiptId}`, { headers: await sessionCookieHeader(), credentials: "include", cache: "no-store" }, 60_000);
+  return readPrivateImage(`/api/receipts/${receiptId}`);
+}
+export async function readPrivateImage(path: string): Promise<string> {
+  const response = await fetchWithTimeout(`${getApiUrl()}${path}`, { headers: await sessionCookieHeader(), credentials: "include", cache: "no-store" }, 60_000);
   if (!response.ok) throw new Error("receipt_unavailable");
   const blob = await response.blob();
   return new Promise((resolve, reject) => {

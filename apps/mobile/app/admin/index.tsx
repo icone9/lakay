@@ -22,6 +22,7 @@ function ReviewQueue() {
   const items = queue.data?.pages.flatMap((page) => page.items) ?? [];
   return <Screen refreshControl={<RefreshControl refreshing={queue.isRefetching} onRefresh={async () => { await Promise.all([queue.refetch(), utils.campaigns.reviewQueue.invalidate(), utils.claims.reviewQueue.invalidate()]); }} tintColor={colors.ink} />}>
     <Header /><Title>{t("campaigns.adminTitle")}</Title>
+    <Button label={t("funds.adminTitle")} variant="secondary" onPress={() => router.push("/admin/funds")} />
     <ClaimReviewQueue accountId={accountId} />
     <CampaignReviewQueue />
     <Section title={t("admin.title")}><Body muted>{t("admin.intro")}</Body>

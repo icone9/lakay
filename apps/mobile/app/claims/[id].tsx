@@ -1,3 +1,4 @@
+import { ClaimPayouts } from "~/components/funds";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -25,7 +26,7 @@ export default function ClaimDetail() {
     setBusy(true); setError(null);
     try { await fn(); setEditing(false); setAction(null); setNote(""); }
     catch (e) { setError(errorText(e)); }
-    finally { await utils.claims.invalidate(); setBusy(false); }
+    finally { await Promise.all([utils.claims.invalidate(), utils.funds.invalidate()]); setBusy(false); }
   }
   function save(v: ClaimContent) { return perform(() => update.mutateAsync({ ...v, id, version: c!.version })); }
   function attach(source: "camera" | "library") {
@@ -72,6 +73,7 @@ export default function ClaimDetail() {
         <Button label={t(action === "submit" ? "claims.submit" : action === "approved" ? "claims.approve" : "claims.reject")} loading={busy} disabled={busy || (action !== "submit" && note.trim().length < 10) || (action === "approved" && !approvalValid)} onPress={confirm} />
         <Button variant="ghost" label={t("common.cancel")} disabled={busy} onPress={() => setAction(null)} /></Card>}
     </>}
+    <ClaimPayouts claimId={id} accountId={accountId} names={c.recipientNames} />
     <Button small variant="ghost" label={t("teams.refresh")} disabled={busy} onPress={() => { void query.refetch(); }} />
   </Screen>;
 }
