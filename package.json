@@ -12,7 +12,9 @@
     "db:seed-demo": "pnpm -F @lakay/db db:seed-demo",
     "db:studio": "turbo -F @lakay/db db:studio",
     "check-types": "turbo check-types",
-    "test": "turbo test"
+    "test": "turbo test",
+    "dev:web": "turbo -F @lakay/web dev",
+    "build:web": "turbo -F @lakay/web build"
   },
   "devDependencies": {
     "turbo": "^2.5.6",

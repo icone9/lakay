@@ -1,0 +1,43 @@
+import { useRef } from 'react';
+import { Link, Outlet, useLocation, useNavigation } from 'react-router';
+import { Arrow, LogoMark } from './brand';
+
+const navigation = [
+  ['Kijan sa mache', '/#kijan'],
+  ['Netwayaj', '/#netwayaj'],
+  ['Ekip yo', '/#ekip'],
+  ['Koleksyon', '/#koleksyon'],
+  ['Enpak', '/#enpak'],
+] as const;
+
+export default function SiteLayout() {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const location = useLocation();
+  const navigationState = useNavigation();
+  function closeMenu() { if (menu.current) menu.current.open = false; }
+  return <>
+    <a className="skip-link" href="#kontni">Ale nan kontni an</a>
+    <header className="site-header">
+      <div className="container header-inner">
+        <Link className="wordmark" to="/" aria-label="Lakay — paj dakèy" onClick={closeMenu}><LogoMark/><span>Lakay</span></Link>
+        <nav className="desktop-nav" aria-label="Navigasyon prensipal">{navigation.map(([label, href]) => <Link key={href} to={href} aria-current={location.pathname === '/' && location.hash === href.slice(1) ? 'location' : undefined}>{label}</Link>)}</nav>
+        <Link className="button button-ink header-cta" to="/download">Jwenn aplikasyon an <Arrow diagonal/></Link>
+        <details className="mobile-menu" ref={menu} onKeyDown={event => { if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); } }}>
+          <summary aria-label="Meni navigasyon"><span>Meni</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary>
+          <nav aria-label="Navigasyon mobil">{navigation.map(([label, href]) => <Link key={href} to={href} onClick={closeMenu}>{label}<Arrow/></Link>)}<Link to="/download" onClick={closeMenu}>Jwenn aplikasyon an <Arrow diagonal/></Link></nav>
+        </details>
+      </div>
+    </header>
+    <div className="route-progress" data-pending={navigationState.state !== 'idle'} aria-hidden="true"/>
+    <main id="kontni" tabIndex={-1}><Outlet/></main>
+    <footer className="site-footer">
+      <div className="container footer-top">
+        <div><Link className="wordmark" to="/" aria-label="Lakay — paj dakèy"><LogoMark/><span>Lakay</span></Link><p>Katye pa nou.<br/>Responsablite pa nou.</p></div>
+        <nav aria-label="Lyen anba paj la"><span className="eyebrow">DEKOUVRI</span>{navigation.slice(1).map(([label, href]) => <Link key={href} to={href}>{label}</Link>)}</nav>
+        <nav aria-label="Enfòmasyon sou Lakay"><span className="eyebrow">ANN KÒMANSE</span><Link to="/download">Aplikasyon Lakay</Link><Link to="/#kesyon">Kesyon ou ka genyen</Link><Link to="/#kijan">Kijan sa mache</Link></nav>
+        <div className="footer-note"><span className="haiti" aria-hidden="true">🇭🇹</span><p>Fèt pou moun ki kwè<br/>katye yo ka pi bèl.</p></div>
+      </div>
+      <div className="container footer-bottom"><span>© {new Date().getFullYear()} Lakay</span><span>Yon ti aksyon ka kòmanse yon gwo chanjman.</span><a href="#kontni">Monte anlè ↑</a></div>
+    </footer>
+  </>;
+}

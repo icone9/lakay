@@ -575,3 +575,18 @@ money; this preserves history, voids the invoice and cancels its jobs, and is **
 refund**. Unserved prepayments and refund cases need operator follow-up outside this
 version. Do not onboard real customers until the dedicated receiving channel,
 independent review staffing and refund/missed-service procedures are ready.
+
+
+## Public website
+
+`apps/web` is the Kreyòl-first React Router v8 website. Run `pnpm dev:web` for
+`http://127.0.0.1:3005`, and `pnpm build:web` to build the server-rendered release.
+This milestone includes the landing page, shared responsive header/footer, FAQ,
+download-status page and 404 handling. Public directories and web accounts follow
+in separate milestones. Navigation currently reaches the corresponding landing
+sections. The mobile app and existing API remain separate applications.
+
+See [the web workspace README](apps/web/README.md) for configuration and validation.
+Impact totals are optional public API data, never fabricated examples. Download
+links stay unpublished until a real HTTPS Android artifact is configured. Production
+hosting/deployment is not created by this change.
