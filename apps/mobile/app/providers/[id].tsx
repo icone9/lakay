@@ -55,6 +55,7 @@ function Detail({ id, accountId }: { id: string; accountId: string | null }) {
         {!decision ? <View className="gap-2">{(p.status === 'submitted' ? ['approve', 'reject'] as const : p.status === 'approved' ? ['suspend'] as const : ['reopen'] as const).map(action => <Button key={action} label={t(`providers.${action}`)} variant={action === 'approve' ? 'lime' : 'secondary'} disabled={busy || note.trim().length < 10} onPress={() => setDecision(action)} />)}</View> : <><Notice tone="amber">{t(`providers.${decision}`)} · {t("providers.reviewConfirm")}</Notice><Button label={t("providers.confirm")} loading={busy} disabled={note.trim().length < 10} onPress={() => { void perform(() => review.mutateAsync({ id, version: p.version, action: decision, note })); }} /><Button label={t("providers.cancel")} variant="ghost" disabled={busy} onPress={() => setDecision(null)} /></>}
       </> : null}
     </Section> : null}
+    {d.canManage ? <Button label={t("billing.account")} variant="lime" onPress={() => router.push(`/company-account/${id}`)} /> : null}
     {d.canManage ? <Button label={t("households.inbox")} variant="secondary" onPress={() => router.push({ pathname: "/providers/requests", params: { providerId: id } })} /> : null}
     <Section title={t("providers.plans")}><Body muted>{t("providers.planScope")}</Body><Notice>{t("providers.phase")}</Notice>
       {!d.plans.length ? <Body muted>{t("providers.noPlans")}</Body> : null}

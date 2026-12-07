@@ -1,6 +1,6 @@
 export const providerStrings = {
   title: "Koleksyon fatra", intro: "Jwenn sèvis ki pase pran fatra nan zòn ou.",
-  phase: "Demann abònman ouvri. Peman, aktivasyon sèvis ak randevou poko ouvri.",
+  phase: "Demann abònman ak bòdwo ouvri. Sèvis kòmanse apre verifikasyon peman ekstèn. Randevou espesyal poko ouvri.",
   discover: "Dekouvri", mine: "Biznis mwen yo", create: "Enskri yon sèvis", empty: "Pa gen sèvis apwouve pou zòn sa a ankò.",
   mineEmpty: "Ou poko kreye yon sèvis koleksyon. Prepare pwofil biznis ou pou revizyon.", all: "Tout komin yo",
   name: "Non sèvis la", description: "Prezante sèvis ou a", phone: "Telefòn biznis (+509 ak 8 chif)",

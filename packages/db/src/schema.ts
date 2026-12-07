@@ -108,6 +108,52 @@ export const collectionPlans = sqliteTable("collection_plans", {
   createdAt: createdAt(), updatedAt: updatedAt(),
 }, t => [uniqueIndex("collection_plans_retry_idx").on(t.providerId, t.clientId), index("collection_plans_provider_idx").on(t.providerId, t.status, t.id)]);
 
+/** Commercial cash, prepaid obligations and earnings never reference cleanup campaigns. */
+export type ServiceWindow = { date: string; startsAt: number; endsAt: number; periodEndsAt: number; grossMinor: number; companyMinor: number };
+export const companyInvoices = sqliteTable("company_invoices", {
+  id: id(), requestId: text("request_id").notNull().references(() => collectionRequests.id),
+  providerId: text("provider_id").notNull().references(() => collectionProviders.id), customerId: text("customer_id").notNull().references(() => users.id),
+  createdBy: text("created_by").notNull().references(() => users.id), clientId: text("client_id").notNull(),
+  periodStart: text("period_start").notNull(), periodEnd: text("period_end").notNull(),
+  grossMinor: integer("gross_minor").notNull(), feeBps: integer("fee_bps").notNull(), feeMinor: integer("fee_minor").notNull(), companyMinor: integer("company_minor").notNull(),
+  windows: text("windows", { mode: "json" }).$type<ServiceWindow[]>().notNull(), paymentInstructions: text("payment_instructions").notNull(),
+  status: text("status", { enum: ["issued", "company_accepted", "accepted", "paid", "void"] }).notNull().default("issued"),
+  verifiedPaymentId: text("verified_payment_id"), version: integer("version").notNull().default(1),
+  history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("company_invoices_retry_idx").on(t.createdBy,t.clientId), index("company_invoices_request_idx").on(t.requestId,t.periodStart), index("company_invoices_status_idx").on(t.status,t.id)]);
+
+export const companyPayments = sqliteTable("company_payments", {
+  id: id(), invoiceId: text("invoice_id").notNull().references(() => companyInvoices.id), recordedBy: text("recorded_by").notNull().references(() => users.id), clientId: text("client_id").notNull(),
+  amountMinor: integer("amount_minor").notNull(), method: text("method").notNull(), provider: text("provider").notNull(), providerKey: text("provider_key").notNull(), reference: text("reference").notNull(), referenceKey: text("reference_key").notNull(),
+  receivedAt: integer("received_at", { mode: "timestamp_ms" }).notNull(), verifiedBy: text("verified_by").references(() => users.id),
+  status: text("status", { enum: ["reported", "verified", "rejected", "reversed"] }).notNull().default("reported"),
+  version: integer("version").notNull().default(1), history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("company_payments_retry_idx").on(t.recordedBy,t.clientId), uniqueIndex("company_payments_reference_idx").on(t.method,t.providerKey,t.referenceKey).where(sql`${t.status} IN ('reported','verified')`),
+  uniqueIndex("company_payments_verified_idx").on(t.invoiceId).where(sql`${t.status} = 'verified'`), index("company_payments_invoice_idx").on(t.invoiceId,t.id)]);
+
+export const companyPickups = sqliteTable("company_pickups", {
+  id: id(), invoiceId: text("invoice_id").notNull().references(() => companyInvoices.id), localDate: text("local_date").notNull(),
+  startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(), endsAt: integer("ends_at", { mode: "timestamp_ms" }).notNull(),
+  grossMinor: integer("gross_minor").notNull(), companyMinor: integer("company_minor").notNull(), bags: integer("bags"),
+  lat: real("lat"), lng: real("lng"), completedBy: text("completed_by").references(() => users.id), confirmedBy: text("confirmed_by").references(() => users.id),
+  status: text("status", { enum: ["scheduled", "completed", "confirmed", "disputed", "missed", "cancelled"] }).notNull().default("scheduled"),
+  version: integer("version").notNull().default(1), history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("company_pickups_window_idx").on(t.invoiceId,t.localDate), index("company_pickups_invoice_idx").on(t.invoiceId,t.status)]);
+
+export const companyPayouts = sqliteTable("company_payouts", {
+  id: id(), providerId: text("provider_id").notNull().references(() => collectionProviders.id), recipientId: text("recipient_id").notNull().references(() => users.id),
+  createdBy: text("created_by").notNull().references(() => users.id), approvedBy: text("approved_by").references(() => users.id), clientId: text("client_id").notNull(), amountMinor: integer("amount_minor").notNull(),
+  method: text("method"), provider: text("provider"), providerKey: text("provider_key"), reference: text("reference"), referenceKey: text("reference_key"), paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+  status: text("status", { enum: ["requested", "approved", "rejected", "cancelled", "sent", "confirmed", "disputed"] }).notNull().default("requested"),
+  version: integer("version").notNull().default(1), history: text("history", { mode: "json" }).$type<FundHistoryEntry[]>().notNull(), createdAt: createdAt(),
+}, t => [uniqueIndex("company_payouts_retry_idx").on(t.createdBy,t.clientId), uniqueIndex("company_payouts_reference_idx").on(t.method,t.providerKey,t.referenceKey), index("company_payouts_provider_idx").on(t.providerId,t.status,t.id)]);
+
+/** A separate evidence index and R2 prefix for commercial payments and service proof. */
+export const companyDocuments = sqliteTable("company_documents", {
+  id: id(), kind: text("kind", { enum: ["payment", "payout", "pickup"] }).notNull(), targetId: text("target_id").notNull(),
+  uploadedBy: text("uploaded_by").notNull().references(() => users.id), key: text("key").notNull(), sha256: text("sha256").notNull(), createdAt: createdAt(),
+}, t => [index("company_documents_target_idx").on(t.kind,t.targetId),index("company_documents_hash_idx").on(t.sha256)]);
+
 // ─── Auth (better-auth core tables + phone-number plugin) ──────────────────────
 
 export type HouseholdAddressDetails = {

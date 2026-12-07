@@ -135,6 +135,7 @@ export const householdsRouter = router({
       if (!input.confirmCoverage || !input.confirmCapacity) fail("BAD_REQUEST", "household_accept_checks");
       if (r.startDate < haitiDate()) fail("BAD_REQUEST", "household_date_expired");
     }
+    if (input.action === 'cancel' && await ctx.db.get(sql`SELECT id FROM company_invoices WHERE request_id=${r.id} AND (status IN ('issued','company_accepted','accepted') OR (status='paid' AND period_end>${haitiDate()})) LIMIT 1`)) fail('CONFLICT', 'billing_cancel_first');
     const next = input.action === 'accept' ? 'awaiting_payment' : input.action === 'decline' ? 'declined' : 'cancelled';
     const history = [...r.history, { version: r.version + 1, actorId: ctx.user.id, action: input.action === 'accept' ? 'accepted' as const : input.action === 'decline' ? 'declined' as const : 'cancelled' as const, note: input.note, at: Date.now() }];
     const guard = input.action === 'accept' ? sql`${publicProvider(r.providerId, r.providerSnapshot.version)}

@@ -455,10 +455,10 @@ retries retain the original records rather than replacing them.
 
 Apply `0011_collection_providers.sql` before using these screens or deploying this
 API version. The catalog does not activate paid service. Household enrollment is
-described below; checkout, appointment booking, pickup jobs, provider earnings and
-payouts remain separate future phases. Commercial plans do not generate volunteer
-cleanup points/reminders. Future billing must preserve the accepted terms and keep
-a separate service ledger from donations.
+described below; online checkout and appointment booking remain future phases. Commercial billing,
+pickup jobs, earnings and manual payouts are described below. Commercial plans do not generate volunteer
+cleanup points/reminders. Commercial billing preserves accepted terms and keeps a separate service ledger
+from donations.
 
 Local smoke test: create a provider with a covered commune, confirm it is hidden from
 another account, submit it, reject/correct/resubmit with an independent admin, approve,
@@ -510,13 +510,68 @@ arrival times in `America/Port-au-Prince`. Dates roll forward while payment rema
 pending, honor the requested start date and Haiti daylight-saving transitions, and
 skip nonexistent time windows. If the live provider/plan is no longer eligible or
 has changed since consent, preview is suppressed and a warning requests a fresh
-review. No confirmed pickup jobs, cleanup events, points, notifications, invoices,
-charges, funds reservations or payouts are created by this feature. Payment controls
-and paid-service activation are not available yet.
+review. Acceptance alone creates no invoice, confirmed pickup, charge, points or payout.
+The separate billing workflow below verifies payment before creating pickup jobs.
 
 Apply `0012_household_collection_requests.sql` before running this API. It adds the
 two tables, retry/open-request indexes, immutable snapshot and state-transition
 triggers, and the address lock for open requests. Preserve these custom triggers in
-future migrations; Drizzle's JSON snapshot does not describe them. A later billing
-phase must explicitly extend the state machine instead of marking an enrollment
-request paid or active through the current API.
+future migrations; Drizzle's JSON snapshot does not describe them. Paid periods are tracked on separate invoices, without overwriting enrollment
+snapshots. Cancellation is blocked while an invoice is open or a paid period has
+not ended; void unpaid invoices first.
+
+
+## Customer billing, company earnings and manual payouts
+
+Apply `0013_company_billing_and_payouts.sql` before starting this API. Preserve its
+custom ledger, revision, state-transition, reference and evidence triggers in future
+migrations. Company invoices/payments/pickups/payouts/documents are separate tables
+from cleanup donations, expense claims and volunteer payouts. Cross-ledger reference
+and proof checks prevent classifying the same transfer twice; balances never pool.
+Private commercial JPEG evidence uses the authenticated company-documents API and
+`company-service/` keys in the private RECEIPTS bucket, never public media URLs.
+
+From Admin → **Bòdwo, resi ak peman konpayi**, issue a monthly invoice on an accepted
+request with receiving instructions for a dedicated Lakay commercial service account.
+Use a separate real receiving account/channel from cleanup donations: the software's
+separate books do not physically segregate money in an external bank account. No
+account number is invented or configured automatically. Two independent operators
+are needed if an admin records a payment or prepares a company payout.
+
+The invoice freezes the agreed monthly price and Haiti-time pickup windows. **10% is
+Lakay's fee, deducted from the advertised price; 90% belongs to the company as pickups
+are confirmed.** Integer centimes and remainder allocation preserve exact totals.
+The company explicitly accepts its fee/period first, then the household accepts the
+invoice. Customers pay externally, report the full payment and attach private proof.
+An unaffiliated admin who neither recorded the payment nor uploaded its proof must
+check the actual credit in the service account and confirm it before the first pickup
+window. A screenshot alone is insufficient. Verification atomically creates each
+pickup once. Pending or expired invoices never start service; prepare a fresh period
+if verification is too late. No partial payments or automatic renewal in this version.
+
+Company owners open **Lajan konpayi an** from their profile to see daily private pickup
+addresses and balances. Record collection using a fresh camera photo, foreground GPS
+within 250 m and bag count within the plan. Evidence can be captured from 12 hours
+before the window, with up to three photos to replace stale evidence; completion
+requires a photo from the last 24 hours. Reporting is allowed from the window's
+start until 48 hours after its end. A completed report earns nothing until the household
+confirms, or an independent admin resolves completed/disputed work. Missed and disputed
+work remains held, including Lakay's unearned fee. Confirmed earnings are final in this
+version; resolve uncertainty before confirming. Approval of a profile is not a service
+guarantee, and photos/GPS are evidence for review, not fraud-proof verification.
+
+Owners/admins can request a payout only against confirmed earnings. Requests reserve
+the available amount atomically; an admin distinct from the creator and recipient
+must approve. After making the external transfer, an admin attaches private proof and
+records its reference/date. Only the snapshotted company owner confirms or disputes
+receipt. This confirms company receipt, not distribution to every worker. Disputes
+retain the spent amount; admins add follow-up notes and the recipient confirms resolution.
+Cancellation releases an unsent reservation. Company funds cannot pay cleanup claims.
+
+These screens record external transactions; they do not charge cards, initiate bank
+transfers, reconcile bank statements, issue refunds or reverse sent payouts. A different
+admin can correct an erroneous receipt verification only before any pickup has earned
+money; this preserves history, voids the invoice and cancels its jobs, and is **not a
+refund**. Unserved prepayments and refund cases need operator follow-up outside this
+version. Do not onboard real customers until the dedicated receiving channel,
+independent review staffing and refund/missed-service procedures are ready.

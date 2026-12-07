@@ -24,6 +24,7 @@ function ReviewQueue() {
     <Header /><Title>{t("campaigns.adminTitle")}</Title>
     <Button label={t("funds.adminTitle")} variant="secondary" onPress={() => router.push("/admin/funds")} />
     <Button label={t("providers.adminTitle")} variant="secondary" onPress={() => router.push("/admin/providers")} />
+    <Button label={t("billing.admin")} variant="secondary" onPress={() => router.push("/admin/company-billing")} />
     <ClaimReviewQueue accountId={accountId} />
     <CampaignReviewQueue />
     <Section title={t("admin.title")}><Body muted>{t("admin.intro")}</Body>

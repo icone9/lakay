@@ -1,3 +1,4 @@
+import { companyBillingStrings } from "./company-billing-strings";
 import { householdStrings } from "./household-strings";
 import { providerStrings } from "./provider-strings";
 /**
@@ -5,6 +6,7 @@ import { providerStrings } from "./provider-strings";
  * API errors arrive as keys (e.g. "too_far") and are looked up under `errors`.
  */
 const ht = {
+  billing: companyBillingStrings,
   households: householdStrings,
   providers: providerStrings,
   funds: {
@@ -668,6 +670,24 @@ const ht = {
     open: "Gade netwayaj la", published: "Deja pibliye · {status}", cancel: "Anile", confirm: "Konfime",
   },
   errors: {
+    billing_changed:"Anrejistreman an chanje. Mete paj la ajou anvan ou eseye ankò.",
+    billing_independent:"Yon lòt administratè ki pa benefisyè ni moun ki anrejistre/prouve peman an dwe revize li.",
+    billing_duplicate:"Referans oswa prèv sa a deja sèvi pou yon tranzaksyon. Verifye rejis la anvan ou eseye ankò.",
+    billing_unavailable:"Sa pa disponib kounye a: verifye etap la, prèv yo, kont yo ak apwobasyon sèvis la.",
+    billing_date:"Chwazi yon dat kòmansman valab nan 180 jou k ap vini yo, san peryòd ki kwaze.",
+    billing_deadline:"Premye fenèt la deja kòmanse oswa bòdwo a poko pare pou peman. Revize yon nouvo peryòd; pa peye bòdwo ekspire a.",
+    billing_consent:"Se responsab konpayi an ak kliyan an ki dwe dakò nan etap pa yo.",
+    billing_full_amount:"Premye vèsyon sa a aksepte yon sèl peman total pou bòdwo a. Pa anrejistre yon peman pasyèl kòm yon peman total.",
+    billing_cancel:"Rezoud peman rapòte yo anvan ou anile. Yon bòdwo peye pa ka anile kòm si lajan pa t rive.",
+    billing_verify_check:"Konfime kredi reyèl la nan kont sèvis Lakay la anvan verifikasyon.",
+    billing_evidence:"Prèv manke, pa fre ase, oswa etap la chanje. Mete paj la ajou.",
+    billing_pickup_time:"Ou ka rapòte koleksyon apre fenèt la kòmanse epi jiska 48 èdtan apre li fini.",
+    billing_pickup_location:"Konfime pozisyon ou toupre adrès la ak kantite sak ki nan plan an.",
+    billing_insufficient:"Pa gen ase revni konfime disponib pou peman sa a.",
+    billing_recipient:"Se responsab benefisyè ki nonmen an sèlman ki ka konfime peman konpayi an.",
+    billing_history_limit:"Istwa sa a rive nan limit li. Kontakte ekip Lakay la pou swivi.",
+    billing_cancel_first:"Bòdwo oswa peryòd peye sa a toujou ouvri. Rezoud li anvan ou anile demann abònman an.",
+    billing_correction:"Koreksyon sa a pa posib: travay deja konfime oswa etap la chanje. Fè yon ankèt; pa efase peman yo.",
     household_address_limit: "Ou rive nan limit 20 adrès, ak adrès achive yo ladan l.",
     household_changed: "Demann lan oswa adrès la chanje. Mete paj la ajou anvan ou eseye ankò.",
     household_address_busy: "Adrès la chanje oswa li gen yon demann ouvri. Mete paj la ajou; anile demann ouvri yo anvan ou modifye li.",

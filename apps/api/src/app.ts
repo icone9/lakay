@@ -1,3 +1,4 @@
+import { companyDocumentRoutes } from "./company-documents";
 import { paymentProofRoutes } from "./payment-proofs";
 import { receiptRoutes } from "./receipts";
 import { trpcServer } from "@hono/trpc-server";
@@ -33,6 +34,7 @@ export function createApp(getServices: () => Services) {
 
   app.use("*", cors({ origin: (origin) => origin, credentials: true }));
 
+  app.route("/api/company-documents", companyDocumentRoutes(getServices));
   app.route("/api/payment-proofs", paymentProofRoutes(getServices));
   app.route("/api/receipts", receiptRoutes(getServices));
 

@@ -9,7 +9,8 @@
     "./constants": "./src/constants.ts",
     "./communities": "./src/communities.ts",
     "./places": "./src/places.ts",
-    "./recurrence": "./src/recurrence.ts"
+    "./recurrence": "./src/recurrence.ts",
+    "./company-billing": "./src/company-billing.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
