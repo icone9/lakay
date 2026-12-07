@@ -4,27 +4,28 @@ import { Arrow, LogoMark } from './brand';
 
 const navigation = [
   ['Kijan sa mache', '/#kijan'],
-  ['Netwayaj', '/#netwayaj'],
-  ['Ekip yo', '/#ekip'],
-  ['Koleksyon', '/#koleksyon'],
-  ['Enpak', '/#enpak'],
+  ['Netwayaj', '/cleanups'],
+  ['Ekip yo', '/teams'],
+  ['Koleksyon', '/providers'],
+  ['Enpak', '/impact'],
 ] as const;
 
 export default function SiteLayout() {
   const menu = useRef<HTMLDetailsElement>(null);
   const location = useLocation();
   const navigationState = useNavigation();
+  function isCurrent(href: string) { return href.startsWith('/#') ? location.pathname === '/' && location.hash === href.slice(1) : location.pathname === href || location.pathname.startsWith(href + '/') || href === '/cleanups' && location.pathname.startsWith('/cleanup/'); }
   function closeMenu() { if (menu.current) menu.current.open = false; }
   return <>
     <a className="skip-link" href="#kontni">Ale nan kontni an</a>
     <header className="site-header">
       <div className="container header-inner">
         <Link className="wordmark" to="/" aria-label="Lakay — paj dakèy" onClick={closeMenu}><LogoMark/><span>Lakay</span></Link>
-        <nav className="desktop-nav" aria-label="Navigasyon prensipal">{navigation.map(([label, href]) => <Link key={href} to={href} aria-current={location.pathname === '/' && location.hash === href.slice(1) ? 'location' : undefined}>{label}</Link>)}</nav>
+        <nav className="desktop-nav" aria-label="Navigasyon prensipal">{navigation.map(([label, href]) => <Link key={href} to={href} aria-current={isCurrent(href) ? 'page' : undefined}>{label}</Link>)}</nav>
         <Link className="button button-ink header-cta" to="/download">Jwenn aplikasyon an <Arrow diagonal/></Link>
         <details className="mobile-menu" ref={menu} onKeyDown={event => { if (event.key === 'Escape') { closeMenu(); menu.current?.querySelector('summary')?.focus(); } }}>
           <summary aria-label="Meni navigasyon"><span>Meni</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary>
-          <nav aria-label="Navigasyon mobil">{navigation.map(([label, href]) => <Link key={href} to={href} onClick={closeMenu}>{label}<Arrow/></Link>)}<Link to="/download" onClick={closeMenu}>Jwenn aplikasyon an <Arrow diagonal/></Link></nav>
+          <nav aria-label="Navigasyon mobil">{navigation.map(([label, href]) => <Link key={href} to={href} aria-current={isCurrent(href) ? 'page' : undefined} onClick={closeMenu}>{label}<Arrow/></Link>)}<Link to="/download" onClick={closeMenu}>Jwenn aplikasyon an <Arrow diagonal/></Link></nav>
         </details>
       </div>
     </header>

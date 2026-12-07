@@ -1,3 +1,4 @@
+import { publicCleanupQueries } from "./public-cleanups";
 import {
   cleanupParticipants,
   cleanups,
@@ -58,6 +59,7 @@ const listColumns = {
 };
 
 export const cleanupsRouter = router({
+  ...publicCleanupQueries,
   create: protectedProcedure
     .input(
       z.object({

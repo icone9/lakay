@@ -1,3 +1,4 @@
+import { publicApi, PublicApiError } from './public-api.server';
 /** Server-only configuration; no sessions, credentials or private API calls. */
 export function httpsUrl(value: string | undefined): string | null {
   if (!value?.trim()) return null;
@@ -29,17 +30,8 @@ export function parseSummary(value: unknown): Summary | null {
 }
 
 export async function publicImpact(api = process.env.LAKAY_API_URL): Promise<PublicImpact> {
-  if (!api) return { status: 'unconfigured' };
   try {
-    const url = new URL(api);
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if ((url.protocol !== 'https:' && !(process.env.NODE_ENV !== 'production' && local && url.protocol === 'http:')) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return { status: 'unavailable' };
-    url.pathname = '/trpc/impact.summary';
-    url.searchParams.set('input', '{}');
-    const response = await fetch(url, { signal: AbortSignal.timeout(2500), redirect: 'error', headers: { Accept: 'application/json' } });
-    if (!response.ok) return { status: 'unavailable' };
-    const body = await response.json() as { result?: { data?: unknown } };
-    const summary = parseSummary(body.result?.data);
+    const summary = parseSummary(await publicApi('impact.summary', {}, api));
     return summary ? { status: 'ready', summary } : { status: 'unavailable' };
-  } catch { return { status: 'unavailable' }; }
+  } catch (error) { return { status: error instanceof PublicApiError && error.kind === 'unconfigured' ? 'unconfigured' : 'unavailable' }; }
 }
