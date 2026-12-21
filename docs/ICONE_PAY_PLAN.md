@@ -1,7 +1,8 @@
 # Payments through Icone Pay — plan
 
 **Status:** Phase 1 (invoice payments, API) built and tested against a fake gateway; not
-yet run against Icone Pay's test endpoint (needs Lakay's keys). Phases 2–5 to do.
+yet run against Icone Pay's test endpoint (needs Lakay's keys). Phase 2 (mobile) built;
+not yet tried on a phone. Phases 3–5 to do.
 **Date:** 2026-12-21.
 **Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
 subscription management go through Icone Pay. Cash and bank stay possible as a manual
@@ -120,20 +121,25 @@ addresses or phone numbers. `successUrl` / `cancelUrl` point to
 New error codes for the app's strings: `billing_online_pending`, `billing_payment_exists`,
 `payments_unavailable`.
 
-## Phase 2 — Mobile: pay invoices and manage the subscription
+## Phase 2 — Mobile: pay invoices and manage the subscription — built
 
-- `lib/online-payment.ts`: `payOnline(start)` opens the checkout with
-  `openAuthSessionAsync`. On return it refetches until the API says paid, for up to 30 s,
-  then shows "N ap tann konfimasyon…". The app never decides something is paid.
-- `app/invoices/[id].tsx`: a primary **Peye ak MonCash** button; the manual "record an
-  outside payment" stays below it.
-- **Subscription screen** (`app/households/subscription/[requestId].tsx`):
-  - plan, provider, price, pickup days
-  - current period and whether it is paid; the next invoice and its deadline
-  - **Peye** for an unpaid invoice
-  - **Anile abònman an** (cancel): no new invoices. A paid period keeps running to its end.
-  - payment history: paid invoices with dates and amounts
-- Strings in Kreyòl in `lib/company-billing-strings.ts`.
+- `lib/online-payment.ts` (pure, tested): reads the `lakay://pay/{attemptId}?result=` return
+  link and decides what to show from the attempt's status. The app never decides
+  something is paid.
+- `components/online-payment.tsx`:
+  - `useOnlinePayment`: starts the checkout, opens it with `openAuthSessionAsync`, then asks
+    `payments.attempt` every 2 s for up to 30 s. Closing the browser counts as a cancel;
+    the invoice still updates itself if MonCash confirms later.
+  - `PayInvoiceOnline`: the **Peye ak MonCash** button and its outcome.
+  - `UnappliedPayments`: the admin refund list (on `/admin/company-billing`).
+- `app/invoices/[id].tsx`: **Peye ak MonCash** for the customer when the API says it is
+  available. The manual "record an outside payment" button becomes secondary and is hidden
+  while a checkout is pending.
+- **Subscription:** the household request screen (`app/households/[id].tsx`) is the
+  subscription. It now has an "Abònman ou" section with the next step (the one open
+  invoice, from `companyBilling.forRequest().open`) and pays it in place. The invoice
+  list (history), the paid-period status and **Anile** were already there.
+- `app/pay/[id].tsx`: where `lakay://pay/…` lands if the app is opened by the link itself.
 
 ## Phase 3 — Online donations
 

@@ -26,7 +26,7 @@ async function setup() {
     await c.companyBilling.acceptInvoice({ id: invoice.id, version: 2, consent: true });
   };
   const read = () => c.companyBilling.getInvoice({ id: invoice.id, accountId: customer.id });
-  return { customer, owner, admin, other, c, invoice, consent, read };
+  return { customer, owner, admin, other, c, invoice, request, consent, read };
 }
 
 function app(payments: Payments | undefined = k.payments) {
@@ -82,6 +82,8 @@ describe("online invoice payment through Icone Pay", () => {
   it("records, verifies and schedules a paid invoice from a confirmed webhook, once", async () => {
     const s = await setup();
     await s.consent();
+    const subscription = () => s.c.companyBilling.forRequest({ requestId: s.request.id, accountId: s.customer.id });
+    expect((await subscription()).open).toMatchObject({ id: s.invoice.id, status: "accepted", grossMinor: 100001 });
     const { attemptId } = await s.c.payments.startInvoice({ invoiceId: s.invoice.id });
     confirmAtGateway(attemptId, "order-1");
 
@@ -98,6 +100,8 @@ describe("online invoice payment through Icone Pay", () => {
     await vi.waitFor(() => expect(k.sent.filter((n) => n.kind === "payment_reviewed")).toEqual([expect.objectContaining({ recipients: [s.customer.id], path: `/invoices/${s.invoice.id}` })]));
     expect(JSON.stringify(k.sent)).not.toMatch(/1000|order-1/);
     expect((await s.read()).online).toEqual({ available: false, pending: false });
+    expect((await subscription()).open).toBeNull();
+    expect((await subscription()).activePaid?.id ?? (await subscription()).latestPaid?.id).toBe(s.invoice.id);
   });
 
   it("trusts nothing unsigned, unconfirmed or not ours", async () => {
