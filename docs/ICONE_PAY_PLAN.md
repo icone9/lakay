@@ -1,0 +1,185 @@
+# Payments through Icone Pay — plan
+
+**Status:** Plan. Phase 1 in progress.
+**Date:** 2026-12-21.
+**Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
+subscription management go through Icone Pay. Cash and bank stay possible as a manual
+fallback, recorded the way they are today.
+**Model:** KMarkets (`~/code/kmarkets`): `apps/web/app/lib/payment.server.ts`,
+`apps/api/src/http/payments.ts`, `apps/web/app/routes/api.webhooks.moncash.ts`,
+`apps/mobile/hooks/use-checkout.ts`. Copy its patterns (lazy client, `fetchFn` wrapper,
+signed webhook, `openAuthSessionAsync`), not its business rules.
+**SDK:** `icone-pay-sdk` 2.1.1. Money in: `initPayment`, `getTransaction`, `verifyWebhook`.
+Money out: `getBalance`, `requestPayout`, `transferPayout`, `getPayout`.
+
+## Every place money moves
+
+| # | Flow | Today | With Icone Pay |
+| --- | --- | --- | --- |
+| 1 | **Household collection subscription** (monthly invoice to a provider): `company_invoices` / `company_payments` | Customer pays outside the app, reports a reference, an admin verifies | **Peye ak MonCash** on the invoice; the webhook verifies it. A **subscription screen** manages it |
+| 2 | **Donations** to a cleanup campaign fund, or to Lakay operations: `fund_contributions` | Only an admin records them, after receiving cash or a transfer | Anyone signed in can **give online** from the campaign page; the webhook records it |
+| 3 | **Payouts to collection providers**: `company_payouts` | Admin approves, sends money by hand, uploads proof (`markSent`) | After approval, **Voye ak MonCash** sends it to the owner's number; the webhook marks it sent |
+| 4 | **Payouts to campaign claimants** (expenses, pay): `manual_payouts` | Same as 3 | Same as 3 |
+
+All money lands in one Icone Pay balance for Lakay. Lakay's own ledgers (invoices, fund
+accounts, company balances) stay the source of truth for whose money it is; Icone Pay is
+the pipe and the vault.
+
+## Decisions
+
+1. **A separate Icone Pay app for Lakay.** Sharing KMarkets' app would mix two businesses'
+   money, balances and webhooks.
+2. **Subscriptions are managed by Lakay, paid through Icone Pay** (recommended), not
+   Icone Pay's own subscription objects. Reasons:
+   - Icone Pay sends no webhook for subscription changes (`WebhookEventName` is only
+     `payment.*` and `payout.*`), so Lakay would have to poll to know who is paid.
+   - MonCash subscriptions don't renew by themselves: each term is a new checkout
+     (`renewSubscription`), which is the same as paying the month's invoice.
+   - Lakay's invoice carries what Icone Pay's plan can't: the provider's consent, the plan
+     version, pickup windows and the deadline before the first pickup.
+   Each month is therefore one Lakay invoice paid with one `initPayment`.
+3. **Who pays the Icone Pay fee.** Recommended for the pilot: Lakay absorbs it from its
+   10% (`COMPANY_FEE_BPS`), so customers pay exactly the invoice. Donations: the fund
+   receives what Icone Pay credits (`paymentAmount` less fees, once known).
+4. **HTG only** (`paymentCurrency: "htg"`). Cards in USD later.
+5. **Payout destination** is the recipient's MonCash number. Default: the phone number
+   they signed in with, which they confirm (or change) before their first payout. A
+   change is re-confirmed by SMS code.
+6. **Payouts still need a human approval.** Icone Pay moves the money, but an admin who
+   didn't create the request still approves it, as today.
+
+## Shared building blocks (phase 1)
+
+| File | Change |
+| --- | --- |
+| `apps/api/package.json` | `icone-pay-sdk` ^2.1.1 |
+| `apps/api/src/lib/config.ts` | `ICONE_PAY_API_KEY`, `ICONE_PAY_SIGNING_SECRET` (`whsec_…`), `ICONE_PAY_MODE` (`test` \| `live`). Required in production; optional in development, where a fake gateway is used. |
+| `apps/api/src/lib/payments.ts` (new) | `createPayments(config)`: the SDK client, built on first use, with `fetchFn: (i, init) => fetch(i, init)` (Workers fails with "Illegal invocation" otherwise). A `Payments` interface (`start`, `transaction`, `verify`, later `balance`, `payout`, `transfer`) so tests use a fake, like the notifier. |
+| `packages/db/src/schema.ts` + migration | **`payment_attempts`**: `id`, `purpose` (`invoice` \| `contribution`), `targetId`, `payerId`, `amountMinor`, `targetVersion`, `orderId`, `status` (`started` \| `paid` \| `failed` \| `unapplied`), `resultId`, `createdAt`, `updatedAt`. Methods gain `online`; `company_payments.status` gains `unapplied`. |
+| `apps/api/src/routes/icone-pay.ts` (new) | `POST /api/webhooks/icone-pay` and `GET /pay/return`. |
+| `apps/api/src/services/online-payments.ts` (new) | Webhook handling and per-purpose settlement. |
+
+### Starting a payment
+
+The API creates the attempt first, fixing purpose, target, payer and amount, then calls
+`initPayment` with `referenceId: "lk_{attemptId}"`, `amount: amountMinor / 100`,
+`currency` and `paymentCurrency` `"htg"`, and `mode` from config. Item names carry no
+addresses or phone numbers. `successUrl` / `cancelUrl` point to
+`{APP_URL}/pay/return?attempt={id}&result=…`, which redirects to
+`lakay://pay/{attemptId}?result=…`; the app's `openAuthSessionAsync` closes on that URL.
+
+### Webhook
+
+1. **Raw** body, `verifyWebhook(raw, "X-IconePay-Signature", secret)`; failure → 400.
+2. Only `lk_` references are ours; others → 200, ignored.
+3. `payment.failed` → attempt `failed`. `payment.pending`, `order.cod_placed` → ignored.
+4. `payment.success` + `status: "successful"`:
+   - `getTransaction(orderId)` must agree: `success`, same `referenceId`.
+   - `currency === "htg"` and `Math.round(amount * 100) === amountMinor`; otherwise the
+     attempt is `unapplied` and admins are told.
+   - Settle by purpose (below). The `orderId` is stored as the payment's reference, and the
+     existing unique reference indexes make a repeated webhook a no-op.
+   - **Money that arrived is never dropped.** If the target can no longer take it, the
+     payment is kept as `unapplied` for an admin to refund in Icone Pay or apply by hand.
+5. 200 only after the write; any error → 500 so Icone Pay retries.
+
+`payout.paid` / `payout.failed` are handled in phase 4.
+
+## Phase 1 — Invoice payments (API)
+
+- `companyBilling.startOnlinePayment({ invoiceId })`:
+  - The caller is the invoice's customer and not the provider's owner.
+  - The invoice is `accepted` and has no `reported` or `verified` payment.
+  - Its first pickup window starts more than 30 minutes from now.
+  - At most one open attempt per invoice; a repeat within 10 minutes returns the same URL.
+- **Settlement:** a `company_payments` row is inserted with `method: "online"`,
+  `provider: "Icone Pay"`, `reference: orderId`, `recordedBy: payer` and `verifiedBy: null`,
+  plus a history entry by `system`. It then runs the same verify step as
+  `reviewPayment`, moved into `services/settle-invoice.ts` so both paths share it: payment
+  `verified`, invoice `paid`, pickups created, `notifyPaymentReviewed`. If the invoice can't
+  be paid any more (deadline passed, voided, already paid, provider suspended), the payment
+  is `unapplied` and `notifyAdminsPaymentUnapplied` is sent.
+- `reportPayment` refuses while an attempt is open (`billing_online_pending`).
+- The admin `payments` queue also lists `unapplied` payments.
+- `getInvoice` returns `online: { available, pending }`.
+
+## Phase 2 — Mobile: pay invoices and manage the subscription
+
+- `lib/online-payment.ts`: `payOnline(start)` opens the checkout with
+  `openAuthSessionAsync`. On return it refetches until the API says paid, for up to 30 s,
+  then shows "N ap tann konfimasyon…". The app never decides something is paid.
+- `app/invoices/[id].tsx`: a primary **Peye ak MonCash** button; the manual "record an
+  outside payment" stays below it.
+- **Subscription screen** (`app/households/subscription/[requestId].tsx`):
+  - plan, provider, price, pickup days
+  - current period and whether it is paid; the next invoice and its deadline
+  - **Peye** for an unpaid invoice
+  - **Anile abònman an** (cancel): no new invoices. A paid period keeps running to its end.
+  - payment history: paid invoices with dates and amounts
+- Strings in Kreyòl in `lib/company-billing-strings.ts`.
+
+## Phase 3 — Online donations
+
+- `funds.startContribution({ campaignId | null, amountMinor, donorName?, anonymous })`:
+  - signed-in users
+  - amount 50 – 1 000 000 HTG
+  - the campaign must be `approved`
+- Settlement inserts `fund_contributions` with `method: "online"`, `recordedBy: payer`,
+  `reference: orderId`. A thank-you notification goes to the donor, and a notice to the
+  campaign's team.
+- Mobile: **Bay yon kontribisyon** on the campaign page and the public fund card.
+- Admin `recordContribution` stays for cash.
+
+## Phase 4 — MonCash payouts
+
+- `payout_destinations`: `userId`, `msisdn`, `confirmedAt`. Confirmed with an SMS code
+  through the existing `sms.ts`.
+- After approval (`reviewPayout` for providers, `reservePayout` for claims), an admin
+  taps **Voye ak MonCash**. The API then:
+  1. checks `getBalance().available`
+  2. calls `requestPayout({ amount, receiver, idempotencyKey: payoutId })` and
+     `transferPayout(id)`
+  3. stores the Icone Pay payout id, with status `sending`
+- `payout.paid` → `sent`, with `reference: moncashTransactionId`. That is the proof, so no
+  upload is needed. `payout.failed` → back to `approved`, with the reason, and the admin
+  is told.
+- The recipient still confirms receipt (`confirmPayout` / `respond`), as today.
+- Manual `markSent` stays for cash.
+
+## Phase 5 — Automatic renewal (needs your decision)
+
+Today an admin issues each month's invoice, and the provider and the customer both accept
+it. Renewal could become automatic: if both sides agreed to auto-renew when the
+subscription started, the next invoice is issued and pre-accepted 7 days before the
+period ends, and the customer gets a "pay for next month" notification. Without that,
+"manage subscription" covers paying and cancelling only.
+
+## Tests
+
+Each phase has API tests against a fake `Payments`. They cover:
+- who may start a payment, and the deadline and duplicate rules
+- the webhook: bad signature, not ours, success, a repeated webhook, wrong amount, a late
+  or voided target, `getTransaction` disagreeing, failure
+- the payout webhook paths
+
+Pure mobile helpers get their own tests. Before any live key is set, there's one sandbox
+run in `ICONE_PAY_MODE=test`.
+
+## Production
+
+- Secrets: `wrangler secret put ICONE_PAY_API_KEY` and `ICONE_PAY_SIGNING_SECRET`; variable
+  `ICONE_PAY_MODE=live`. Required by `scripts/production-config.mjs`.
+- In the Icone Pay dashboard for Lakay: webhook `https://{API host}/api/webhooks/icone-pay`,
+  for the events `payment.success`, `payment.failed`, `payout.paid` and `payout.failed`.
+  Phase 4 needs the payout API turned on.
+- Pilot checklist:
+  - a small real invoice paid end to end
+  - a cancelled checkout
+  - a refund of an `unapplied` payment
+  - a donation
+  - a payout to a tester's MonCash number
+
+## What this needs from you
+
+1. A **Lakay app in Icone Pay**: API key and signing secret, test ones first.
+2. Decision 3 (fee) and phase 5 (automatic renewal, yes or no).
