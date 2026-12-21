@@ -1,5 +1,6 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { ZodError } from "zod";
+import { notifyPlaceFollowers } from "../services/notices";
 import type { Context } from "./context";
 
 export const t = initTRPC.context<Context>().create({
@@ -16,9 +17,23 @@ export const t = initTRPC.context<Context>().create({
 });
 
 export const router = t.router;
-export const publicProcedure = t.procedure;
 
-export const protectedProcedure = t.procedure.use(async ({ ctx, next }) => {
+/**
+ * After every successful mutation, tell followers about any new place updates (the SQL
+ * triggers wrote them with the state change). In the background: costs the response nothing.
+ */
+const placeFollowerNotices = t.middleware(async ({ ctx, type, next }) => {
+  const result = await next();
+  if (type === "mutation" && result.ok && ctx.notifier) {
+    const user = await ctx.getUser().catch(() => null);
+    notifyPlaceFollowers(ctx, user?.id ?? null);
+  }
+  return result;
+});
+
+export const publicProcedure = t.procedure.use(placeFollowerNotices);
+
+export const protectedProcedure = publicProcedure.use(async ({ ctx, next }) => {
   const user = await ctx.getUser();
   if (!user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "Sign in required" });

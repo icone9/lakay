@@ -136,3 +136,23 @@ describe('separate commercial billing ledger',()=>{
   await expect(k.db.update(companyPayments).set({amountMinor:1}).where(eq(companyPayments.id,p.id))).rejects.toThrow();
  });
 });
+
+describe('billing notifications',()=>{
+ it('walks the company, the customer and independent admins through invoice, payment and payout',async()=>{
+  const s=await setup();await s.paid();const j=await s.earnOne();
+  const payout=await s.p.companyBilling.requestPayout({providerId:'company',amountMinor:j.companyMinor,clientId:'notify-payout',note});
+  await s.aApi.companyBilling.reviewPayout({id:payout.id,version:1,action:'approved',note});
+  expect((await s.upload(s.adminB,'payout',payout.id,2)).status).toBe(200);
+  await s.aApi.companyBilling.markSent({...details('outgoing-notify'),id:payout.id,version:3});
+  await k.settle();
+  const of=(kind:string)=>k.sent.filter(n=>n.kind===kind);
+  expect(of('invoice_issued')).toMatchObject([{recipients:[s.owner.id],path:`/invoices/${s.invoice.id}`}]);
+  expect(of('invoice_ready')).toMatchObject([{recipients:[s.customer.id]}]);
+  expect(new Set(of('admin_review_payment')[0]!.recipients)).toEqual(new Set([s.admin.id,s.adminB.id]));
+  expect(of('payment_reviewed')).toMatchObject([{recipients:[s.customer.id],title:'Peman ou verifye'}]);
+  expect(new Set(of('admin_review_payout')[0]!.recipients)).toEqual(new Set([s.admin.id,s.adminB.id]));
+  expect(of('company_payout').map(n=>n.title)).toEqual(['Demann peman ou apwouve','Lakay voye lajan ou']);
+  expect(of('company_payout').every(n=>n.recipients.length===1&&n.recipients[0]===s.owner.id)).toBe(true);
+  expect(JSON.stringify(k.sent)).not.toMatch(/outgoing-notify|incoming-1|100001/);
+ });
+});

@@ -29,6 +29,7 @@ import {
 import type { Context } from "../lib/context";
 import { assertPhotoUsable } from "../services/photos";
 import { notifyCleanupRejected, notifyCleanupVerified, notifyConfirmationNeeded } from "../services/cleanup-notices";
+import { notifyAdminsCleanupSubmitted } from "../services/notices";
 import { tryAutoVerify, verifyCleanup } from "../services/verify";
 
 const ACTIVE_STATUSES = ["planned", "active", "submitted"] as const;
@@ -419,7 +420,10 @@ export const cleanupsRouter = router({
       // Participants may have confirmed while it was still active.
       const verified = await tryAutoVerify(ctx.db, cleanup.id);
       if (verified) notifyCleanupVerified(ctx, cleanup.id, ctx.user.id);
-      else notifyConfirmationNeeded(ctx, cleanup.id, ctx.user.id);
+      else {
+        notifyConfirmationNeeded(ctx, cleanup.id, ctx.user.id);
+        notifyAdminsCleanupSubmitted(ctx, cleanup.id, ctx.user.id);
+      }
       return { verified };
     }),
 

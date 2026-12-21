@@ -134,3 +134,16 @@ describe("pickup coordination", () => {
     await expect(kit.as(helper).coordination.saveOffer({ cleanupId: id, version: 0, kind: "transport", note: "Mwen gen yon kamyonèt" })).rejects.toThrow("cleanup_closed");
   });
 });
+
+describe("help offer notifications", () => {
+  it("tells the organizer about an offer and the helper about the decision, never the organizer's own", async () => {
+    const { organizer, helper, id } = await setup();
+    const offer = await kit.as(helper).coordination.saveOffer({ cleanupId: id, kind: "bags", note: "Mwen ka pote 20 sak", version: 0 });
+    await kit.as(organizer).coordination.reviewOffer({ offerId: offer.id, version: 1, decision: "declined" });
+    await kit.as(organizer).coordination.saveOffer({ cleanupId: id, version: 0, kind: "tools", note: "M ap pote de pèl" });
+    await kit.settle();
+    expect(kit.sent.filter((n) => n.kind === "offer_new")).toMatchObject([{ recipients: [organizer.id], path: `/cleanup/${id}` }]);
+    expect(kit.sent.filter((n) => n.kind === "offer_reviewed")).toMatchObject([{ recipients: [helper.id], title: "Òganizatè a pa bezwen èd sa a" }]);
+    expect(JSON.stringify(kit.sent)).not.toContain("20 sak");
+  });
+});

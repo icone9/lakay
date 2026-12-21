@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { adminProcedure, fail, protectedProcedure, publicProcedure, router } from "../lib/trpc";
+import { notifyAdminsProviderSubmitted, notifyProviderReviewed } from "../services/notices";
 
 const id = z.string().min(1).max(64);
 const revision = z.object({ id, version: z.number().int().positive() });
@@ -91,7 +92,9 @@ export const providersRouter = router({
     const p = await load(ctx.db, input.id); owner(p, ctx.user.id);
     if (!["draft", "rejected"].includes(p.status)) fail("BAD_REQUEST", "wrong_status");
     profile.parse(p); await validateAreas(ctx.db, p);
-    return change(ctx.db, p, input.version, ctx.user.id, "submitted", { status: "submitted" }, sql`${providers.ownerId} = ${ctx.user.id} AND ${providers.status} IN ('draft','rejected')`);
+    const result = await change(ctx.db, p, input.version, ctx.user.id, "submitted", { status: "submitted" }, sql`${providers.ownerId} = ${ctx.user.id} AND ${providers.status} IN ('draft','rejected')`);
+    notifyAdminsProviderSubmitted(ctx, p.id, ctx.user.id);
+    return result;
   }),
   reviewQueue: adminProcedure.input(z.object({ accountId: id, status: z.enum(["submitted", "approved", "suspended"]).default("submitted"), cursor: id.optional() })).query(async ({ ctx, input }) => {
     if (input.accountId !== ctx.user.id) fail("FORBIDDEN", "forbidden");
@@ -109,8 +112,11 @@ export const providersRouter = router({
       if (!u || u.banned) fail("FORBIDDEN", "provider_ineligible");
     }
     const status = { approve: "approved", reject: "rejected", suspend: "suspended", reopen: "submitted" } as const;
-    return change(ctx.db, p, input.version, ctx.user.id, input.action, { status: status[input.action] },
+    const result = await change(ctx.db, p, input.version, ctx.user.id, input.action, { status: status[input.action] },
       sql`${providers.ownerId} != ${ctx.user.id} AND ${providers.status} = ${required} ${input.action === 'approve' ? sql`AND EXISTS (SELECT 1 FROM users WHERE id = ${p.ownerId} AND banned = 0)` : sql``}`, input.note);
+    if (input.action === "reopen") notifyAdminsProviderSubmitted(ctx, p.id, ctx.user.id);
+    else notifyProviderReviewed(ctx, p.id, ctx.user.id);
+    return result;
   }),
   createPlan: protectedProcedure.input(planContent.and(z.object({ providerId: id, clientId: z.string().min(8).max(64) }))).mutation(async ({ ctx, input }) => {
     const p = await load(ctx.db, input.providerId); owner(p, ctx.user.id);

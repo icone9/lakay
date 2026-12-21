@@ -3,28 +3,30 @@
  * (Beeper `metadata`: `kind`, `url`, ids). Only paths this app knows are ever opened:
  * a notification can never send the user to an external URL or an arbitrary screen.
  */
-const ID = /^[\w-]{1,64}$/;
+const ID = "[\\w-]{1,64}";
+
+/** Every screen a server notification may open. Anything else stays in the inbox. */
+const ALLOWED = [
+  `/cleanup/${ID}`,
+  `/report/${ID}`,
+  `/campaigns/${ID}`,
+  `/claims/${ID}`,
+  `/providers/${ID}`,
+  `/invoices/${ID}`,
+  `/company-payouts/${ID}`,
+  `/payouts/${ID}`,
+  `/admin/review/${ID}`,
+  "/admin/providers",
+].map((pattern) => new RegExp(`^${pattern}$`));
 
 export const NOTIFICATIONS_PATH = "/notifications";
 
 export function notificationPath(data: Record<string, unknown> | null | undefined): string {
-  const id = (key: string) => {
-    const value = data?.[key];
-    return typeof value === "string" && ID.test(value) ? value : null;
-  };
-  switch (data?.kind) {
-    case "cleanup_confirm_needed":
-    case "cleanup_verified":
-    case "cleanup_report_cleaned":
-    case "cleanup_rejected": {
-      const cleanupId = id("cleanupId");
-      if (cleanupId) return `/cleanup/${cleanupId}`;
-      break;
-    }
-  }
-  // A kind this build does not know yet: its URL, if it is one of the known shapes.
   const url = data?.url;
-  if (typeof url === "string" && /^\/cleanup\/[\w-]{1,64}$/.test(url)) return url;
+  if (typeof url === "string" && ALLOWED.some((pattern) => pattern.test(url))) return url;
+  // Older cleanup notices carry only the id.
+  const cleanupId = data?.cleanupId;
+  if (typeof cleanupId === "string" && new RegExp(`^${ID}$`).test(cleanupId)) return `/cleanup/${cleanupId}`;
   return NOTIFICATIONS_PATH;
 }
 

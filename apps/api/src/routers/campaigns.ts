@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { adminProcedure, fail, protectedProcedure, publicProcedure, router } from "../lib/trpc";
+import { notifyAdminsCampaignSubmitted, notifyCampaignReviewed } from "../services/notices";
 import { assertTeamOrganizer } from "../services/teams";
 
 const id = z.string().min(1).max(64);
@@ -120,7 +121,9 @@ export const campaignsRouter = router({
   submit: protectedProcedure.input(revision).mutation(async ({ ctx, input }) => {
     const c = await load(ctx.db, input.id); await assertTeamOrganizer(ctx.db, c.teamId, ctx.user.id);
     if (c.status !== "draft" && c.status !== "rejected") fail("CONFLICT", "campaign_changed");
-    return change(ctx.db, c, input.version, ctx.user.id, "submitted", { status: "submitted" }, sql`${organizerGuard(c.teamId, ctx.user.id)} AND ${plannedGuard(c.cleanupId, c.teamId)}`);
+    const result = await change(ctx.db, c, input.version, ctx.user.id, "submitted", { status: "submitted" }, sql`${organizerGuard(c.teamId, ctx.user.id)} AND ${plannedGuard(c.cleanupId, c.teamId)}`);
+    notifyAdminsCampaignSubmitted(ctx, c.id, ctx.user.id);
+    return result;
   }),
   withdraw: protectedProcedure.input(revision.extend({ note: z.string().trim().min(5).max(500) })).mutation(async ({ ctx, input }) => {
     const c = await load(ctx.db, input.id); await assertTeamOrganizer(ctx.db, c.teamId, ctx.user.id);
@@ -139,7 +142,9 @@ export const campaignsRouter = router({
     // Recheck reviewer independence and cleanup eligibility inside the write.
     const independent = await ctx.db.get<{ ok: number }>(sql`SELECT CASE WHEN ${independentGuard(c, ctx.user.id)} THEN 1 ELSE 0 END AS ok`);
     if (!independent?.ok) fail("FORBIDDEN", "campaign_own_review");
-    return change(ctx.db, c, input.version, ctx.user.id, input.decision, { status: input.decision },
+    const result = await change(ctx.db, c, input.version, ctx.user.id, input.decision, { status: input.decision },
       sql`${independentGuard(c, ctx.user.id)} AND ${input.decision === "approved" ? plannedGuard(c.cleanupId, c.teamId) : sql`1=1`}`, input.note);
+    notifyCampaignReviewed(ctx, c.id, ctx.user.id);
+    return result;
   }),
 });

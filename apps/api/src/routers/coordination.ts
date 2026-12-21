@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Context } from "../lib/context";
 import { fail, protectedProcedure, publicProcedure, router } from "../lib/trpc";
+import { notifyOfferReviewed, notifyOfferSaved } from "../services/notices";
 
 const cleanupInput = { cleanupId: z.string().min(1) };
 const version = z.number().int().min(0);
@@ -96,6 +97,7 @@ export const coordinationRouter = router({
       where: eq(cleanupHelpOffers.version, input.version),
     }).returning({ id: cleanupHelpOffers.id });
     if (!offer) fail("CONFLICT", "coordination_changed");
+    notifyOfferSaved(ctx, offer.id, ctx.user.id);
     return offer;
   }),
 
@@ -124,6 +126,7 @@ export const coordinationRouter = router({
           input.decision === "accepted" ? eq(cleanupHelpOffers.status, "offered") : inArray(cleanupHelpOffers.status, ["offered", "accepted"])))
         .returning({ id: cleanupHelpOffers.id });
       if (!updated.length) fail("CONFLICT", "coordination_changed");
+      notifyOfferReviewed(ctx, offer.id, ctx.user.id);
       return { ok: true };
     }),
 

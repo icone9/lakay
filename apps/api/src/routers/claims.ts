@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import { mediaUrl } from "../lib/config";
 import { adminProcedure, fail, protectedProcedure, router } from "../lib/trpc";
+import { notifyAdminsClaimSubmitted, notifyClaimReviewed } from "../services/notices";
 import { assertTeamOrganizer } from "../services/teams";
 import { canReadClaim, claimHistory, claimIndependentGuard, claimOrganizerGuard, claimReadGuard, loadClaim, recipientsGuard, updateClaim, verifiedClaimGuard } from "../services/claims";
 
@@ -97,9 +98,11 @@ export const claimsRouter = router({
     const expense = c.budget[claim.budgetIndex]!.category === 'expense';
     if (expense && !await ctx.db.get(sql`SELECT id FROM claim_receipts WHERE claim_id=${claim.id} LIMIT 1`)) fail("BAD_REQUEST","claim_receipt_required");
     if (!await ctx.db.get(sql`SELECT 1 WHERE ${verifiedClaimGuard(c)}`)) fail("CONFLICT","claim_evidence_required");
-    return updateClaim(ctx.db,claim,input.version,ctx.user.id,'submitted',{status:'submitted'},
+    const result = await updateClaim(ctx.db,claim,input.version,ctx.user.id,'submitted',{status:'submitted'},
       sql`${claimOrganizerGuard(c.teamId,ctx.user.id)} AND ${verifiedClaimGuard(c)} AND ${recipientsGuard(c,claim.allocations,!expense)}
       AND (${!expense} OR EXISTS (SELECT 1 FROM claim_receipts WHERE claim_id=${claim.id}))`);
+    notifyAdminsClaimSubmitted(ctx,claim.id,ctx.user.id);
+    return result;
   }),
   reviewQueue: adminProcedure.input(z.object({ accountId:id,cursor:id.optional() })).query(async ({ctx,input}) => {
     account(ctx.user.id,input.accountId);
@@ -125,9 +128,11 @@ export const claimsRouter = router({
       if(sum(approvedAllocations)<=0) fail("BAD_REQUEST","claim_approval_invalid");
     }
     const expense=c.budget[claim.budgetIndex]!.category==='expense';
-    return updateClaim(ctx.db,claim,input.version,ctx.user.id,input.decision,{status:input.decision,approvedAllocations,approvedMinor:sum(approvedAllocations)},
+    const result = await updateClaim(ctx.db,claim,input.version,ctx.user.id,input.decision,{status:input.decision,approvedAllocations,approvedMinor:sum(approvedAllocations)},
       sql`${claimIndependentGuard(claim,c,ctx.user.id)} AND ${input.decision==='approved'
         ? sql`${verifiedClaimGuard(c)} AND ${recipientsGuard(c,claim.allocations,!expense)} AND (${!expense} OR EXISTS (SELECT 1 FROM claim_receipts WHERE claim_id=${claim.id}))`
         : sql`1=1`}`,input.note);
+    notifyClaimReviewed(ctx,claim.id,ctx.user.id);
+    return result;
   }),
 });

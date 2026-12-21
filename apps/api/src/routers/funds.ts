@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, publicProcedure, fail, router } from "../lib/trpc";
+import { notifyFundPayoutSent } from "../services/notices";
 import { assertTeamOrganizer } from "../services/teams";
 import { canReadClaim, loadClaim, verifiedClaimGuard } from "../services/claims";
 import { availableFunds, fundBalance, fundHistory, fundScope, isUniqueConflict, loadPayout, referenceKey, remainingAllocation } from "../services/funds";
@@ -139,7 +140,7 @@ export const fundsRouter=router({
         history:[...p.history,fundHistory(input.version+1,ctx.user.id,'sent',input.note)]})
         .where(and(eq(manualPayouts.id,p.id),eq(manualPayouts.version,input.version),eq(manualPayouts.status,'draft'),sql`EXISTS (SELECT 1 FROM payment_proofs WHERE payout_id=${p.id})
           AND NOT EXISTS (SELECT 1 FROM fund_contributions WHERE method=${input.method} AND provider_key=${providerKey} AND reference_key=${refKey} AND status='recorded')`)).returning({id:manualPayouts.id});
-      if(!rows.length) fail('CONFLICT','fund_changed'); return rows[0]!;
+      if(!rows.length) fail('CONFLICT','fund_changed'); notifyFundPayoutSent(ctx,p.id,ctx.user.id); return rows[0]!;
     } catch(e) {if(isUniqueConflict(e)) fail('CONFLICT','fund_duplicate_reference');throw e;}
   }),
   respond:protectedProcedure.input(revision.extend({decision:z.enum(['confirmed','disputed']),note:z.string().trim().max(700).default('')})).mutation(async({ctx,input})=>{

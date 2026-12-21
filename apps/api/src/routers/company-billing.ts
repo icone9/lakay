@@ -6,6 +6,7 @@ import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { z } from 'zod';
 import { adminProcedure, protectedProcedure, router, fail } from '../lib/trpc';
+import { notifyAdminsPaymentReported, notifyAdminsPayoutRequested, notifyCompanyPayoutChanged, notifyInvoiceChanged, notifyPaymentReviewed } from '../services/notices';
 import { referenceKey, isUniqueConflict } from '../services/funds';
 import { availableCompany, billingEvent, canReadInvoice, companyBalance, current, documentIds, loadCompanyPayout, loadInvoice, loadPayment, loadPickup, providerReady } from '../services/company-billing';
 const id=z.string().min(1).max(64),version=z.number().int().positive(),amount=z.number().int().min(1).max(100_000_000);
@@ -51,7 +52,7 @@ export const companyBillingRouter=router({
       AND NOT EXISTS(SELECT 1 FROM company_invoices WHERE request_id=${r.id} AND status!='void' AND period_start<${end} AND period_end>${input.periodStart})
       AND NOT EXISTS(SELECT 1 FROM company_invoices WHERE request_id=${r.id} AND status IN ('issued','company_accepted','accepted'))
       ON CONFLICT(created_by,client_id) DO NOTHING`);
-    const [created]=await ctx.db.select().from(invoices).where(and(eq(invoices.createdBy,ctx.user.id),eq(invoices.clientId,input.clientId)));if(!created)fail('CONFLICT','billing_unavailable');if(created.requestId!==input.requestId||created.periodStart!==input.periodStart||created.paymentInstructions!==input.paymentInstructions)fail('CONFLICT','billing_changed');return {id:created.id};
+    const [created]=await ctx.db.select().from(invoices).where(and(eq(invoices.createdBy,ctx.user.id),eq(invoices.clientId,input.clientId)));if(!created)fail('CONFLICT','billing_unavailable');if(created.requestId!==input.requestId||created.periodStart!==input.periodStart||created.paymentInstructions!==input.paymentInstructions)fail('CONFLICT','billing_changed');notifyInvoiceChanged(ctx,created.id,ctx.user.id);return {id:created.id};
   }),
   getInvoice:protectedProcedure.input(account.extend({id})).query(async({ctx,input})=>{
     scoped(ctx.user.id,input.accountId);const {i,r,p}=await loadInvoice(ctx.db,input.id);if(!canReadInvoice(ctx.user,i,p))fail('NOT_FOUND','not_found');
@@ -69,7 +70,7 @@ export const companyBillingRouter=router({
     if(i.windows[0]!.startsAt<=Date.now())fail('BAD_REQUEST','billing_deadline');
     const next=i.status==='issued'?'company_accepted':'accepted';
     const rows=await ctx.db.update(invoices).set({status:next,version:i.version+1,history:[...i.history,billingEvent(i.version+1,ctx.user.id,next)]})
-      .where(and(eq(invoices.id,i.id),eq(invoices.version,input.version),eq(invoices.status,i.status),providerReady(i.providerId))).returning({id:invoices.id});if(!rows.length)fail('CONFLICT','billing_changed');return rows[0]!;
+      .where(and(eq(invoices.id,i.id),eq(invoices.version,input.version),eq(invoices.status,i.status),providerReady(i.providerId))).returning({id:invoices.id});if(!rows.length)fail('CONFLICT','billing_changed');notifyInvoiceChanged(ctx,i.id,ctx.user.id);return rows[0]!;
   }),
   voidInvoice:protectedProcedure.input(revision.extend({note})).mutation(async({ctx,input})=>{
     const {i,p}=await loadInvoice(ctx.db,input.id);if(!canReadInvoice(ctx.user,i,p))fail('NOT_FOUND','not_found');current(i.version,input.version);
@@ -82,7 +83,7 @@ export const companyBillingRouter=router({
     const prior=(await ctx.db.select().from(payments).where(and(eq(payments.recordedBy,ctx.user.id),eq(payments.clientId,input.clientId))))[0];
     if(prior){if(prior.invoiceId!==i.id||prior.amountMinor!==input.amountMinor||prior.providerKey!==referenceKey(input.provider)||prior.referenceKey!==referenceKey(input.reference)||prior.method!==input.method||prior.receivedAt.getTime()!==input.paidAt)fail('CONFLICT','billing_changed');return {id:prior.id};}
     if(i.status!=='accepted'||i.windows[0]!.startsAt<=Date.now())fail('CONFLICT','billing_deadline');
-    try {const rows=await ctx.db.insert(payments).values({id:nanoid(),invoiceId:i.id,recordedBy:ctx.user.id,clientId:input.clientId,amountMinor:input.amountMinor,method:input.method,provider:input.provider,providerKey:referenceKey(input.provider),reference:input.reference,referenceKey:referenceKey(input.reference),receivedAt:new Date(input.paidAt),history:[billingEvent(1,ctx.user.id,'reported',input.note)]}).returning({id:payments.id});return rows[0]!;}catch(e){
+    try {const rows=await ctx.db.insert(payments).values({id:nanoid(),invoiceId:i.id,recordedBy:ctx.user.id,clientId:input.clientId,amountMinor:input.amountMinor,method:input.method,provider:input.provider,providerKey:referenceKey(input.provider),reference:input.reference,referenceKey:referenceKey(input.reference),receivedAt:new Date(input.paidAt),history:[billingEvent(1,ctx.user.id,'reported',input.note)]}).returning({id:payments.id});notifyAdminsPaymentReported(ctx,rows[0]!.id,ctx.user.id);return rows[0]!;}catch(e){
       if(isUniqueConflict(e)){const [winner]=await ctx.db.select().from(payments).where(and(eq(payments.recordedBy,ctx.user.id),eq(payments.clientId,input.clientId)));if(winner){if(winner.invoiceId!==i.id||winner.amountMinor!==input.amountMinor||winner.method!==input.method||winner.providerKey!==referenceKey(input.provider)||winner.referenceKey!==referenceKey(input.reference)||winner.receivedAt.getTime()!==input.paidAt)fail('CONFLICT','billing_changed');return {id:winner.id};}}
       return uniqueError(e);}
   }),
@@ -91,7 +92,7 @@ export const companyBillingRouter=router({
     if(pay.status===input.decision)return {id:i.id};current(pay.version,input.version);
     if(await ctx.db.get(sql`SELECT id FROM company_documents WHERE kind='payment' AND target_id=${pay.id} AND uploaded_by=${ctx.user.id}`))fail('FORBIDDEN','billing_independent');
     if(input.decision==='rejected') {
-      const rows=await ctx.db.update(payments).set({status:'rejected',version:pay.version+1,verifiedBy:ctx.user.id,history:[...pay.history,billingEvent(pay.version+1,ctx.user.id,'rejected',input.note)]}).where(and(eq(payments.id,pay.id),eq(payments.version,input.version),eq(payments.status,'reported'))).returning({id:payments.id});if(!rows.length)fail('CONFLICT','billing_changed');return {id:i.id};
+      const rows=await ctx.db.update(payments).set({status:'rejected',version:pay.version+1,verifiedBy:ctx.user.id,history:[...pay.history,billingEvent(pay.version+1,ctx.user.id,'rejected',input.note)]}).where(and(eq(payments.id,pay.id),eq(payments.version,input.version),eq(payments.status,'reported'))).returning({id:payments.id});if(!rows.length)fail('CONFLICT','billing_changed');notifyPaymentReviewed(ctx,pay.id,ctx.user.id);return {id:i.id};
     }
     if(!input.confirmedReceipt)fail('BAD_REQUEST','billing_verify_check');
     if(i.status!=='accepted'||i.windows[0]!.startsAt<=Date.now())fail('BAD_REQUEST','billing_deadline');
@@ -108,7 +109,7 @@ export const companyBillingRouter=router({
         SELECT ?||'-'||json_extract(w.value,'$.date'),i.id,json_extract(w.value,'$.date'),json_extract(w.value,'$.startsAt'),json_extract(w.value,'$.endsAt'),json_extract(w.value,'$.grossMinor'),json_extract(w.value,'$.companyMinor'),?
         FROM company_invoices i,json_each(i.windows) w WHERE i.id=? AND i.status='paid' AND i.verified_payment_id=? ON CONFLICT(invoice_id,local_date) DO NOTHING`).bind(i.id,JSON.stringify([billingEvent(1,ctx.user.id,'scheduled')]),i.id,pay.id),
     ]);}catch(e){return uniqueError(e);}
-    const [done]=await ctx.db.select().from(payments).where(eq(payments.id,pay.id));if(done?.status!=='verified')fail('CONFLICT','billing_unavailable');return {id:i.id};
+    const [done]=await ctx.db.select().from(payments).where(eq(payments.id,pay.id));if(done?.status!=='verified')fail('CONFLICT','billing_unavailable');notifyPaymentReviewed(ctx,pay.id,ctx.user.id);return {id:i.id};
   }),
   reversePayment:adminProcedure.input(revision.extend({note})).mutation(async({ctx,input})=>{
     const {payment:pay,i,p}=await loadPayment(ctx.db,input.id);independent(ctx.user.id,i.customerId,p.ownerId);
@@ -161,7 +162,7 @@ export const companyBillingRouter=router({
     await ctx.db.run(sql`INSERT INTO company_payouts (id,provider_id,recipient_id,created_by,client_id,amount_minor,history)
       SELECT ${nanoid()},${p.id},${p.ownerId},${ctx.user.id},${input.clientId},${input.amountMinor},${JSON.stringify([billingEvent(1,ctx.user.id,'requested',input.note)])}
       WHERE ${providerReady(p.id)} AND ${availableCompany(p.id)}>=${input.amountMinor} ON CONFLICT(created_by,client_id) DO NOTHING`);
-    const [row]=await ctx.db.select().from(payouts).where(and(eq(payouts.createdBy,ctx.user.id),eq(payouts.clientId,input.clientId)));if(!row)fail('CONFLICT','billing_insufficient');if(row.providerId!==p.id||row.amountMinor!==input.amountMinor)fail('CONFLICT','billing_changed');return {id:row.id};
+    const [row]=await ctx.db.select().from(payouts).where(and(eq(payouts.createdBy,ctx.user.id),eq(payouts.clientId,input.clientId)));if(!row)fail('CONFLICT','billing_insufficient');if(row.providerId!==p.id||row.amountMinor!==input.amountMinor)fail('CONFLICT','billing_changed');notifyAdminsPayoutRequested(ctx,row.id,ctx.user.id);return {id:row.id};
   }),
   getPayout:protectedProcedure.input(account.extend({id})).query(async({ctx,input})=>{
     scoped(ctx.user.id,input.accountId);const p=await loadCompanyPayout(ctx.db,input.id);if(ctx.user.role!=='admin'&&ctx.user.id!==p.recipientId)fail('NOT_FOUND','not_found');
@@ -170,13 +171,13 @@ export const companyBillingRouter=router({
   reviewPayout:adminProcedure.input(revision.extend({action:z.enum(['approved','rejected','cancelled']),note})).mutation(async({ctx,input})=>{
     const p=await loadCompanyPayout(ctx.db,input.id);current(p.version,input.version);if(ctx.user.id===p.recipientId||input.action==='approved'&&ctx.user.id===p.createdBy)fail('FORBIDDEN','billing_independent');
     const rows=await ctx.db.update(payouts).set({status:input.action,approvedBy:input.action==='approved'?ctx.user.id:p.approvedBy,version:p.version+1,history:[...p.history,billingEvent(p.version+1,ctx.user.id,input.action,input.note)]})
-      .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),input.action==='cancelled'?sql`${payouts.status} IN ('requested','approved')`:eq(payouts.status,'requested'),input.action==='approved'?providerReady(p.providerId):sql`1=1`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_changed');return rows[0]!;
+      .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),input.action==='cancelled'?sql`${payouts.status} IN ('requested','approved')`:eq(payouts.status,'requested'),input.action==='approved'?providerReady(p.providerId):sql`1=1`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_changed');notifyCompanyPayoutChanged(ctx,p.id,ctx.user.id);return rows[0]!;
   }),
   markSent:adminProcedure.input(revision.extend({...paymentFields,note})).mutation(async({ctx,input})=>{
     const p=await loadCompanyPayout(ctx.db,input.id);if(ctx.user.id===p.recipientId)fail('FORBIDDEN','billing_independent');
     if(['sent','confirmed','disputed'].includes(p.status)&&p.method===input.method&&p.providerKey===referenceKey(input.provider)&&p.referenceKey===referenceKey(input.reference)&&p.paidAt?.getTime()===input.paidAt)return {id:p.id};current(p.version,input.version);
     try{const rows=await ctx.db.update(payouts).set({status:'sent',method:input.method,provider:input.provider,providerKey:referenceKey(input.provider),reference:input.reference,referenceKey:referenceKey(input.reference),paidAt:new Date(input.paidAt),version:p.version+1,history:[...p.history,billingEvent(p.version+1,ctx.user.id,'sent',input.note)]})
-      .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),eq(payouts.status,'approved'),providerReady(p.providerId),sql`EXISTS(SELECT 1 FROM company_documents WHERE kind='payout' AND target_id=${p.id})`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_evidence');return rows[0]!;}catch(e){return uniqueError(e);}
+      .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),eq(payouts.status,'approved'),providerReady(p.providerId),sql`EXISTS(SELECT 1 FROM company_documents WHERE kind='payout' AND target_id=${p.id})`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_evidence');notifyCompanyPayoutChanged(ctx,p.id,ctx.user.id);return rows[0]!;}catch(e){return uniqueError(e);}
   }),
   payoutNote:adminProcedure.input(revision.extend({note})).mutation(async({ctx,input})=>{
     const p=await loadCompanyPayout(ctx.db,input.id);current(p.version,input.version);if(ctx.user.id===p.recipientId)fail('FORBIDDEN','billing_independent');if(p.history.length>=180)fail('TOO_MANY_REQUESTS','billing_history_limit');

@@ -128,3 +128,12 @@ describe("collection providers and plans", () => {
   });
 
 });
+
+describe("provider notifications", () => {
+  it("asks admins to review a submitted company and tells the owner the decision", async () => {
+    const s = await setup(); await approve(s); await k.settle();
+    const review = k.sent.filter((n) => n.kind === "admin_review_provider");
+    expect(review.map((n) => n.recipients)).toEqual([[s.admin.id]]);
+    expect(k.sent.filter((n) => n.kind === "provider_reviewed")).toMatchObject([{ recipients: [s.owner.id], title: "Konpayi ou apwouve!", path: `/providers/${s.p.id}` }]);
+  });
+});

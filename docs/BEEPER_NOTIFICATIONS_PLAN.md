@@ -1,9 +1,9 @@
 # Notifications through Beeper — plan
 
-**Status:** Phase 1, the first three events of phase 2, and phase 3 (mobile, Android)
-are built. Not yet verified on a real phone: that needs the Firebase file and the Lakay
-Beeper keys. The remaining events of phase 2 are not built. iOS push needs Firebase
-Messaging (`@react-native-firebase/messaging`), since Beeper refuses raw APNs tokens.
+**Status:** All three phases are built: every event below, and the Android app (push,
+inbox, bell). Not yet verified on a real phone: that needs the Firebase file and the Lakay
+Beeper keys. iOS push needs Firebase Messaging (`@react-native-firebase/messaging`), since
+Beeper refuses raw APNs tokens.
 **Date:** 2026-12-21.
 **Model:** KMarkets (`~/code/kmarkets`, see its `docs/BEEPER_MIGRATION_PLAN.md`). Copy its
 patterns, not its business events.
@@ -60,7 +60,12 @@ All texts in Kreyòl, `channels: ["in_app", "push"]`, `actionUrl` to the screen.
 | Coordination offer accepted or declined | `coordination.ts` | Offer author | `offer:{id}:{version}` |
 | Invoice issued, payment recorded, payout made | `company-billing.ts`, `funds.ts` | Customer / provider owner / recipient | `{kind}:{id}:{version}` |
 
-Start with the first three rows: they make verification work. The rest can follow one by one.
+Built as `services/cleanup-notices.ts` (first three rows) and `services/notices.ts` (the
+rest). Admin requests also cover claims and payout requests; decisions go back to the
+provider owner, campaign and claim organizers, and payout recipients. Followed places
+are sent after every mutation from the `place_updates` rows the SQL triggers write,
+tracked by `notification_cursors` (migration `0015`). Starting a cleanup and pickup edits
+are not pushed to followers. No notice includes amounts, references or private notes.
 
 ## Phase 3 — Mobile
 

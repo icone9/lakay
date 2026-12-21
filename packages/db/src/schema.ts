@@ -777,3 +777,12 @@ export const pushDevices = sqliteTable("push_devices", {
   index("push_devices_user_idx").on(t.userId),
 ]);
 export type PushDevice = typeof pushDevices.$inferSelect;
+
+/**
+ * How far a background sender has got through an append-only table, e.g. the last
+ * `place_updates.seq` whose followers were notified. Moved with compare-and-set.
+ */
+export const notificationCursors = sqliteTable("notification_cursors", {
+  name: text("name").primaryKey(),
+  seq: integer("seq").notNull(),
+});

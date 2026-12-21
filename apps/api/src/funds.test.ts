@@ -148,3 +148,20 @@ describe('contributions and manual payouts',()=>{
     expect((await s.balance()).availableMinor).toBe(50000);
   });
 });
+
+describe('campaign, claim and payout notifications',()=>{
+  it('asks admins to review, tells organizers the decision, and asks the recipient to confirm a payout',async()=>{
+    const s=await setup();await s.contribution();const p=await s.reserve();
+    expect((await s.upload(p.id,1)).status).toBe(200);await s.sent(p.id);
+    await s.sent(p.id); // An idempotent retry: no second notice.
+    await kit.settle();
+    const of=(kind:string)=>kit.sent.filter(n=>n.kind===kind);
+    expect(of('admin_review_campaign').map(n=>n.recipients)).toEqual([[s.admin.id]]);
+    expect(of('campaign_reviewed')).toMatchObject([{recipients:[s.owner.id],path:`/campaigns/${s.campaign.id}`}]);
+    expect(of('admin_review_claim').map(n=>n.recipients)).toEqual([[s.admin.id]]);
+    expect(of('claim_reviewed')).toMatchObject([{recipients:[s.owner.id],path:`/claims/${s.claim.id}`}]);
+    expect(of('fund_payout_sent')).toMatchObject([{recipients:[s.owner.id],path:`/payouts/${p.id}`}]);
+    // Nothing about money is written on a lock screen.
+    expect(JSON.stringify(kit.sent)).not.toMatch(/OUT-001|60000|Bank lokal/);
+  });
+});

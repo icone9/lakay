@@ -6,11 +6,21 @@ describe("notificationPath", () => {
   it("opens the cleanup for cleanup notifications", () => {
     for (const kind of ["cleanup_confirm_needed", "cleanup_verified", "cleanup_report_cleaned", "cleanup_rejected"]) {
       expect(notificationPath({ kind, cleanupId: "abc_123-X" })).toBe("/cleanup/abc_123-X");
+      expect(notificationPath({ kind, cleanupId: "abc", url: "/cleanup/abc" })).toBe("/cleanup/abc");
+    }
+  });
+
+  it("opens every screen the API links to", () => {
+    for (const url of ["/report/r1", "/campaigns/c1", "/claims/c1", "/providers/p1", "/invoices/i1",
+      "/company-payouts/p1", "/payouts/p1", "/admin/review/c1", "/admin/providers"]) {
+      expect(notificationPath({ kind: "any", url })).toBe(url);
     }
   });
 
   it("never opens an external or unknown path", () => {
     expect(notificationPath({ kind: "cleanup_verified", cleanupId: "../admin" })).toBe("/notifications");
+    expect(notificationPath({ kind: "any", url: "/admin/review/x/../../funds" })).toBe("/notifications");
+    expect(notificationPath({ kind: "any", url: "/admin/funds" })).toBe("/notifications");
     expect(notificationPath({ kind: "new_kind", url: "https://evil.example" })).toBe("/notifications");
     expect(notificationPath({ kind: "new_kind", url: "//evil.example/cleanup/x" })).toBe("/notifications");
     expect(notificationPath({ kind: "new_kind", url: "/admin" })).toBe("/notifications");

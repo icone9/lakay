@@ -190,3 +190,29 @@ describe("dumping returns", () => {
     expect((await get(null)).items.filter((item) => item.kind === "dumping_returned")).toHaveLength(2);
   });
 });
+
+describe("follower notifications", () => {
+  it("tells followers once about new milestones, but not the people already involved", async () => {
+    const { org, neighbor, admin, id, verify } = await setup();
+    await kit.as(neighbor).following.set({ reportId: id, following: true });
+    await kit.as(admin).following.set({ reportId: id, following: true });
+    await kit.as(org).following.set({ reportId: id, following: true });
+    await kit.settle();
+    kit.sent.length = 0; // The report itself was made before anyone followed.
+    await verify();
+    await kit.settle();
+    const updates = kit.sent.filter((n) => n.kind === "place_update");
+    const bodies = updates.map((n) => n.body);
+    expect(bodies).toContain("Yon netwayaj pwograme kote ou swiv la. Ou ka ofri èd.");
+    expect(bodies).toContain("Kote ou swiv la netwaye epi verifye!");
+    expect(bodies.some((b) => b.includes("kòmanse"))).toBe(false);
+    expect(new Set(updates.map((n) => n.key)).size).toBe(updates.length);
+    for (const n of updates) {
+      expect(n.recipients).not.toContain(org.id); // Organizer of the cleanup.
+      expect(n.path).toBe(`/report/${id}`);
+    }
+    // The admin verified it: not told about their own action, but about the planning.
+    const verified = updates.find((n) => n.body.includes("verifye"))!;
+    expect(verified.recipients).toEqual([neighbor.id]);
+  });
+});
