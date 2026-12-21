@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { collectionPlans, collectionProviders, companyPayments, companyPickups, paymentAttempts } from "@lakay/db";
+import { cleanupCampaigns, collectionPlans, collectionProviders, companyPayments, companyPickups, fundContributions, paymentAttempts } from "@lakay/db";
+import { eq } from "drizzle-orm";
 import { haitiDate } from "@lakay/db/recurrence";
 import { createApp } from "./app";
 import type { Services } from "./lib/context";
@@ -180,5 +181,60 @@ describe("online invoice payment through Icone Pay", () => {
     expect((await s.read()).status).toBe("paid");
     // The development gateway has no webhook endpoint.
     expect((await app(dev).request("/api/webhooks/icone-pay", { method: "POST", body: "{}" })).status).toBe(404);
+  });
+});
+
+describe("online donations through Icone Pay", () => {
+  async function campaignSetup() {
+    const owner = await k.makeUser("owner"), admin = await k.makeUser("admin", "admin"), donor = await k.makeUser("donor");
+    const team = await k.as(owner).teams.create({ name: "Ekip Delmas", communityId: "delmas", clientId: "funds-team" });
+    const cleanup = await k.as(owner).cleanups.create({ teamId: team.id, title: "Netwaye mache a", lat: 18.54, lng: -72.3, startsAt: Date.now() + 60000 });
+    const campaign = await k.as(owner).campaigns.create({ cleanupId: cleanup.id, title: "Kanpay tès la", description: "Yon kanpay pou travay verifye.", completionCriteria: "Foto anvan/apre ak prèv fatra yo ale.", budget: [{ category: "compensation", label: "Travay ekip la", amountMinor: 200000, recipient: "Ekip Delmas" }] });
+    await k.as(owner).campaigns.submit({ ...campaign, version: 1 });
+    return { owner, admin, donor, campaign, approve: () => k.as(admin).campaigns.review({ ...campaign, version: 2, decision: "approved", note: "Bidjè a rezonab." }) };
+  }
+
+  it("records a donation to an approved campaign's fund and thanks the donor", async () => {
+    const s = await campaignSetup();
+    const d = k.as(s.donor);
+    await expect(d.payments.startContribution({ campaignId: s.campaign.id, amountMinor: 50000, donorName: "Mari" })).rejects.toThrow("fund_campaign_required");
+    await s.approve();
+    await expect(d.payments.startContribution({ campaignId: s.campaign.id, amountMinor: 4999, donorName: "" })).rejects.toThrow();
+    const { attemptId } = await d.payments.startContribution({ campaignId: s.campaign.id, amountMinor: 50000, donorName: "  Mari  " });
+    expect(k.gateway.checkouts.at(-1)).toMatchObject({ amountMinor: 50000, label: "Lakay: Kanpay tès la" });
+
+    confirmAtGateway(attemptId, "gift-1", 50000);
+    expect((await webhook(success(attemptId, "gift-1", 500))).status).toBe(200);
+    expect((await webhook(success(attemptId, "gift-1", 500))).status).toBe(200);
+    const rows = await k.db.select().from(fundContributions);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ campaignId: s.campaign.id, recordedBy: s.donor.id, amountMinor: 50000, donorName: "Mari", method: "online", reference: "gift-1", status: "recorded" });
+    expect((await k.as(null).funds.publicBalance({ campaignId: s.campaign.id })).receivedMinor).toBe(50000);
+    expect((await d.payments.attempt({ id: attemptId })).status).toBe("paid");
+    await vi.waitFor(() => {
+      expect(k.sent.find((n) => n.kind === "contribution_thanks")?.recipients).toEqual([s.donor.id]);
+      expect(k.sent.find((n) => n.kind === "contribution_received")?.recipients).toEqual([s.owner.id]);
+    });
+    expect(JSON.stringify(k.sent.filter((n) => n.kind.startsWith("contribution")))).not.toMatch(/500|Mari|gift-1/);
+  });
+
+  it("takes donations for Lakay operations, and can't forge an online donation", async () => {
+    const s = await campaignSetup();
+    const { attemptId } = await k.as(s.donor).payments.startContribution({ campaignId: null, amountMinor: 10000 });
+    confirmAtGateway(attemptId, "gift-ops", 10000);
+    expect((await webhook(success(attemptId, "gift-ops", 100))).status).toBe(200);
+    expect(await k.db.select().from(fundContributions)).toEqual([expect.objectContaining({ campaignId: null, donorName: "", amountMinor: 10000 })]);
+    await expect(k.db.insert(fundContributions).values({ campaignId: null, recordedBy: s.donor.id, clientId: "forged-gift", amountMinor: 10000, method: "online", provider: "Icone Pay", providerKey: "icone pay", reference: "forged", referenceKey: "forged", receivedAt: new Date(), history: [] })).rejects.toThrow();
+  });
+
+  it("keeps a donation whose campaign closed before the money landed", async () => {
+    const s = await campaignSetup();
+    await s.approve();
+    const { attemptId } = await k.as(s.donor).payments.startContribution({ campaignId: s.campaign.id, amountMinor: 20000 });
+    await k.db.update(cleanupCampaigns).set({ status: "withdrawn" }).where(eq(cleanupCampaigns.id, s.campaign.id));
+    confirmAtGateway(attemptId, "gift-late", 20000);
+    expect((await webhook(success(attemptId, "gift-late", 200))).status).toBe(200);
+    expect(await k.db.select().from(fundContributions)).toHaveLength(0);
+    expect((await k.as(s.admin).payments.unapplied({})).items).toEqual([expect.objectContaining({ purpose: "contribution", orderId: "gift-late", note: "not_payable" })]);
   });
 });

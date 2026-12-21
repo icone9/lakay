@@ -1,4 +1,4 @@
-import { collectionRequests, companyInvoices, companyPayments, collectionProviders, paymentAttempts, type Db } from "@lakay/db";
+import { cleanupCampaigns, collectionRequests, companyInvoices, companyPayments, collectionProviders, paymentAttempts, type Db } from "@lakay/db";
 import { and, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { TRPCError } from "@trpc/server";
@@ -7,7 +7,7 @@ import type { NotifyContext } from "../lib/notifications";
 import { attemptIdOf, type Payments } from "../lib/payments";
 import { fail } from "../lib/trpc";
 import { referenceKey } from "./funds";
-import { notifyAdminsPaymentUnapplied, notifyPaymentReviewed, notifyPaymentUnapplied } from "./notices";
+import { notifyAdminsPaymentUnapplied, notifyContributionReceived, notifyPaymentReviewed, notifyPaymentUnapplied } from "./notices";
 
 /**
  * Money in through Icone Pay (docs/ICONE_PAY_PLAN.md).
@@ -28,6 +28,10 @@ export const PENDING_MS = 30 * 60_000;
 export const DEADLINE_MARGIN_MS = 30 * 60_000;
 
 export const PROVIDER_NAME = "Icone Pay";
+/** The attempt target for a contribution to Lakay operations (no campaign). */
+export const OPERATIONS = "lakay";
+/** Online donations: 50 HTG to 1 000 000 HTG, in centimes. */
+export const MIN_CONTRIBUTION = 5_000, MAX_CONTRIBUTION = 100_000_000;
 const SYSTEM = "system";
 
 type Ctx = NotifyContext & { db: Db; config: Config; payments?: Payments };
@@ -80,6 +84,33 @@ export async function startInvoicePayment(ctx: Ctx, userId: string, invoiceId: s
   return { attemptId, url };
 }
 
+/** A donation to an approved campaign's fund, or to Lakay operations (campaignId null). */
+export async function startContribution(ctx: Ctx, userId: string, input: { campaignId: string | null; amountMinor: number; donorName: string }) {
+  const payments = ctx.payments;
+  if (!payments) fail("BAD_REQUEST", "payments_unavailable");
+  if (!Number.isInteger(input.amountMinor) || input.amountMinor < MIN_CONTRIBUTION || input.amountMinor > MAX_CONTRIBUTION) fail("BAD_REQUEST", "fund_online_amount");
+  let label = "Lakay: kontribisyon pou operasyon yo";
+  if (input.campaignId) {
+    const [c] = await ctx.db.select().from(cleanupCampaigns).where(eq(cleanupCampaigns.id, input.campaignId));
+    if (!c || c.status !== "approved") fail("CONFLICT", "fund_campaign_required");
+    label = `Lakay: ${c.title}`.slice(0, 120);
+  }
+  const attemptId = nanoid();
+  await ctx.db.insert(paymentAttempts).values({
+    id: attemptId, purpose: "contribution", targetId: input.campaignId ?? OPERATIONS, payerId: userId,
+    amountMinor: input.amountMinor, targetVersion: 1, donorName: input.donorName.trim().slice(0, 80),
+  });
+  const back = (result: string) => `${ctx.config.APP_URL}/pay/return/${attemptId}?result=${result}`;
+  let url: string;
+  try { url = await payments.checkout({ attemptId, amountMinor: input.amountMinor, label, successUrl: back("success"), cancelUrl: back("cancel") }); }
+  catch {
+    await ctx.db.update(paymentAttempts).set({ status: "failed", note: "checkout_refused" }).where(eq(paymentAttempts.id, attemptId));
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "payments_unavailable" });
+  }
+  await ctx.db.update(paymentAttempts).set({ checkoutUrl: url }).where(eq(paymentAttempts.id, attemptId));
+  return { attemptId, url };
+}
+
 export type SettleResult = "paid" | "unapplied" | "failed" | "refunded" | "started" | "ignored";
 
 /**
@@ -97,6 +128,7 @@ export async function settleAttempt(ctx: Ctx, attemptId: string, orderId: string
   }
   if (currency.toLowerCase() !== "htg" || amountMinor !== a.amountMinor) return keepUnapplied(ctx, a, orderId, "amount_mismatch");
   if (a.purpose === "invoice") return settleInvoice(ctx, a, orderId);
+  if (a.purpose === "contribution") return settleContribution(ctx, a, orderId);
   return keepUnapplied(ctx, a, orderId, "purpose_unavailable");
 }
 
@@ -144,6 +176,34 @@ async function settleInvoice(ctx: Ctx, a: typeof paymentAttempts.$inferSelect, o
   }
   const [done] = await ctx.db.select().from(paymentAttempts).where(eq(paymentAttempts.id, a.id));
   if (done?.status === "paid") notifyPaymentReviewed(ctx, payId, SYSTEM);
+  else if (done?.status === "unapplied") { notifyAdminsPaymentUnapplied(ctx, a.id); notifyPaymentUnapplied(ctx, a.id); }
+  return done?.status ?? "ignored";
+}
+
+async function settleContribution(ctx: Ctx, a: typeof paymentAttempts.$inferSelect, orderId: string): Promise<SettleResult> {
+  const campaignId = a.targetId === OPERATIONS ? null : a.targetId;
+  const now = Date.now(), entryId = nanoid(), c = ctx.db.$client;
+  const history = JSON.stringify([{ version: 1, actorId: SYSTEM, action: "recorded", note: "", at: now }]);
+  try {
+    await c.batch([
+      c.prepare(`UPDATE payment_attempts SET order_id=?, updated_at=? WHERE id=? AND status IN ('started','failed') AND (order_id IS NULL OR order_id=?)`).bind(orderId, now, a.id, orderId),
+      // Only while the campaign still takes money; otherwise the attempt becomes 'unapplied'.
+      c.prepare(`INSERT INTO fund_contributions (id,campaign_id,recorded_by,client_id,amount_minor,donor_name,method,provider,provider_key,reference,reference_key,received_at,history)
+        SELECT ?,?,?,?,?,?,'online',?,?,?,?,?,? WHERE (? IS NULL OR EXISTS(SELECT 1 FROM cleanup_campaigns WHERE id=? AND status='approved'))`)
+        .bind(entryId, campaignId, a.payerId, a.id, a.amountMinor, a.donorName, PROVIDER_NAME, referenceKey(PROVIDER_NAME), orderId, referenceKey(orderId), now, history, campaignId, campaignId),
+      c.prepare(`UPDATE payment_attempts SET
+          status=CASE WHEN EXISTS(SELECT 1 FROM fund_contributions WHERE id=?) THEN 'paid' ELSE 'unapplied' END,
+          result_id=CASE WHEN EXISTS(SELECT 1 FROM fund_contributions WHERE id=?) THEN ? ELSE NULL END,
+          note=CASE WHEN EXISTS(SELECT 1 FROM fund_contributions WHERE id=?) THEN '' ELSE 'not_payable' END,
+          updated_at=? WHERE id=? AND status IN ('started','failed') AND order_id=?`).bind(entryId, entryId, entryId, entryId, now, a.id, orderId),
+    ]);
+  } catch (e) {
+    const [after] = await ctx.db.select().from(paymentAttempts).where(eq(paymentAttempts.id, a.id));
+    if (after && after.status !== "started" && after.status !== "failed") return after.orderId === orderId ? after.status : keepUnapplied(ctx, after, orderId, "duplicate_order");
+    throw e;
+  }
+  const [done] = await ctx.db.select().from(paymentAttempts).where(eq(paymentAttempts.id, a.id));
+  if (done?.status === "paid") notifyContributionReceived(ctx, entryId);
   else if (done?.status === "unapplied") { notifyAdminsPaymentUnapplied(ctx, a.id); notifyPaymentUnapplied(ctx, a.id); }
   return done?.status ?? "ignored";
 }

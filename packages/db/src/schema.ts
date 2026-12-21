@@ -460,7 +460,7 @@ export const fundContributions = sqliteTable("fund_contributions", {
   clientId: text("client_id").notNull(),
   amountMinor: integer("amount_minor").notNull(),
   donorName: text("donor_name").notNull().default(""),
-  method: text("method", { enum: ["cash", "bank", "mobile_money", "other"] }).notNull(),
+  method: text("method", { enum: ["cash", "bank", "mobile_money", "other", "online"] }).notNull(),
   provider: text("provider").notNull(),
   providerKey: text("provider_key").notNull(),
   reference: text("reference").notNull(),
@@ -804,6 +804,8 @@ export const paymentAttempts = sqliteTable("payment_attempts", {
   orderId: text("order_id"),
   status: text("status", { enum: ["started", "paid", "failed", "unapplied", "refunded"] }).notNull().default("started"),
   resultId: text("result_id"),
+  /** Contributions only: the name the donor chose to give ('' = anonymous). Private. */
+  donorName: text("donor_name").notNull().default(""),
   note: text("note").notNull().default(""),
   resolvedBy: text("resolved_by").references(() => users.id),
   createdAt: createdAt(),

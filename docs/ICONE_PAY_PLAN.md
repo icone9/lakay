@@ -2,7 +2,7 @@
 
 **Status:** Phase 1 (invoice payments, API) built and tested against a fake gateway; not
 yet run against Icone Pay's test endpoint (needs Lakay's keys). Phase 2 (mobile) built;
-not yet tried on a phone. Phases 3–5 to do.
+not yet tried on a phone. Phase 3 (online donations) built. Phases 4–5 to do.
 **Date:** 2026-12-21.
 **Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
 subscription management go through Icone Pay. Cash and bank stay possible as a manual
@@ -141,17 +141,25 @@ New error codes for the app's strings: `billing_online_pending`, `billing_paymen
   list (history), the paid-period status and **Anile** were already there.
 - `app/pay/[id].tsx`: where `lakay://pay/…` lands if the app is opened by the link itself.
 
-## Phase 3 — Online donations
+## Phase 3 — Online donations — built
 
-- `funds.startContribution({ campaignId | null, amountMinor, donorName?, anonymous })`:
-  - signed-in users
-  - amount 50 – 1 000 000 HTG
-  - the campaign must be `approved`
-- Settlement inserts `fund_contributions` with `method: "online"`, `recordedBy: payer`,
-  `reference: orderId`. A thank-you notification goes to the donor, and a notice to the
-  campaign's team.
-- Mobile: **Bay yon kontribisyon** on the campaign page and the public fund card.
-- Admin `recordContribution` stays for cash.
+- `payments.startContribution({ campaignId | null, amountMinor, donorName })`:
+  - any signed-in user
+  - 50 – 1 000 000 HTG
+  - the campaign must be `approved`; `null` gives to Lakay operations (attempt target
+    `lakay`)
+  - The donor's name (optional, private) is kept on the attempt.
+- **Settlement** inserts `fund_contributions` with `method: "online"`, `recordedBy: donor`,
+  `reference: orderId`, only while the campaign is still approved; otherwise the money is
+  `unapplied` for a refund.
+  - Migration `0017` adds a trigger: an online contribution needs its matching attempt.
+- **Notices:** `contribution_thanks` goes to the donor, and `contribution_received` to the
+  team's owner and organizers. Neither carries an amount or a name.
+- **Mobile:**
+  - The campaign fund card (`CampaignBalance`) has **Bay ak MonCash**; signed-out
+    visitors are sent to sign in first.
+  - `app/give.tsx` (Sipòte Lakay, linked from the profile) gives to operations.
+- The admin `recordContribution` stays for cash and bank gifts.
 
 ## Phase 4 — MonCash payouts
 

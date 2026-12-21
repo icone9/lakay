@@ -9,6 +9,7 @@ import { useI18n } from "~/lib/i18n";
 import { newClientId } from "~/lib/queue-policy";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
+import { GiveOnline } from "~/components/online-payment";
 
 export type PaymentDetails = { method: "cash" | "bank" | "mobile_money" | "other"; provider: string; reference: string; date: string; time: string };
 export function initialPaymentDetails(): PaymentDetails {
@@ -46,6 +47,7 @@ export function CampaignBalance({ campaignId, accountId, canManage }: { campaign
   return <Section title={t("funds.campaignTitle")}>
     {query.isPending ? <Loading /> : null}{query.error ? <Notice tone="red">{errorText(query.error)}</Notice> : null}
     {query.data ? <BalanceSummary value={query.data} /> : null}
+    {query.data ? <View className="gap-3"><Text className="font-display text-[22px] text-ink">{t("funds.give")}</Text><Body muted>{t("funds.giveHint")}</Body><GiveOnline campaignId={campaignId} signedIn={Boolean(accountId)} returnTo={`/campaigns/${campaignId}`} onSettled={() => query.refetch()} /></View> : null}
     {accountId && (canManage || me.data?.role === "admin") ? <Button small variant="secondary" label={t("funds.openAccount")} onPress={() => router.push(`/funds/${campaignId}`)} /> : null}
     <Button small variant="ghost" label={t("teams.refresh")} onPress={() => { void query.refetch(); }} />
   </Section>;

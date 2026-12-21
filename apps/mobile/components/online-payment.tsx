@@ -2,6 +2,7 @@ import * as WebBrowser from "expo-web-browser";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { parseClaimAmount } from "~/components/claim-form";
 import { companyMoney } from "~/components/company-billing";
 import { Body, Button, Card, Field, Loading, Notice, Section, Text } from "~/components/ui";
 import { useI18n } from "~/lib/i18n";
@@ -55,17 +56,41 @@ export function useOnlinePayment(onSettled?: () => unknown) {
     await watch(attempt.attemptId, returned);
   }
 
-  return { state, error, pay, watch, busy: state === "opening" || state === "waiting" };
+  return { state, error, pay, watch, reset: () => { setState("idle"); setError(null); }, busy: state === "opening" || state === "waiting" };
 }
 
 const TONE: Record<PayState, "green" | "red" | "amber" | "blue"> = {
   idle: "blue", opening: "blue", waiting: "blue", paid: "green", unapplied: "amber", failed: "red", cancelled: "amber", timeout: "amber",
 };
 
-export function PaymentState({ state }: { state: PayState }) {
+export function PaymentState({ state, gift = false }: { state: PayState; gift?: boolean }) {
   const { t } = useI18n();
   if (state === "idle") return null;
-  return <Notice tone={TONE[state]}>{t(`billing.pay.${state}`)}</Notice>;
+  return <Notice tone={TONE[state]}>{gift ? t(`funds.gift.${state}`) : t(`billing.pay.${state}`)}</Notice>;
+}
+
+/**
+ * A donation through Icone Pay: to an approved campaign's fund, or to Lakay operations
+ * (`campaignId` null). Signed-out visitors are sent to sign in first.
+ */
+export function GiveOnline({ campaignId, signedIn, returnTo, onSettled }: { campaignId: string | null; signedIn: boolean; returnTo: string; onSettled?: () => unknown }) {
+  const { t } = useI18n();
+  const start = trpc.payments.startContribution.useMutation();
+  const payment = useOnlinePayment(onSettled);
+  const [amount, setAmount] = useState(""), [name, setName] = useState("");
+  if (!signedIn) return <Button label={t("funds.giveSignIn")} variant="lime" onPress={() => router.push({ pathname: "/sign-in", params: { returnTo } })} />;
+  const minor = parseClaimAmount(amount), valid = Number.isInteger(minor) && minor >= 5_000 && minor <= 100_000_000;
+  if (payment.state === "paid") return <View className="gap-3"><PaymentState state="paid" gift /><Button small label={t("funds.giveAgain")} variant="ghost" onPress={() => { setAmount(""); payment.reset(); }} /></View>;
+  return <View className="gap-3">
+    <Field label={t("funds.giveAmount")} value={amount} keyboardType="decimal-pad" maxLength={10} editable={!payment.busy} onChangeText={setAmount} />
+    <Field label={t("funds.giveName")} value={name} maxLength={80} editable={!payment.busy} onChangeText={setName} />
+    <Body muted>{t("funds.giveAnonymous")}</Body>
+    <PaymentState state={payment.state} gift />
+    {payment.error ? <Notice tone="red">{payment.error}</Notice> : null}
+    <Button label={t("funds.givePay")} variant="lime" loading={payment.busy} disabled={!valid || payment.busy}
+      onPress={() => { void payment.pay(() => start.mutateAsync({ campaignId, amountMinor: minor, donorName: name.trim() })); }} />
+    <Body muted>{t("billing.payOnlineHint")}</Body>
+  </View>;
 }
 
 /** The "Peye ak MonCash" button for one invoice, with what happened after. */

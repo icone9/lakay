@@ -2,7 +2,7 @@ import { paymentAttempts } from "@lakay/db";
 import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { adminProcedure, fail, protectedProcedure, router } from "../lib/trpc";
-import { startInvoicePayment } from "../services/online-payments";
+import { MAX_CONTRIBUTION, MIN_CONTRIBUTION, startContribution, startInvoicePayment } from "../services/online-payments";
 
 const id = z.string().min(1).max(64);
 
@@ -11,6 +11,11 @@ export const paymentsRouter = router({
   /** Opens (or reuses) a checkout for the caller's accepted invoice. */
   startInvoice: protectedProcedure.input(z.object({ invoiceId: id })).mutation(({ ctx, input }) =>
     startInvoicePayment(ctx, ctx.user.id, input.invoiceId)),
+
+  /** A donation to an approved campaign, or to Lakay operations (campaignId null). */
+  startContribution: protectedProcedure.input(z.object({
+    campaignId: id.nullable(), amountMinor: z.number().int().min(MIN_CONTRIBUTION).max(MAX_CONTRIBUTION), donorName: z.string().trim().max(80).default(""),
+  })).mutation(({ ctx, input }) => startContribution(ctx, ctx.user.id, input)),
 
   /** What happened to the caller's own checkout (the app polls this after returning). */
   attempt: protectedProcedure.input(z.object({ id })).query(async ({ ctx, input }) => {

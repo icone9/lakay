@@ -10,6 +10,8 @@ const ht = {
   households: householdStrings,
   providers: providerStrings,
   funds: {
+    give: "Bay yon kontribisyon", giveLakay: "Sipòte Lakay", giveLakayHint: "Kontribisyon sa a ede Lakay kontinye travay la: aplikasyon an, verifikasyon ak swivi kominote yo.", giveHint: "Lajan an ale dirèkteman nan fon kanpay sa a. Tout moun ka wè balans lan.", giveAmount: "Montan an HTG (50 – 1 000 000)", giveName: "Non pou montre bay ekip la (opsyonèl)", giveAnonymous: "Kite l vid pou rete anonim.", givePay: "Bay ak MonCash", giveSignIn: "Konekte pou bay yon kontribisyon", giveAgain: "Bay ankò",
+    gift: { opening: "N ap louvri paj peman an…", waiting: "N ap tann konfimasyon MonCash…", paid: "Mèsi anpil! Kontribisyon ou rive.", unapplied: "Nou resevwa lajan an, men kanpay la pa t ka resevwa l ankò. Yon administratè ap kontakte w pou ranbousman an.", failed: "Peman an pa pase. Ou ka eseye ankò.", cancelled: "Peman an pa fèt. Si ou te peye, n ap mete l ajou lè MonCash konfime l.", timeout: "Nou poko resevwa konfimasyon an. L ap parèt poukont li; pa peye ankò." },
     adminTitle: "Kontribisyon ak peman manyèl", campaignTitle: "Lajan kanpay la", operations: "Sipò pou fonksyònman Lakay",
     operationsHint: "Fon sa a apa de lajan netwayaj yo. Isit la se sèlman kontribisyon pou fonksyònman ki anrejistre; depans fonksyònman yo pa jere nan ekran sa a.",
     manualOnly: "Se yon rejis pou lajan ki resevwa oswa peye deyò aplikasyon an. Lakay pa fè transfè lajan otomatik.",
@@ -693,6 +695,7 @@ const ht = {
     billing_deadline:"Premye fenèt la deja kòmanse oswa bòdwo a poko pare pou peman. Revize yon nouvo peryòd; pa peye bòdwo ekspire a.",
     billing_online_pending:"Gen yon peman MonCash k ap fèt pou bòdwo sa a. Tann konfimasyon an anvan ou anrejistre yon lòt peman.",
     billing_payment_exists:"Gen yon peman ki deja anrejistre pou bòdwo sa a.",
+    fund_online_amount:"Yon kontribisyon an liy dwe ant 50 ak 1 000 000 HTG.",
     payments_unavailable:"Peman an liy pa disponib kounye a. Eseye ankò pita.",
     billing_consent:"Se responsab konpayi an ak kliyan an ki dwe dakò nan etap pa yo.",
     billing_full_amount:"Premye vèsyon sa a aksepte yon sèl peman total pou bòdwo a. Pa anrejistre yon peman pasyèl kòm yon peman total.",

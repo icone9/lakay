@@ -1,6 +1,6 @@
 import {
   campaignClaims, cleanupCampaigns, cleanupHelpOffers, cleanupParticipants, cleanups, collectionProviders,
-  companyInvoices, companyPayments, companyPayouts, manualPayouts, notificationCursors, paymentAttempts, placeFollows, placeUpdates, reports, users,
+  companyInvoices, companyPayments, companyPayouts, fundContributions, manualPayouts, notificationCursors, paymentAttempts, teamMembers, teams, placeFollows, placeUpdates, reports, users,
   type Db, type PlaceUpdateKind,
 } from "@lakay/db";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -243,6 +243,30 @@ export function notifyPaymentUnapplied(ctx: Ctx, attemptId: string) {
       title: "Nou resevwa lajan ou", body: "Men nou pa t ka aplike l kounye a. Yon administratè ap kontakte w pou ranbousman an.",
       path: a.purpose === "invoice" ? `/invoices/${a.targetId}` : "/notifications", data: { attemptId: a.id }, key: `payment-unapplied:payer:${a.id}`,
     }, "system");
+  });
+}
+
+/** An online donation landed: thank the donor, and tell the campaign's organizers. */
+export function notifyContributionReceived(ctx: Ctx, contributionId: string) {
+  notify(ctx, async () => {
+    const [f] = await ctx.db.select().from(fundContributions).where(eq(fundContributions.id, contributionId));
+    if (!f || f.status !== "recorded" || f.method !== "online") return [];
+    const [c] = f.campaignId ? await ctx.db.select().from(cleanupCampaigns).where(eq(cleanupCampaigns.id, f.campaignId)) : [];
+    const path: `/${string}` = c ? `/campaigns/${c.id}` : "/notifications";
+    const notices = one({
+      kind: "contribution_thanks", recipients: [f.recordedBy],
+      title: "Mèsi pou kontribisyon ou!", body: c ? `Li ale dirèkteman nan fon kanpay ${c.title}.` : "Li ede Lakay kontinye travay la.",
+      path, data: c ? { campaignId: c.id } : {}, key: `contribution:thanks:${f.id}`,
+    }, "system");
+    if (!c) return notices;
+    const [team] = await ctx.db.select().from(teams).where(eq(teams.id, c.teamId));
+    const organizers = await ctx.db.select({ id: teamMembers.userId }).from(teamMembers)
+      .where(and(eq(teamMembers.teamId, c.teamId), eq(teamMembers.status, "active"), eq(teamMembers.role, "organizer")));
+    return [...notices, ...one({
+      kind: "contribution_received", recipients: [team?.ownerId, ...organizers.map((o) => o.id)],
+      title: "Yon nouvo kontribisyon", body: `Yon moun bay fon kanpay ${c.title} yon kontribisyon.`,
+      path, data: { campaignId: c.id }, key: `contribution:team:${f.id}`,
+    }, f.recordedBy)];
   });
 }
 
