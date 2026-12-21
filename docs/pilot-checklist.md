@@ -77,6 +77,11 @@ independent admin accounts A/B. Keep real OTPs private.
 - [ ] Participant consensus or an independent admin verifies the cleanup once; points are not duplicated.
 - [ ] Rejection records a reason and does not award verification points.
 - [ ] Gallery/impact/team totals and before/after images reflect the result.
+- [ ] Joining asks for notification permission once; refusing still leaves the inbox usable.
+- [ ] After O submits, an unconfirmed participant gets "Konfime ou te la" with the app closed; the tap opens the cleanup.
+- [ ] On verification, O/P1/P2 (except whoever verified) and the reporter are notified once; a rejection reaches O with its reason.
+- [ ] The Home bell shows the unread count; opening an item marks it read; "make all read" clears it.
+- [ ] After sign-out, the phone receives nothing more for that account; signing in as another account moves it.
 
 ## 6. Help, pickup and place updates
 

@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import type { ExpoConfig } from "expo/config";
 
 /**
@@ -15,6 +17,15 @@ if (release) {
     throw new Error("Release EXPO_PUBLIC_API_URL must be a public HTTPS origin without a path, query, or credentials.");
   }
 }
+
+/**
+ * Firebase (FCM) for push on Android. On EAS it is the secret file variable
+ * GOOGLE_SERVICES_JSON (the file is excluded from the upload by .easignore); locally a
+ * google-services.json beside this file, ignored by Git. Without it the app builds and
+ * runs with the inbox but no push.
+ */
+const localGoogleServices = resolve(__dirname, "google-services.json");
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON || (existsSync(localGoogleServices) ? localGoogleServices : undefined);
 
 const config: ExpoConfig = {
   name: "Lakay",
@@ -35,6 +46,7 @@ const config: ExpoConfig = {
     package: "app.lakay",
     versionCode: 1,
     softwareKeyboardLayoutMode: "resize",
+    ...(googleServicesFile ? { googleServicesFile } : {}),
   },
   plugins: [
     "expo-router",

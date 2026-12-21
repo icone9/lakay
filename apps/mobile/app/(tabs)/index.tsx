@@ -7,6 +7,7 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { TeamHomeLink } from "~/components/teams";
 import { FollowingHomeLink } from "~/components/place-following";
+import { NotificationsBell } from "~/components/notifications-bell";
 import { Text } from "~/components/text";
 import {
   Avatar,
@@ -83,6 +84,7 @@ export default function Home() {
           <Text className="text-[13px] text-muted">{t("homeX.hello")}</Text>
           <Text className="text-[17px] font-bold text-ink" numberOfLines={1}>{m?.name}</Text>
         </View>
+        <NotificationsBell />
         <PointsChip points={m?.points ?? 0} onPress={() => router.push("/profile")} />
       </View>
 

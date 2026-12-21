@@ -38,6 +38,7 @@ import { formatDistance, formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { currentPosition } from "~/lib/location";
 import { takePhoto, uploadPhoto } from "~/lib/photos";
+import { requestPushPermission } from "~/lib/push";
 import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
@@ -177,7 +178,11 @@ export default function CleanupDetail() {
       />
     );
   } else if (!v.joined && (c.status === "planned" || c.status === "active")) {
-    action = <Button label={t("cleanup.join")} loading={busy} onPress={() => run(() => join.mutateAsync({ id: c.id }))} />;
+    action = <Button label={t("cleanup.join")} loading={busy} onPress={() => run(async () => {
+      await join.mutateAsync({ id: c.id });
+      // Joining is when notifications start to matter ("confirm you were there").
+      void requestPushPermission().catch(() => undefined);
+    })} />;
   } else if (c.status === "verified") {
     action = (
       <ShareImpactButton title={c.title} people={people} bags={c.bagsCollected ?? 0} beforeUrl={c.beforeUrl} afterUrl={c.afterUrl} />

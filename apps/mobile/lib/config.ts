@@ -17,3 +17,14 @@ export function resolveMediaUrl(url: string | null | undefined): string | undefi
   if (!url) return undefined;
   return url.startsWith("/") ? `${getApiUrl()}${url}` : url;
 }
+
+/**
+ * The Beeper inbox (in-app notifications). Both values are public (publishable), never
+ * the server key. Unset: the notifications screen says notifications are not available
+ * in this build.
+ */
+export function getBeeperInboxConfig(): { projectId: string; publishableKey: string } | null {
+  const projectId = process.env.EXPO_PUBLIC_BEEPER_PROJECT_ID?.trim();
+  const publishableKey = process.env.EXPO_PUBLIC_BEEPER_PUBLISHABLE_KEY?.trim();
+  return projectId && publishableKey ? { projectId, publishableKey } : null;
+}

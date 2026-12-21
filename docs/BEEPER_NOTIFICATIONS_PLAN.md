@@ -1,7 +1,9 @@
 # Notifications through Beeper — plan
 
-**Status:** Phase 1 and the first three events of phase 2 are built (API only, tested
-with a recording notifier). Phase 3 (mobile) and the remaining events are not.
+**Status:** Phase 1, the first three events of phase 2, and phase 3 (mobile, Android)
+are built. Not yet verified on a real phone: that needs the Firebase file and the Lakay
+Beeper keys. The remaining events of phase 2 are not built. iOS push needs Firebase
+Messaging (`@react-native-firebase/messaging`), since Beeper refuses raw APNs tokens.
 **Date:** 2026-12-21.
 **Model:** KMarkets (`~/code/kmarkets`, see its `docs/BEEPER_MIGRATION_PLAN.md`). Copy its
 patterns, not its business events.

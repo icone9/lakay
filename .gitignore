@@ -24,3 +24,5 @@ apps/api/wrangler.production.json
 credentials.json
 backups/
 eas-archive/
+google-services.json
+GoogleService-Info.plist

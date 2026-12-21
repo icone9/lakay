@@ -143,6 +143,16 @@ requests and the `lakay://` auth origin remain supported.
 Run EAS commands from `apps/mobile`. The configured CLI version is 28.2.0 and the
 build profile pins Node 24.22.1 and pnpm 11.22.0 to match this workspace.
 
+Before the first build with notifications, set these in the EAS `preview` and
+`production` environments (never in `eas.json` or Git):
+
+- `GOOGLE_SERVICES_JSON`: a **secret file** variable holding the Firebase
+  `google-services.json` for package `app.lakay`. `.easignore` keeps a local copy out of
+  the upload. Without it the APK builds with the inbox but receives no push.
+- `EXPO_PUBLIC_BEEPER_PROJECT_ID` and `EXPO_PUBLIC_BEEPER_PUBLISHABLE_KEY`: the Lakay
+  Beeper project and its publishable key (never the server key). Without them the
+  notifications screen says they are unavailable.
+
 ```sh
 npx eas-cli@28.2.0 whoami
 npx eas-cli@28.2.0 project:info
