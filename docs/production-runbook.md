@@ -65,7 +65,16 @@ Run from `apps/api`, using secure CLI prompts rather than command-line secret va
 ./node_modules/.bin/wrangler secret put TWILIO_FROM --config wrangler.production.json
 ./node_modules/.bin/wrangler secret put BEEPER_PROJECT_ID --config wrangler.production.json
 ./node_modules/.bin/wrangler secret put BEEPER_SERVER_KEY --config wrangler.production.json
+./node_modules/.bin/wrangler secret put ICONE_PAY_API_KEY --config wrangler.production.json
+./node_modules/.bin/wrangler secret put ICONE_PAY_SIGNING_SECRET --config wrangler.production.json
 ```
+
+Payments go through a **Lakay-only Icone Pay app** (never KMarkets'): its API key and its
+webhook Signing Secret (`whsec_…`, Settings → Integration). Production always uses live
+mode; leave `ICONE_PAY_MODE` unset or `live`. In the Icone Pay dashboard set the webhook
+URL to `https://api.lakay.app/api/webhooks/icone-pay` with the events `payment.success`
+and `payment.failed`. Online money that can't be applied appears in the admin
+`payments.unapplied` queue: refund it in the Icone Pay dashboard, then mark it refunded.
 
 Generate a new random authentication secret of at least 32 characters, store it in
 the operator's password manager, and use production Twilio credentials and a sender
@@ -105,7 +114,7 @@ Generate public reference data from the source constants, without reading local 
 ```
 
 Never run the demo seed against production or import a full local database. All
-migrations through `0015` are required for this release. Database migrations and
+migrations through `0016` are required for this release. Database migrations and
 Worker deployment are separate explicit operator actions.
 
 ## 4. Validate, deploy, and smoke-test

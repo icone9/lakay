@@ -13,9 +13,10 @@ export function validateProductionConfig(c) {
   if(!c.routes?.some(r=>r.custom_domain===true&&r.pattern==='api.lakay.app')) throw new Error('The api.lakay.app custom domain route is required.');
   const photos=c.r2_buckets?.find(b=>b.binding==='PHOTOS'),receipts=c.r2_buckets?.find(b=>b.binding==='RECEIPTS');
   if(!photos?.bucket_name||!receipts?.bucket_name||photos.bucket_name===receipts.bucket_name) throw new Error('Separate PHOTOS and private RECEIPTS buckets are required.');
-  for(const key of ['AUTH_SECRET','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','BEEPER_PROJECT_ID','BEEPER_SERVER_KEY']) {
+  for(const key of ['AUTH_SECRET','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','BEEPER_PROJECT_ID','BEEPER_SERVER_KEY','ICONE_PAY_API_KEY','ICONE_PAY_SIGNING_SECRET']) {
     if(Object.hasOwn(c.vars,key)||!c.secrets?.required?.includes(key)) throw new Error(`${key} must be a required Worker secret, never a config variable.`);
   }
+  if(c.vars.ICONE_PAY_MODE!==undefined&&c.vars.ICONE_PAY_MODE!=='live') throw new Error('Production takes real payments: ICONE_PAY_MODE must be live or unset.');
   if(c.vars.WEB_APP_URL) { const u=new URL(c.vars.WEB_APP_URL);if(u.protocol!=='https:'||u.origin!==c.vars.WEB_APP_URL) throw new Error('WEB_APP_URL must be an HTTPS origin.'); }
   return c;
 }

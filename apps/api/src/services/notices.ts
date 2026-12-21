@@ -1,6 +1,6 @@
 import {
   campaignClaims, cleanupCampaigns, cleanupHelpOffers, cleanupParticipants, cleanups, collectionProviders,
-  companyInvoices, companyPayments, companyPayouts, manualPayouts, notificationCursors, placeFollows, placeUpdates, reports, users,
+  companyInvoices, companyPayments, companyPayouts, manualPayouts, notificationCursors, paymentAttempts, placeFollows, placeUpdates, reports, users,
   type Db, type PlaceUpdateKind,
 } from "@lakay/db";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -218,6 +218,31 @@ export function notifyPaymentReviewed(ctx: Ctx, paymentId: string, actorId: stri
       body: p.status === "verified" ? "Mèsi! Ranmasaj yo pwograme." : "Gade rezon an nan fakti a, epi kontakte nou si sa pa kòrèk.",
       path: `/invoices/${p.invoiceId}`, data: { invoiceId: p.invoiceId }, key: `payment-reviewed:${p.id}:${p.version}`,
     }, actorId);
+  });
+}
+
+/** Online money arrived but its target could no longer take it: an admin must refund it. */
+export function notifyAdminsPaymentUnapplied(ctx: Ctx, attemptId: string) {
+  notify(ctx, async () => {
+    const [a] = await ctx.db.select().from(paymentAttempts).where(eq(paymentAttempts.id, attemptId));
+    if (!a || a.status !== "unapplied") return [];
+    return one({
+      kind: "admin_payment_unapplied", recipients: await adminIds(ctx.db),
+      title: "Yon peman an liy pa t ka aplike", body: "Lajan an rive nan Icone Pay men fakti a pa t ka resevwa l. Ranbouse l oswa aplike l alamen.",
+      path: a.purpose === "invoice" ? `/invoices/${a.targetId}` : "/notifications", data: { attemptId: a.id }, key: `payment-unapplied:admins:${a.id}`,
+    }, a.payerId);
+  });
+}
+
+export function notifyPaymentUnapplied(ctx: Ctx, attemptId: string) {
+  notify(ctx, async () => {
+    const [a] = await ctx.db.select().from(paymentAttempts).where(eq(paymentAttempts.id, attemptId));
+    if (!a || a.status !== "unapplied") return [];
+    return one({
+      kind: "payment_unapplied", recipients: [a.payerId],
+      title: "Nou resevwa lajan ou", body: "Men nou pa t ka aplike l kounye a. Yon administratè ap kontakte w pou ranbousman an.",
+      path: a.purpose === "invoice" ? `/invoices/${a.targetId}` : "/notifications", data: { attemptId: a.id }, key: `payment-unapplied:payer:${a.id}`,
+    }, "system");
   });
 }
 

@@ -2,6 +2,7 @@ import type { Db } from "@lakay/db";
 import type { Auth } from "./auth";
 import type { Config } from "./config";
 import type { Notifier } from "./notifications";
+import type { Payments } from "./payments";
 import type { Storage } from "./storage";
 
 /** What one host (Node or Workers) provides to the app. Built once per process/isolate. */
@@ -14,6 +15,8 @@ export type Services = {
   receiptStorage?: Storage;
   /** In-app inbox and push. Absent (tests, health stubs): notices are skipped. */
   notifier?: Notifier;
+  /** Icone Pay (or the local fake). Absent: online payment is off. */
+  payments?: Payments;
 };
 
 export type SessionUser = {

@@ -13,7 +13,7 @@ Use the [production runbook](production-runbook.md) for preparation.
 | APK SHA-256 / app version / version code | To fill after downloading the APK |
 | Source commit and any uncommitted archive changes | To fill |
 | API origin | `https://api.lakay.app` for the configured preview |
-| API deployment version / D1 migration level | To fill; migrations through `0015` required |
+| API deployment version / D1 migration level | To fill; migrations through `0016` required |
 | Backend classification | Staging for fictional financial rehearsals, live for real records only |
 | Phone models / Android versions / carriers | To fill |
 | Known issues and support contact | To fill |

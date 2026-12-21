@@ -1,6 +1,7 @@
 # Payments through Icone Pay — plan
 
-**Status:** Plan. Phase 1 in progress.
+**Status:** Phase 1 (invoice payments, API) built and tested against a fake gateway; not
+yet run against Icone Pay's test endpoint (needs Lakay's keys). Phases 2–5 to do.
 **Date:** 2026-12-21.
 **Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
 subscription management go through Icone Pay. Cash and bank stay possible as a manual
@@ -85,23 +86,39 @@ addresses or phone numbers. `successUrl` / `cancelUrl` point to
 
 `payout.paid` / `payout.failed` are handled in phase 4.
 
-## Phase 1 — Invoice payments (API)
+## Phase 1 — Invoice payments (API) — built
 
-- `companyBilling.startOnlinePayment({ invoiceId })`:
+- `payments.startInvoice({ invoiceId })` (`services/online-payments.ts`):
   - The caller is the invoice's customer and not the provider's owner.
-  - The invoice is `accepted` and has no `reported` or `verified` payment.
-  - Its first pickup window starts more than 30 minutes from now.
-  - At most one open attempt per invoice; a repeat within 10 minutes returns the same URL.
-- **Settlement:** a `company_payments` row is inserted with `method: "online"`,
-  `provider: "Icone Pay"`, `reference: orderId`, `recordedBy: payer` and `verifiedBy: null`,
-  plus a history entry by `system`. It then runs the same verify step as
-  `reviewPayment`, moved into `services/settle-invoice.ts` so both paths share it: payment
-  `verified`, invoice `paid`, pickups created, `notifyPaymentReviewed`. If the invoice can't
-  be paid any more (deadline passed, voided, already paid, provider suspended), the payment
-  is `unapplied` and `notifyAdminsPaymentUnapplied` is sent.
-- `reportPayment` refuses while an attempt is open (`billing_online_pending`).
-- The admin `payments` queue also lists `unapplied` payments.
-- `getInvoice` returns `online: { available, pending }`.
+  - The invoice is `accepted`, its request is `awaiting_payment`, it has no `reported` or
+    `verified` payment, and its first pickup window starts more than 30 minutes from now.
+  - A started checkout is reused for 10 minutes instead of opening a second one.
+  - A gateway refusal marks the attempt `failed` and answers `payments_unavailable`.
+- **Webhook** `POST /api/webhooks/icone-pay` (`payment-routes.ts`): signature, then
+  `getTransaction` must agree (unknown yet → 503 so Icone Pay retries; another reference
+  → 400), then settlement.
+- **Settlement** is one D1 batch: a `company_payments` row with `method: "online"`,
+  `provider: "Icone Pay"`, `reference: orderId`, `recordedBy: payer`, `verifiedBy: null`,
+  history by `system`; payment `verified`; invoice `paid`; pickups created; attempt
+  `paid`. The row is only inserted while the invoice can still take it (same conditions
+  as `reviewPayment`). The manual `reviewPayment` path is unchanged.
+- **Database guards** (migration `0016`): an `online` payment can only be inserted for a
+  recorded attempt with the same invoice, payer, amount and order id, and only it may be
+  verified without an admin and a receipt. Every other method keeps the old rule.
+- **Unapplied money** stays on the attempt (`status: "unapplied"`, with a reason:
+  `amount_mismatch`, `not_payable`, `duplicate_order`), never in `company_payments`. Admins
+  and the payer are notified. `payments.unapplied` lists them; `payments.markRefunded`
+  (another admin than the payer) closes one after the refund in Icone Pay.
+- `reportPayment` refuses while a checkout from the last 30 minutes is open
+  (`billing_online_pending`). `getInvoice` returns `online: { available, pending }`.
+- `payments.attempt({ id })`: the payer's own checkout status, for the app to poll.
+- **Development without keys:** the checkout is `/pay/dev/:attemptId` on the API, with
+  Peye / Anile. Paying settles the attempt directly. Production refuses to start without
+  keys.
+- `GET /pay/return/:attemptId?result=` redirects to `lakay://pay/:attemptId?result=`.
+
+New error codes for the app's strings: `billing_online_pending`, `billing_payment_exists`,
+`payments_unavailable`.
 
 ## Phase 2 — Mobile: pay invoices and manage the subscription
 

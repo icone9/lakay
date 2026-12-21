@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { adminProcedure, protectedProcedure, router, fail } from '../lib/trpc';
 import { notifyAdminsPaymentReported, notifyAdminsPayoutRequested, notifyCompanyPayoutChanged, notifyInvoiceChanged, notifyPaymentReviewed } from '../services/notices';
 import { referenceKey, isUniqueConflict } from '../services/funds';
+import { invoiceOpenForOnline, openInvoiceAttempt } from '../services/online-payments';
 import { availableCompany, billingEvent, canReadInvoice, companyBalance, current, documentIds, loadCompanyPayout, loadInvoice, loadPayment, loadPickup, providerReady } from '../services/company-billing';
 const id=z.string().min(1).max(64),version=z.number().int().positive(),amount=z.number().int().min(1).max(100_000_000);
 const revision=z.object({id,version}),account=z.object({accountId:id}),note=z.string().trim().min(10).max(700);
@@ -61,7 +62,8 @@ export const companyBillingRouter=router({
     const transfers=await Promise.all(records.map(async pay=>({...pay,proofs:await documentIds(ctx.db,'payment',pay.id)})));
     const pickups=await ctx.db.select().from(jobs).where(eq(jobs.invoiceId,i.id)).orderBy(asc(jobs.localDate));
     return {...i,history:owner?i.history.map(h=>({...h,note:''})):i.history,paymentInstructions:admin&&!owner||customer?i.paymentInstructions:null,plan:r.planSnapshot,providerName:r.providerSnapshot.name,
-      payments:transfers,pickups,isCustomer:customer,isOwner:owner,isAdmin:admin,independentAdmin:admin&&!customer&&!owner,deadline:i.windows[0]!.startsAt,transfersEnabled:false as const};
+      payments:transfers,pickups,isCustomer:customer,isOwner:owner,isAdmin:admin,independentAdmin:admin&&!customer&&!owner,deadline:i.windows[0]!.startsAt,transfersEnabled:false as const,
+      online:{available:!!ctx.payments&&customer&&!owner&&r.status==='awaiting_payment'&&invoiceOpenForOnline(i)&&!records.some(x=>x.status==='reported'||x.status==='verified'),pending:customer?!!(await openInvoiceAttempt(ctx.db,i.id)):false}};
   }),
   acceptInvoice:protectedProcedure.input(revision.extend({consent:z.literal(true)})).mutation(async({ctx,input})=>{
     const {i,p}=await loadInvoice(ctx.db,input.id);current(i.version,input.version);
@@ -83,6 +85,7 @@ export const companyBillingRouter=router({
     const prior=(await ctx.db.select().from(payments).where(and(eq(payments.recordedBy,ctx.user.id),eq(payments.clientId,input.clientId))))[0];
     if(prior){if(prior.invoiceId!==i.id||prior.amountMinor!==input.amountMinor||prior.providerKey!==referenceKey(input.provider)||prior.referenceKey!==referenceKey(input.reference)||prior.method!==input.method||prior.receivedAt.getTime()!==input.paidAt)fail('CONFLICT','billing_changed');return {id:prior.id};}
     if(i.status!=='accepted'||i.windows[0]!.startsAt<=Date.now())fail('CONFLICT','billing_deadline');
+    if(await openInvoiceAttempt(ctx.db,i.id))fail('CONFLICT','billing_online_pending');
     try {const rows=await ctx.db.insert(payments).values({id:nanoid(),invoiceId:i.id,recordedBy:ctx.user.id,clientId:input.clientId,amountMinor:input.amountMinor,method:input.method,provider:input.provider,providerKey:referenceKey(input.provider),reference:input.reference,referenceKey:referenceKey(input.reference),receivedAt:new Date(input.paidAt),history:[billingEvent(1,ctx.user.id,'reported',input.note)]}).returning({id:payments.id});notifyAdminsPaymentReported(ctx,rows[0]!.id,ctx.user.id);return rows[0]!;}catch(e){
       if(isUniqueConflict(e)){const [winner]=await ctx.db.select().from(payments).where(and(eq(payments.recordedBy,ctx.user.id),eq(payments.clientId,input.clientId)));if(winner){if(winner.invoiceId!==i.id||winner.amountMinor!==input.amountMinor||winner.method!==input.method||winner.providerKey!==referenceKey(input.provider)||winner.referenceKey!==referenceKey(input.reference)||winner.receivedAt.getTime()!==input.paidAt)fail('CONFLICT','billing_changed');return {id:winner.id};}}
       return uniqueError(e);}

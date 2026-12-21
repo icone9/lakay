@@ -2,6 +2,7 @@ import { companyDocumentRoutes } from "./company-documents";
 import { allowedOrigin } from "./lib/origins";
 import { sql } from "drizzle-orm";
 import { paymentProofRoutes } from "./payment-proofs";
+import { paymentRoutes } from "./payment-routes";
 import { receiptRoutes } from "./receipts";
 import { trpcServer } from "@hono/trpc-server";
 import { photos } from "@lakay/db";
@@ -46,6 +47,7 @@ export function createApp(getServices: () => Services) {
   app.route("/api/company-documents", companyDocumentRoutes(getServices));
   app.route("/api/payment-proofs", paymentProofRoutes(getServices));
   app.route("/api/receipts", receiptRoutes(getServices));
+  app.route("/", paymentRoutes(getServices));
 
   app.get("/health", async (c) => {
     c.header("Cache-Control", "no-store");

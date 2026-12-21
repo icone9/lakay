@@ -786,3 +786,30 @@ export const notificationCursors = sqliteTable("notification_cursors", {
   name: text("name").primaryKey(),
   seq: integer("seq").notNull(),
 });
+
+/**
+ * One checkout started through Icone Pay. Created BEFORE the customer leaves the app,
+ * so the webhook trusts this row (purpose, target, payer, amount), never the payload.
+ * `unapplied`: money arrived but the target could no longer take it; an admin refunds
+ * it in Icone Pay and marks it `refunded`. Money that arrived is never dropped.
+ */
+export const paymentAttempts = sqliteTable("payment_attempts", {
+  id: id(),
+  purpose: text("purpose", { enum: ["invoice", "contribution"] }).notNull(),
+  targetId: text("target_id").notNull(),
+  payerId: text("payer_id").notNull().references(() => users.id),
+  amountMinor: integer("amount_minor").notNull(),
+  targetVersion: integer("target_version").notNull(),
+  checkoutUrl: text("checkout_url"),
+  orderId: text("order_id"),
+  status: text("status", { enum: ["started", "paid", "failed", "unapplied", "refunded"] }).notNull().default("started"),
+  resultId: text("result_id"),
+  note: text("note").notNull().default(""),
+  resolvedBy: text("resolved_by").references(() => users.id),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  uniqueIndex("payment_attempts_order_idx").on(t.orderId).where(sql`${t.orderId} IS NOT NULL`),
+  index("payment_attempts_target_idx").on(t.purpose, t.targetId, t.status),
+  index("payment_attempts_status_idx").on(t.status, t.id),
+]);

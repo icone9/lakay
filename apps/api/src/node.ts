@@ -9,6 +9,7 @@ import { readConfig } from "./lib/config";
 import type { Services } from "./lib/context";
 import { fsStorage } from "./lib/fs-storage";
 import { createNotifier } from "./lib/notifications";
+import { createPayments } from "./lib/payments";
 
 /** Node development server using Wrangler's persistent local D1 database. */
 const config = readConfig(process.env);
@@ -24,6 +25,7 @@ const services: Services = {
   storage: fsStorage(resolve("uploads")),
   receiptStorage: fsStorage(resolve("private-receipts")),
   notifier: createNotifier(config),
+  payments: createPayments(config),
 };
 
 const app = createApp(() => services);

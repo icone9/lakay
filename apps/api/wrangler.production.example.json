@@ -9,7 +9,7 @@
   "routes": [{ "pattern": "api.lakay.app", "custom_domain": true }],
   "observability": { "enabled": true },
   "vars": { "NODE_ENV": "production", "APP_URL": "https://api.lakay.app" },
-  "secrets": { "required": ["AUTH_SECRET", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM", "BEEPER_PROJECT_ID", "BEEPER_SERVER_KEY"] },
+  "secrets": { "required": ["AUTH_SECRET", "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM", "BEEPER_PROJECT_ID", "BEEPER_SERVER_KEY", "ICONE_PAY_API_KEY", "ICONE_PAY_SIGNING_SECRET"] },
   "d1_databases": [{
     "binding": "DB",
     "database_name": "lakay-production",

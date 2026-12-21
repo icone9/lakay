@@ -6,6 +6,7 @@ import { afterEach } from "vitest";
 import { migrate } from "drizzle-orm/d1/migrator";
 import type { Context, SessionUser } from "./lib/context";
 import type { Notice, Notifier } from "./lib/notifications";
+import { toMinor, type CheckoutRequest, type GatewayTransaction, type Payments } from "./lib/payments";
 import { appRouter } from "./routers";
 
 let dispose: (() => Promise<void>) | undefined;
@@ -43,6 +44,21 @@ export async function testKit() {
     async unregisterDevice({ token }) { devices.released.push(token); },
     async widgetSession({ userId }) { return { token: `session-${userId}`, expiresAt: 1 }; },
   };
+  /**
+   * A fake Icone Pay: checkouts are recorded, `transactions` is what "asking Icone Pay
+   * again" answers, and a webhook is valid when its signature is the string "valid".
+   */
+  const gateway = { checkouts: [] as CheckoutRequest[], transactions: new Map<string, GatewayTransaction>(), refuse: false };
+  const payments: Payments = {
+    kind: "icone",
+    async checkout(r) { if (gateway.refuse) throw new Error("refused"); gateway.checkouts.push(r); return `https://pay.test/checkout/${r.attemptId}`; },
+    async transaction(orderId) { return gateway.transactions.get(orderId) ?? null; },
+    verify(raw, signature) {
+      if (signature !== "valid") throw new Error("Signature mismatch");
+      const e = JSON.parse(raw);
+      return { event: e.event, status: e.status, orderId: e.orderId, referenceId: e.referenceId, amountMinor: toMinor(e.amount), currency: e.currency };
+    },
+  };
   const pending: Promise<unknown>[] = [];
   /** Waits for the background work (notifications) of every call so far. */
   async function settle() { while (pending.length) await Promise.all(pending.splice(0)); }
@@ -75,13 +91,16 @@ export async function testKit() {
       storage: {} as Context["storage"],
       getUser: async () => user,
       notifier,
+      payments,
       after: (task) => { pending.push(task); },
     };
     return appRouter.createCaller(ctx);
   }
 
   return {
-    db, makeUser, makePhoto, as, sent, devices, settle,
+    db, makeUser, makePhoto, as, sent, devices, settle, gateway, payments, notifier,
+    /** Background work goes to `settle()`, as in `as()`. */
+    after: (task: Promise<unknown>) => { pending.push(task); },
     setNotifierFailing: (value: boolean) => { failSends = value; },
   };
 }
