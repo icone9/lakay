@@ -14,6 +14,11 @@ export type Config = {
   TWILIO_ACCOUNT_SID?: string;
   TWILIO_AUTH_TOKEN?: string;
   TWILIO_FROM?: string;
+  /** Beeper (notifications: in-app inbox + push). Unset outside production, notices are logged. */
+  BEEPER_PROJECT_ID?: string;
+  BEEPER_SERVER_KEY?: string;
+  /** Only to override the SDK's own API origin; never the dashboard. */
+  BEEPER_BASE_URL?: string;
 };
 
 export function readConfig(env: Record<string, unknown>): Config {
@@ -35,6 +40,9 @@ export function readConfig(env: Record<string, unknown>): Config {
     TWILIO_ACCOUNT_SID: str("TWILIO_ACCOUNT_SID"),
     TWILIO_AUTH_TOKEN: str("TWILIO_AUTH_TOKEN"),
     TWILIO_FROM: str("TWILIO_FROM"),
+    BEEPER_PROJECT_ID: str("BEEPER_PROJECT_ID"),
+    BEEPER_SERVER_KEY: str("BEEPER_SERVER_KEY"),
+    BEEPER_BASE_URL: str("BEEPER_BASE_URL"),
   };
   if (config.NODE_ENV === "production") {
     const origin = (value: string, key: string) => {
@@ -46,11 +54,12 @@ export function readConfig(env: Record<string, unknown>): Config {
     origin(config.APP_URL, "APP_URL");
     if (config.WEB_APP_URL) origin(config.WEB_APP_URL, "WEB_APP_URL");
     if (config.AUTH_SECRET.trim().length < 32 || /change.?me|replace|placeholder|example/i.test(config.AUTH_SECRET)) throw new Error("AUTH_SECRET must be a non-placeholder secret of at least 32 characters");
-    for (const key of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"] as const) {
+    for (const key of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM", "BEEPER_PROJECT_ID", "BEEPER_SERVER_KEY"] as const) {
       if (!config[key]?.trim() || /change.?me|replace|placeholder|example/i.test(config[key]!)) throw new Error(`${key} is required in production`);
     }
     if (!/^AC[0-9a-f]{32}$/i.test(config.TWILIO_ACCOUNT_SID!)) throw new Error("TWILIO_ACCOUNT_SID must be a valid account SID");
     if (!/^[0-9a-f]{32}$/i.test(config.TWILIO_AUTH_TOKEN!)) throw new Error("TWILIO_AUTH_TOKEN must be a valid auth token");
+    if (config.BEEPER_BASE_URL && !config.BEEPER_BASE_URL.startsWith("https://")) throw new Error("BEEPER_BASE_URL must use HTTPS in production");
     if (config.MEDIA_URL && !config.MEDIA_URL.startsWith("https://")) throw new Error("MEDIA_URL must use HTTPS in production");
   }
   return config;

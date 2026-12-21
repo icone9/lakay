@@ -99,6 +99,13 @@
       "when": 1796599917130,
       "tag": "0013_company_billing_and_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1797875159416,
+      "tag": "0014_push_devices",
+      "breakpoints": true
     }
   ]
 }

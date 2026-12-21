@@ -28,6 +28,7 @@ import {
 } from "../lib/trpc";
 import type { Context } from "../lib/context";
 import { assertPhotoUsable } from "../services/photos";
+import { notifyCleanupRejected, notifyCleanupVerified, notifyConfirmationNeeded } from "../services/cleanup-notices";
 import { tryAutoVerify, verifyCleanup } from "../services/verify";
 
 const ACTIVE_STATUSES = ["planned", "active", "submitted"] as const;
@@ -417,6 +418,8 @@ export const cleanupsRouter = router({
 
       // Participants may have confirmed while it was still active.
       const verified = await tryAutoVerify(ctx.db, cleanup.id);
+      if (verified) notifyCleanupVerified(ctx, cleanup.id, ctx.user.id);
+      else notifyConfirmationNeeded(ctx, cleanup.id, ctx.user.id);
       return { verified };
     }),
 
@@ -450,6 +453,7 @@ export const cleanupsRouter = router({
 
       const verified =
         cleanup.status === "submitted" ? await tryAutoVerify(ctx.db, cleanup.id) : false;
+      if (verified) notifyCleanupVerified(ctx, cleanup.id, ctx.user.id);
       return { verified };
     }),
 
@@ -484,6 +488,7 @@ export const cleanupsRouter = router({
       if (!cleanup.beforePhotoId || !cleanup.afterPhotoId || cleanup.beforePhotoId === cleanup.afterPhotoId) fail("BAD_REQUEST", "review_missing_evidence");
       const verified = await verifyCleanup(ctx.db, input.id, ctx.user.id);
       if (!verified) fail("CONFLICT", "review_changed");
+      notifyCleanupVerified(ctx, input.id, ctx.user.id);
       return { verified };
     }),
 
@@ -506,6 +511,7 @@ export const cleanupsRouter = router({
           .set({ status: "open" })
           .where(and(eq(reports.id, cleanup.reportId), eq(reports.status, "planned")));
       }
+      notifyCleanupRejected(ctx, cleanup.id, ctx.user.id);
       return { ok: true };
     }),
 });

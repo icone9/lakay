@@ -63,6 +63,8 @@ Run from `apps/api`, using secure CLI prompts rather than command-line secret va
 ./node_modules/.bin/wrangler secret put TWILIO_ACCOUNT_SID --config wrangler.production.json
 ./node_modules/.bin/wrangler secret put TWILIO_AUTH_TOKEN --config wrangler.production.json
 ./node_modules/.bin/wrangler secret put TWILIO_FROM --config wrangler.production.json
+./node_modules/.bin/wrangler secret put BEEPER_PROJECT_ID --config wrangler.production.json
+./node_modules/.bin/wrangler secret put BEEPER_SERVER_KEY --config wrangler.production.json
 ```
 
 Generate a new random authentication secret of at least 32 characters, store it in
@@ -73,6 +75,10 @@ or assume every Haitian carrier delivers the message. Never put these secrets in
 `EXPO_PUBLIC_*`, `eas.json`, app config, Git, screenshots, or the mobile archive.
 Production refuses missing SMS credentials, weak placeholder authentication secrets
 and insecure API/web origins. Production OTPs are never printed as a fallback.
+
+Notifications use a **Lakay-only** Beeper project (never KMarkets'). Production also
+refuses missing Beeper keys. Sign-in codes never go through Beeper. See
+[the notifications plan](BEEPER_NOTIFICATIONS_PLAN.md).
 
 ## 3. Migrate and seed reference data only
 
@@ -99,7 +105,7 @@ Generate public reference data from the source constants, without reading local 
 ```
 
 Never run the demo seed against production or import a full local database. All
-migrations through `0013` are required for this release. Database migrations and
+migrations through `0014` are required for this release. Database migrations and
 Worker deployment are separate explicit operator actions.
 
 ## 4. Validate, deploy, and smoke-test

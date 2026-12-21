@@ -13,7 +13,7 @@ export function validateProductionConfig(c) {
   if(!c.routes?.some(r=>r.custom_domain===true&&r.pattern==='api.lakay.app')) throw new Error('The api.lakay.app custom domain route is required.');
   const photos=c.r2_buckets?.find(b=>b.binding==='PHOTOS'),receipts=c.r2_buckets?.find(b=>b.binding==='RECEIPTS');
   if(!photos?.bucket_name||!receipts?.bucket_name||photos.bucket_name===receipts.bucket_name) throw new Error('Separate PHOTOS and private RECEIPTS buckets are required.');
-  for(const key of ['AUTH_SECRET','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM']) {
+  for(const key of ['AUTH_SECRET','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','BEEPER_PROJECT_ID','BEEPER_SERVER_KEY']) {
     if(Object.hasOwn(c.vars,key)||!c.secrets?.required?.includes(key)) throw new Error(`${key} must be a required Worker secret, never a config variable.`);
   }
   if(c.vars.WEB_APP_URL) { const u=new URL(c.vars.WEB_APP_URL);if(u.protocol!=='https:'||u.origin!==c.vars.WEB_APP_URL) throw new Error('WEB_APP_URL must be an HTTPS origin.'); }

@@ -14,6 +14,7 @@ import { communitiesRouter } from "./communities";
 import { impactRouter } from "./impact";
 import { leaderboardRouter } from "./leaderboard";
 import { meRouter } from "./me";
+import { notificationsRouter } from "./notifications";
 import { reportsRouter } from "./reports";
 import { sitesRouter } from "./sites";
 
@@ -22,6 +23,7 @@ export const appRouter = router({
   households: householdsRouter,
   providers: providersRouter,
   me: meRouter,
+  notifications: notificationsRouter,
   communities: communitiesRouter,
   reports: reportsRouter,
   cleanups: cleanupsRouter,

@@ -35,6 +35,9 @@ importers:
       '@trpc/server':
         specifier: ^11.4.2
         version: 11.19.0(typescript@5.9.3)
+      beeper-sdk:
+        specifier: 0.4.0
+        version: 0.4.0
       better-auth:
         specifier: ^1.7.1
         version: 1.7.7(drizzle-kit@0.31.11)(drizzle-orm@0.45.3(@cloudflare/workers-types@5.20261003.1)(@libsql/client@0.15.15)(kysely@0.29.6))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.11(@types/node@24.19.1)(vite@8.4.1(@types/node@24.19.1)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))
@@ -2901,6 +2904,9 @@ packages:
   basic-auth@2.0.1:
     resolution: {integrity: sha512-NF+epuEdnUYVlGuhaxbbq+dvJttwLnGY+YixlXlME5KpQ5W3CnXA5cVTneY3SPbPDRkcjMbifrwmFYcClgOZeg==}
     engines: {node: '>= 0.8'}
+
+  beeper-sdk@0.4.0:
+    resolution: {integrity: sha512-FblfqOuFF1g+hz7PMJjDBMjcgIB2JFUr4E61tCYu2c2FTyPjEX+4suCKNSpo7Hax002gSgsA3I6b/Ho3Qcak4A==}
 
   better-auth@1.7.7:
     resolution: {integrity: sha512-Zhgxi/c5ylmfB/sX+nwnBbsFf/j6k0L8DvL6CJXZSrXgxc5pPMC/e7j812zNd4L4B4ELmdURCPw3X8nAOUdcjw==}
@@ -6771,7 +6777,7 @@ snapshots:
       lightningcss: 1.33.0
       noxcturnal: 0.2.2
       picomatch: 4.0.7
-      postcss: 8.5.28
+      postcss: 8.5.34
       resolve-from: 5.0.0
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -8035,6 +8041,8 @@ snapshots:
     dependencies:
       safe-buffer: 5.1.2
 
+  beeper-sdk@0.4.0: {}
+
   better-auth@1.7.7(drizzle-kit@0.31.11)(drizzle-orm@0.45.3(@cloudflare/workers-types@5.20261003.1)(@libsql/client@0.15.15)(kysely@0.29.6))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vitest@4.1.11(@types/node@24.19.1)(vite@8.4.1(@types/node@24.19.1)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))):
     dependencies:
       '@better-auth/core': 1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.5))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
@@ -8753,7 +8761,7 @@ snapshots:
       expo-linking: 58.0.17(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)(supports-color@10.2.2)(typescript@5.9.3)
       expo-server: 58.1.1
       expo-status-bar: 58.0.5(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(@react-native/metro-config@0.88.1(@babel/core@7.29.7(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.3)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
-      nanoid: 3.3.19
+      nanoid: 3.3.20
       react: 19.3.0
       react-fast-compare: 3.2.2
       react-is: 19.3.0

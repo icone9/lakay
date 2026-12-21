@@ -148,7 +148,12 @@ export function createApp(getServices: () => Services) {
     "/trpc/*",
     trpcServer({
       router: appRouter,
-      createContext: (_opts, c) => createContext(getServices(), c.req.raw.headers),
+      createContext: (_opts, c) =>
+        createContext(getServices(), c.req.raw.headers, (task) => {
+          // Workers stop a request's work at the response unless told to wait.
+          // Node has no execution context and simply keeps running the promise.
+          try { c.executionCtx.waitUntil(task); } catch { /* Node */ }
+        }),
     }),
   );
 

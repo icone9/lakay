@@ -756,3 +756,24 @@ export type PointTransaction = typeof pointTransactions.$inferSelect;
 export type Site = typeof sites.$inferSelect;
 export type SiteCheck = typeof siteChecks.$inferSelect;
 export type SiteCaretaker = typeof siteCaretakers.$inferSelect;
+
+/**
+ * Phones (and later browsers) that receive push. Beeper's own device registry is what
+ * push is delivered to: senders name users, never tokens. This is our record of which
+ * account holds which device, so sign-out and token rotation can release it.
+ */
+export const pushDevices = sqliteTable("push_devices", {
+  id: id(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull(),
+  platform: text("platform", { enum: ["android", "ios", "web"] }).notNull(),
+  deviceName: text("device_name"),
+  /** Set once Beeper accepted the token for this user; null means "try again". */
+  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  uniqueIndex("push_devices_token_idx").on(t.token),
+  index("push_devices_user_idx").on(t.userId),
+]);
+export type PushDevice = typeof pushDevices.$inferSelect;

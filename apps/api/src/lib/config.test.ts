@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { readConfig } from './config';
 import { allowedOrigin, trustedOrigins } from './origins';
 import { sendSms } from './sms';
-const production=()=>({NODE_ENV:'production',APP_URL:'https://api.lakay.app',AUTH_SECRET:'random-production-test-secret-0123456789',TWILIO_ACCOUNT_SID:'AC'+'a'.repeat(32),TWILIO_AUTH_TOKEN:'b'.repeat(32),TWILIO_FROM:'+15555550101'});
+const production=()=>({NODE_ENV:'production',APP_URL:'https://api.lakay.app',AUTH_SECRET:'random-production-test-secret-0123456789',TWILIO_ACCOUNT_SID:'AC'+'a'.repeat(32),TWILIO_AUTH_TOKEN:'b'.repeat(32),TWILIO_FROM:'+15555550101',BEEPER_PROJECT_ID:'lakay-test-project',BEEPER_SERVER_KEY:'bpr_live_test_server_key_0123456789'});
 describe('production configuration',()=>{
   it('requires HTTPS, strong secrets and real SMS configuration before serving',()=>{
     expect(readConfig(production()).NODE_ENV).toBe('production');
     for(const value of ['http://api.lakay.app','https://localhost','https://api.lakay.app/path','https://user:pass@api.lakay.app']) expect(()=>readConfig({...production(),APP_URL:value})).toThrow();
     for(const value of ['change-me','short','replace-this-with-a-long-example-secret']) expect(()=>readConfig({...production(),AUTH_SECRET:value})).toThrow('AUTH_SECRET');
-    for(const key of ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM']) expect(()=>readConfig({...production(),[key]:''})).toThrow(key);
+    for(const key of ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','BEEPER_PROJECT_ID','BEEPER_SERVER_KEY']) expect(()=>readConfig({...production(),[key]:''})).toThrow(key);
     expect(()=>readConfig({...production(),WEB_APP_URL:'http://app.test'})).toThrow('WEB_APP_URL');
   });
   it('preserves development setup while keeping production browser origins explicit',()=>{
