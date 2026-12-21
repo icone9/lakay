@@ -132,36 +132,28 @@ Preserve these custom triggers when future migrations alter reports, cleanups, o
 plans; Drizzle's generated snapshot does not describe them. Apply the migration before
 running the updated API, using local D1 for development or `--remote` during deployment.
 
-## Go live on Cloudflare D1 + Workers
+## Production and Android pilot
 
-```bash
-cd apps/api
-pnpm exec wrangler d1 create lakay
-# Copy the returned database_id into wrangler.jsonc's DB binding.
-pnpm exec wrangler d1 migrations apply DB --remote
-pnpm exec wrangler r2 bucket create lakay-photos
-pnpm exec wrangler secret put AUTH_SECRET
-# Set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM for real SMS.
-pnpm exec wrangler deploy
-```
+Use the [production runbook](docs/production-runbook.md) and
+[end-to-end pilot checklist](docs/pilot-checklist.md).
 
-D1 is supplied through the `DB` binding; no database URL or token is needed by the
-Worker. Drizzle generates SQLite migrations (`pnpm db:generate`); Wrangler applies
-them. `pnpm db:migrate` and the seed commands target local D1 only. Local data is in
-`apps/api/.wrangler/state/v3`, shared by the Node development server and Wrangler.
-`pnpm db:studio` opens Drizzle Studio against remote D1; set
-`CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID`, and `CLOUDFLARE_D1_TOKEN`
-(a token with D1 edit permissions) in `apps/api/.env` first. For production community data, export
-only the `communities` table from local D1 and import it into remote D1:
+- `apps/api/wrangler.jsonc` is **local-only**. Generate the production resource config
+  with `node scripts/production-config.mjs --database-id YOUR_REAL_D1_UUID`.
+- Production requires HTTPS, a non-placeholder authentication secret, real SMS
+  credentials, current migrations, reference communities and private evidence storage.
+- Generate community seed SQL directly from source with
+  `packages/db/src/export-communities.ts`; never import the local demo database.
+- `apps/mobile/eas.json` has an internal **APK** preview and a later store **AAB**
+  production profile. Both embed `https://api.lakay.app` and run without Metro.
+- Expo project: `@berlensky99/lakay`. Building with EAS uploads source to Expo;
+  inspect the `.easignore`-filtered archive and obtain the owner's source-upload approval.
+- A successful bundle/export is not an installed APK, delivered SMS, healthy API,
+  or completed physical-phone pilot. Record each result in the checklist.
 
-```bash
-pnpm -F @lakay/api exec wrangler d1 export DB --local --table=communities --no-schema --output=/tmp/lakay-communities.sql
-pnpm -F @lakay/api exec wrangler d1 execute DB --remote --file=/tmp/lakay-communities.sql
-```
-
-Existing libSQL/Turso data is not copied automatically. Export and validate any
-existing data separately before switching production. Then build the app with
-`EXPO_PUBLIC_API_URL=https://api.lakay.app`.
+The API deployment helper always selects the generated production config and refuses
+missing/placeholder database IDs. It does not migrate data or deploy automatically.
+Cloudflare resources, secrets, domain/TLS, private bucket settings, backup/restore
+and operator accounts must be verified before live use.
 
 The map is MapLibre + OpenStreetMap ([OpenFreeMap](https://openfreemap.org)) in a WebView:
 no Google Maps key, no tile key, no usage limits. The style URL lives in
@@ -422,6 +414,7 @@ and retention considerations also apply to these objects.
 Apply `0010_contribution_tracking_manual_payouts.sql` before deploying the API.
 It adds three tables/indexes, preserves existing cleanup and place-update behavior,
 and needs no new bucket or payment-provider credentials.
+
 
 ## Collection providers and plans
 

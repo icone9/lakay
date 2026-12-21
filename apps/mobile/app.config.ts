@@ -5,11 +5,24 @@ import type { ExpoConfig } from "expo/config";
  * the Metro host's IP on port 3101 (see lib/config.ts), so a phone on the same Wi-Fi
  * reaches `pnpm dev:api` with no setup.
  */
+const releaseMode = process.env.APP_RELEASE_MODE;
+const release = releaseMode === "preview" || releaseMode === "production" || process.env.NODE_ENV === "production";
+const publicApiUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "");
+if (release) {
+  if (!publicApiUrl) throw new Error("Release builds require EXPO_PUBLIC_API_URL.");
+  const url = new URL(publicApiUrl);
+  if (url.protocol !== "https:" || url.origin !== publicApiUrl || url.username || url.password || /^(localhost|127\.|0\.|\[::1\])/.test(url.hostname)) {
+    throw new Error("Release EXPO_PUBLIC_API_URL must be a public HTTPS origin without a path, query, or credentials.");
+  }
+}
+
 const config: ExpoConfig = {
   name: "Lakay",
   slug: "lakay",
+  owner: "berlensky99",
   scheme: "lakay",
-  version: "0.0.1",
+  version: "0.1.0",
+  extra: { apiUrl: publicApiUrl, releaseMode: releaseMode ?? "development", eas: { projectId: "a45e03d4-2770-4fed-b7db-e65a90069860" } },
   orientation: "portrait",
   userInterfaceStyle: "light",
   // The web preview is a client app; the Hono API handles server requests.
@@ -20,6 +33,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: "app.lakay",
+    versionCode: 1,
     softwareKeyboardLayoutMode: "resize",
   },
   plugins: [

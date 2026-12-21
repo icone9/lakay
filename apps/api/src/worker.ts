@@ -12,7 +12,15 @@ type Env = Record<string, unknown> & {
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    const config = readConfig(env);
+    let config;
+    try {
+      config = readConfig(env);
+      if (!env.DB || !env.PHOTOS || (config.NODE_ENV === "production" && !env.RECEIPTS)) throw new Error("Required storage bindings are missing");
+    } catch {
+      // Never log environment values, OTPs, secrets, or private storage identifiers.
+      console.error("Lakay API configuration is incomplete");
+      return new Response(JSON.stringify({ ok: false }), { status: 503, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
     const db = createDb(env.DB);
     const services = { db, config, auth: createAuth(db, config), storage: r2Storage(env.PHOTOS), receiptStorage: env.RECEIPTS ? r2Storage(env.RECEIPTS) : undefined };
     return createApp(() => services).fetch(request, env, ctx);

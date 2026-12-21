@@ -8,8 +8,10 @@
     "check-types": "tsc --noEmit",
     "test": "vitest run",
     "cf:dev": "wrangler dev",
-    "cf:deploy": "wrangler deploy",
-    "cf:tail": "wrangler tail"
+    "cf:deploy": "node ../../scripts/production-deploy.mjs",
+    "cf:tail": "wrangler tail",
+    "cf:check": "node ../../scripts/production-config.mjs --check",
+    "cf:dry-run": "node ../../scripts/production-deploy.mjs --dry-run"
   },
   "dependencies": {
     "@better-auth/expo": "^1.7.1",

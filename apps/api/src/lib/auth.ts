@@ -1,3 +1,4 @@
+import { trustedOrigins } from "./origins";
 import { expo } from "@better-auth/expo";
 import {
   accounts,
@@ -28,10 +29,7 @@ export function createAuth(db: Db, config: Config) {
         verification: verifications,
       },
     }),
-    trustedOrigins: [
-      "lakay://",
-      ...(config.NODE_ENV === "production" ? [] : ["exp://"]),
-    ],
+    trustedOrigins: trustedOrigins(config),
     session: {
       expiresIn: 60 * 60 * 24 * 90,
       updateAge: 60 * 60 * 24,

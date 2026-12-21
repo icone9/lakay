@@ -12,3 +12,15 @@ apps/api/uploads
 apps/mobile/android
 apps/mobile/ios
 .wrangler
+
+# Generated production resource config, build artifacts and signing credentials
+apps/api/wrangler.production.json
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+*.p12
+credentials.json
+backups/
+eas-archive/

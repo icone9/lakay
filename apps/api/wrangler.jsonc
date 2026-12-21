@@ -1,8 +1,6 @@
 {
-  // Cloudflare Workers deployment for @lakay/api. `pnpm dev` runs the same app on Node.
-  //
-  // Create D1 with `wrangler d1 create lakay`, then replace database_id below.
-  // Set AUTH_SECRET and optional TWILIO_* secrets before deploying.
+  // LOCAL development/test bindings. Production uses generated wrangler.production.json.
+  // See docs/production-runbook.md; never deploy this placeholder database.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "lakay-api",
   "main": "src/worker.ts",
@@ -10,8 +8,9 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   "vars": {
-    "NODE_ENV": "production",
-    "APP_URL": "https://api.lakay.app"
+    "NODE_ENV": "development",
+    "APP_URL": "http://localhost:3101",
+    "WEB_APP_URL": "http://localhost:8082"
   },
   "d1_databases": [{
     "binding": "DB",

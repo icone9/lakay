@@ -1,0 +1,33 @@
+{
+  "cli": {
+    "version": ">= 28.2.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "node": "24.22.1",
+      "pnpm": "11.22.0",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api.lakay.app"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "environment": "preview",
+      "distribution": "internal",
+      "developmentClient": false,
+      "autoIncrement": true,
+      "env": { "APP_RELEASE_MODE": "preview" },
+      "android": { "buildType": "apk", "image": "auto" }
+    },
+    "production": {
+      "extends": "base",
+      "environment": "production",
+      "distribution": "store",
+      "developmentClient": false,
+      "autoIncrement": true,
+      "env": { "APP_RELEASE_MODE": "production" },
+      "android": { "buildType": "app-bundle", "image": "auto" }
+    }
+  }
+}

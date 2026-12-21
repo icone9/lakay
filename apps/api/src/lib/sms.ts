@@ -26,6 +26,6 @@ export async function sendSms(config: Config, to: string, body: string) {
     },
   );
   if (!res.ok) {
-    throw new Error(`SMS send failed (${res.status}): ${await res.text()}`);
+    throw new Error(`SMS send failed (${res.status})`);
   }
 }

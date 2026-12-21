@@ -26,7 +26,7 @@ export function readConfig(env: Record<string, unknown>): Config {
     if (!value) throw new Error(`Missing required env var ${key}`);
     return value;
   };
-  return {
+  const config: Config = {
     NODE_ENV: str("NODE_ENV") ?? "development",
     APP_URL: required("APP_URL"),
     AUTH_SECRET: required("AUTH_SECRET"),
@@ -36,6 +36,24 @@ export function readConfig(env: Record<string, unknown>): Config {
     TWILIO_AUTH_TOKEN: str("TWILIO_AUTH_TOKEN"),
     TWILIO_FROM: str("TWILIO_FROM"),
   };
+  if (config.NODE_ENV === "production") {
+    const origin = (value: string, key: string) => {
+      const url = new URL(value);
+      if (url.protocol !== "https:" || url.origin !== value || url.username || url.password || /^(localhost|127\.|0\.|\[::1\])/.test(url.hostname)) {
+        throw new Error(`${key} must be a public HTTPS origin`);
+      }
+    };
+    origin(config.APP_URL, "APP_URL");
+    if (config.WEB_APP_URL) origin(config.WEB_APP_URL, "WEB_APP_URL");
+    if (config.AUTH_SECRET.trim().length < 32 || /change.?me|replace|placeholder|example/i.test(config.AUTH_SECRET)) throw new Error("AUTH_SECRET must be a non-placeholder secret of at least 32 characters");
+    for (const key of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_FROM"] as const) {
+      if (!config[key]?.trim() || /change.?me|replace|placeholder|example/i.test(config[key]!)) throw new Error(`${key} is required in production`);
+    }
+    if (!/^AC[0-9a-f]{32}$/i.test(config.TWILIO_ACCOUNT_SID!)) throw new Error("TWILIO_ACCOUNT_SID must be a valid account SID");
+    if (!/^[0-9a-f]{32}$/i.test(config.TWILIO_AUTH_TOKEN!)) throw new Error("TWILIO_AUTH_TOKEN must be a valid auth token");
+    if (config.MEDIA_URL && !config.MEDIA_URL.startsWith("https://")) throw new Error("MEDIA_URL must use HTTPS in production");
+  }
+  return config;
 }
 
 export function mediaUrl(config: Config, key: string): string {

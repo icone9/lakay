@@ -1,0 +1,44 @@
+# EAS uses this INSTEAD of every .gitignore in this monorepo.
+.git
+**/node_modules
+**/.turbo
+**/dist
+**/.expo
+**/.wrangler
+**/.env
+**/.env.*
+**/.dev.vars
+**/.dev.vars.*
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.apk
+**/*.aab
+**/*.ipa
+**/*.jks
+**/*.keystore
+**/*.p12
+**/credentials.json
+**/google-services.json
+**/GoogleService-Info.plist
+apps/mobile/android
+apps/mobile/ios
+apps/api/uploads
+apps/api/private-receipts
+apps/api/wrangler.production.json
+**/backups
+**/eas-archive
+**/coverage
+**/*.log
+packages/db/demo
+# Never upload local operational exports; the app only needs shared TS schema/types.
+**/*backup*.sql
+**/*export*.sql
+
+# Local operator/agent credentials and SQL exports stay off mobile build servers.
+**/.aws
+**/.ssh
+**/.codex
+**/.agents
+**/*.sql

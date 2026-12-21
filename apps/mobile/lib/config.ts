@@ -1,3 +1,4 @@
+import { apiUrlForRuntime } from "./api-url";
 import Constants from "expo-constants";
 
 /**
@@ -6,10 +7,9 @@ import Constants from "expo-constants";
  * and swap in port 3101.
  */
 export function getApiUrl(): string {
-  const explicit = process.env.EXPO_PUBLIC_API_URL;
-  if (explicit) return explicit.replace(/\/$/, "");
+  const explicit = process.env.EXPO_PUBLIC_API_URL ?? Constants.expoConfig?.extra?.apiUrl;
   const host = Constants.expoConfig?.hostUri?.split(":")[0];
-  return `http://${host ?? "localhost"}:3101`;
+  return apiUrlForRuntime(typeof explicit === "string" ? explicit : undefined, host, __DEV__);
 }
 
 /** Photo URLs come back relative when the API has no CDN configured. */

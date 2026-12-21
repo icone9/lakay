@@ -1,4 +1,6 @@
 import { companyDocumentRoutes } from "./company-documents";
+import { allowedOrigin } from "./lib/origins";
+import { sql } from "drizzle-orm";
 import { paymentProofRoutes } from "./payment-proofs";
 import { receiptRoutes } from "./receipts";
 import { trpcServer } from "@hono/trpc-server";
@@ -32,11 +34,30 @@ export function createApp(getServices: () => Services) {
 
   app.route("/invite", invitationRoutes(getServices));
 
-  app.use("*", cors({ origin: (origin) => origin, credentials: true }));
+  app.use("*", async (c, next) => {
+    const origin = c.req.header("Origin");
+    if (origin && (c.req.path.startsWith("/api/") || c.req.path.startsWith("/trpc/")) && !allowedOrigin(getServices().config, origin)) {
+      return c.json({ error: "forbidden" }, 403);
+    }
+    await next();
+  });
+  app.use("*", cors({ origin: (origin) => allowedOrigin(getServices().config, origin) ? origin : undefined, credentials: true }));
 
   app.route("/api/company-documents", companyDocumentRoutes(getServices));
   app.route("/api/payment-proofs", paymentProofRoutes(getServices));
   app.route("/api/receipts", receiptRoutes(getServices));
+
+  app.get("/health", async (c) => {
+    c.header("Cache-Control", "no-store");
+    try {
+      const services = getServices();
+      const ready = await services.db.get<{ tables: number; communities: number }>(sql`SELECT
+        (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('users','communities','cleanups','campaign_claims','fund_contributions','manual_payouts','payment_proofs','collection_providers','collection_plans','household_addresses','collection_requests','company_invoices','company_payments','company_pickups','company_payouts','company_documents')) AS tables,
+        (SELECT COUNT(*) FROM communities) AS communities`);
+      if (ready?.tables !== 16 || ready.communities === 0 || (services.config.NODE_ENV === "production" && !services.receiptStorage)) return c.json({ ok: false }, 503);
+      return c.json({ ok: true });
+    } catch { return c.json({ ok: false }, 503); }
+  });
 
   app.get("/", (c) => c.json({ name: "lakay-api", ok: true }));
 
