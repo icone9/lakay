@@ -6,6 +6,7 @@ import {
   departmentShape,
   departmentShapes,
   frameFor,
+  neighboursOf,
   inView,
   MAP_FRAME,
   MAP_HEIGHT,
@@ -92,5 +93,15 @@ describe("Haiti map", () => {
         const a = boxes[i]!, b = boxes[j]!;
         expect(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top).toBe(false);
       }
+  });
+});
+
+describe("neighbours", () => {
+  it("lists the communes around one, not those far away", () => {
+    const around = neighboursOf("delmas").map((s) => s.id);
+    expect(around).toEqual(expect.arrayContaining(["port-au-prince", "petion-ville", "tabarre", "cite-soleil"]));
+    expect(around).not.toContain("delmas");
+    expect(around).not.toContain("cap-haitien");
+    expect(neighboursOf("nowhere")).toEqual([]);
   });
 });

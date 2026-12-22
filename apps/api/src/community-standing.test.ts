@@ -33,7 +33,7 @@ describe("area ranking", () => {
     await k.as(a).communities.vote({ score: 2 });
     await k.as(a).communities.vote({ score: 5 }); // changes this week's vote, does not add one
     await k.as(b).communities.vote({ score: 4 });
-    expect(await api.ranking({ method: "vote", period: "week" })).toEqual({ items: [], notEnough: 1 });
+    expect(await api.ranking({ method: "vote", period: "week" })).toEqual({ items: [], notEnough: 1, waiting: ["delmas"] });
 
     await k.as(c).communities.vote({ score: 3 });
     const { items } = await api.ranking({ method: "vote", period: "week" });
@@ -44,7 +44,7 @@ describe("area ranking", () => {
     await k.db.update(users).set({ communityId: "carrefour" }).where(eq(users.id, a.id));
     await k.as({ ...a, communityId: "carrefour" }).communities.vote({ score: 1 });
     expect(await k.db.select().from(communityVotes).where(eq(communityVotes.userId, a.id))).toHaveLength(1);
-    expect(await api.ranking({ method: "vote", period: "week" })).toEqual({ items: [], notEnough: 2 });
+    expect(await api.ranking({ method: "vote", period: "week" })).toEqual({ items: [], notEnough: 2, waiting: expect.arrayContaining(["delmas", "carrefour"]) });
 
     // Last month's votes count for the month and all time, not for this week.
     await k.db.insert(communityVotes).values({ userId: a.id, week: weekOf("2026-01-05"), communityId: "delmas", score: 1 });
@@ -72,10 +72,11 @@ describe("area ranking", () => {
     // Kafou: one report only, not enough to score.
     await report(a.id, "carrefour", "open");
 
-    const { items, notEnough } = await k.as(null).communities.ranking({ method: "progress", period: "month" });
+    const { items, notEnough, waiting } = await k.as(null).communities.ranking({ method: "progress", period: "month" });
     // 40×3/4 + 25×2/3 + 20×(1−3/15) + 15×1/2 = 30 + 16.67 + 16 + 7.5 = 70.17
     expect(items).toEqual([expect.objectContaining({ communityId: "delmas", value: 70, count: 6 })]);
     expect(notEnough).toBe(1);
+    expect(waiting).toEqual(["carrefour"]);
 
     const page = await k.as(null).communities.get({ id: "delmas" });
     expect(page.progress).toMatchObject({ score: 70, reported: 4, cleaned: 3, verifiedCleanups: 2, openReports: 1, activeSites: 2, workingSites: 1 });

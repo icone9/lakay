@@ -413,3 +413,15 @@ export function departmentLabels(view: MapView, size: number): PlaceLabel[] {
     return { shape: { ...dep, d: "", parts: [] }, x, y, lines: [dep.name], size };
   });
 }
+
+/** Communes that touch this one (or nearly: the outlines are simplified), nearest first. */
+export function neighboursOf(slug: string): MapShape[] {
+  const self = communeShape(slug);
+  if (!self) return [];
+  const [l, t, r, b] = self.box;
+  const points = self.parts.flat();
+  return communeShapes
+    .filter((s) => s !== self && s.box[0] <= r + NEAR && s.box[2] >= l - NEAR && s.box[1] <= b + NEAR && s.box[3] >= t - NEAR)
+    .filter((s) => s.parts.some((part) => points.some(([x, y]) => distanceToEdge(part, x, y) < NEAR)))
+    .sort((a, b2) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b2.x - self.x, b2.y - self.y));
+}

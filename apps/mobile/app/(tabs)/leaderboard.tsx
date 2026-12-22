@@ -1,8 +1,11 @@
+import { rankColors, rankLegend, WAITING_COLOR } from "@lakay/db/area-colors";
+import { communeBySlug } from "@lakay/db/places";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Emoji } from "~/components/emoji";
+import { HaitiMap } from "~/components/haiti-map";
 import { Text } from "~/components/text";
 import { Avatar, Chip, EmptyState, PointsChip, Segmented, Title, Notice, Button } from "~/components/ui";
 import { formatNumber } from "~/lib/format";
@@ -29,6 +32,8 @@ export default function Leaderboard() {
   const [tab, setTab] = useState<Tab>("communities");
   const [period, setPeriod] = useState<Period>("month");
   const [method, setMethod] = useState<Method>("points");
+  const [view, setView] = useState<"list" | "map">("list");
+  const [picked, setPicked] = useState<string | null>(null);
   const me = trpc.me.get.useQuery();
   const communities = trpc.communities.ranking.useQuery({ method, period }, { enabled: tab === "communities" });
   const people = trpc.leaderboard.people.useQuery({ period }, { enabled: tab === "people" });
@@ -54,6 +59,13 @@ export default function Leaderboard() {
           mine: r.userId === me.data?.id,
         }));
   const notEnough = tab === "communities" ? communities.data?.notEnough ?? 0 : 0;
+  const onMap = tab === "communities" && view === "map";
+  // Activity sits in a few places at first: open the map where the leader is.
+  const leaderDepartment = communeBySlug(communities.data?.items[0]?.communityId)?.department ?? null;
+  const colorsById = useMemo(
+    () => rankColors(method, communities.data?.items ?? [], communities.data?.waiting ?? []),
+    [method, communities.data],
+  );
 
   const top = rows.slice(0, 3);
   const rest = rows.slice(3);
@@ -64,7 +76,7 @@ export default function Leaderboard() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={["top"]}>
       <FlatList
-        data={rest}
+        data={onMap ? [] : rest}
         keyExtractor={(r) => r.key}
         contentContainerClassName="px-5 pb-6 pt-3 gap-2"
         contentContainerStyle={{ width: "100%", maxWidth: 680, alignSelf: "center" }}
@@ -86,6 +98,14 @@ export default function Leaderboard() {
             />
             {tab === "communities" ? (
               <View className="gap-2">
+                <Segmented
+                  options={[
+                    { value: "list", label: t("leaderboard.view.list") },
+                    { value: "map", label: t("leaderboard.view.map") },
+                  ]}
+                  value={view}
+                  onChange={setView}
+                />
                 <View className="flex-row flex-wrap gap-2">
                   {(["points", "vote", "progress"] as const).map((m) => (
                     <Chip key={m} label={t(`leaderboard.method.${m}`)} selected={method === m} onPress={() => setMethod(m)} />
@@ -103,9 +123,20 @@ export default function Leaderboard() {
 
             {query.isPending ? <ActivityIndicator color={colors.ink} className="py-8" /> : null}
             {query.error ? <><Notice tone="red">{errorText(query.error)}</Notice><Button label={t("common.retry")} variant="secondary" onPress={() => { void query.refetch(); }} /></> : null}
-            {!query.isPending && !query.error && rows.length === 0 ? <EmptyState emoji="trophy" message={t(tab === "communities" ? `leaderboard.emptyMethod.${method}` : "leaderboard.empty")} /> : null}
+            {onMap && !query.error ? (
+              <View className="gap-3">
+                <HaitiMap colorOf={(slug) => colorsById.get(slug)} selected={picked} onSelect={setPicked} startIn={leaderDepartment} />
+                <Legend method={method} />
+                {picked ? (
+                  <Picked slug={picked} rank={rows.findIndex((r) => r.key === picked)} rows={rows} waiting={communities.data?.waiting ?? []} />
+                ) : (
+                  <Text className="text-[13px] leading-[18px] text-muted">{t("leaderboard.mapHint")}</Text>
+                )}
+              </View>
+            ) : null}
+            {!onMap && !query.isPending && !query.error && rows.length === 0 ? <EmptyState emoji="trophy" message={t(tab === "communities" ? `leaderboard.emptyMethod.${method}` : "leaderboard.empty")} /> : null}
 
-            {top.length > 0 ? (
+            {!onMap && top.length > 0 ? (
               <View className="flex-row items-start pt-1">
                 {PODIUM.map(({ place, size: baseSize, ring, medal }) => {
                   const e = top[place - 1];
@@ -130,9 +161,9 @@ export default function Leaderboard() {
           </View>
         }
         renderItem={({ item, index }) => <Line entry={item} rank={index + 4} badge={badge(item, 44)} />}
-        ListFooterComponent={notEnough > 0 ? <Text className="pt-2 text-center text-[13px] leading-[18px] text-muted">{t("leaderboard.notEnough", { n: notEnough })}</Text> : undefined}
+        ListFooterComponent={!onMap && notEnough > 0 ? <Text className="pt-2 text-center text-[13px] leading-[18px] text-muted">{t("leaderboard.notEnough", { n: notEnough })}</Text> : undefined}
       />
-      {myIndex > 6 ? (
+      {!onMap && myIndex > 6 ? (
         <View className="w-full max-w-[680px] self-center border-t border-border bg-background px-5 py-2">
           <Line entry={rows[myIndex]!} rank={myIndex + 1} badge={badge(rows[myIndex]!, 44)} />
         </View>
@@ -156,5 +187,55 @@ function Line({ entry, rank, badge }: { entry: Entry; rank: number; badge: React
         <Text className="font-display text-[16px] text-ink">{entry.value}</Text>
       </View>
     </Pressable>
+  );
+}
+
+/** Five colours and what their ends mean, then grey and white. */
+function Legend({ method }: { method: Method }) {
+  const { t } = useI18n();
+  const { colors: scale, low, high } = rankLegend(method);
+  return (
+    <View className="gap-2">
+      <View className="flex-row items-center gap-2">
+        <Text className="text-[12px] text-muted">{low}</Text>
+        <View className="h-3 flex-1 flex-row overflow-hidden rounded-full">
+          {scale.map((c) => <View key={c} className="flex-1" style={{ backgroundColor: c }} />)}
+        </View>
+        <Text className="text-[12px] text-muted">{high}</Text>
+      </View>
+      <View className="flex-row flex-wrap gap-x-4 gap-y-1">
+        <Swatch color={WAITING_COLOR} label={t("leaderboard.legendWaiting")} />
+        <Swatch color={colors.card} label={t("leaderboard.legendNone")} />
+      </View>
+    </View>
+  );
+}
+
+function Swatch({ color, label }: { color: string; label: string }) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <View className="h-3 w-3 rounded-[4px] border border-border-dark" style={{ backgroundColor: color }} />
+      <Text className="text-[12px] text-muted">{label}</Text>
+    </View>
+  );
+}
+
+/** The commune tapped on the map: its place, or why it has none, and a way into it. */
+function Picked({ slug, rank, rows, waiting }: { slug: string; rank: number; rows: Entry[]; waiting: string[] }) {
+  const { t } = useI18n();
+  const area = communeBySlug(slug);
+  const entry = rank >= 0 ? rows[rank] : undefined;
+  return (
+    <View className="flex-row items-center gap-3 rounded-[24px] bg-card p-3">
+      <View className="min-w-0 flex-1">
+        <Text className="text-[16px] font-bold text-ink" numberOfLines={1}>{entry?.name ?? area?.name ?? slug}</Text>
+        <Text className="mt-0.5 text-[13px] leading-[18px] text-muted">
+          {entry
+            ? `${t("leaderboard.placeOf", { place: rank + 1, of: rows.length })} · ${entry.value} ${entry.unit}`
+            : t(waiting.includes(slug) ? "leaderboard.waiting" : "leaderboard.none")}
+        </Text>
+      </View>
+      <Button small label={t("leaderboard.openArea")} onPress={() => router.push(`/communities/${slug}`)} />
+    </View>
   );
 }

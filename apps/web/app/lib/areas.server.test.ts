@@ -11,7 +11,11 @@ const detail = { id: 'delmas', name: 'Delmas', official: 'Delmas', department: '
 it('keeps only aggregate area numbers and rejects out-of-range scores', async () => {
   response({ items: [{ communityId: 'delmas', name: 'Delmas', department: 'Lwès', value: 4.2, count: 3, voterIds: ['private'] }], notEnough: 2 });
   const page = await areaRanking('vote', 'week');
-  expect(page).toEqual({ items: [{ communityId: 'delmas', name: 'Delmas', department: 'Lwès', value: 4.2, count: 3 }], notEnough: 2 });
+  expect(page).toEqual({ items: [{ communityId: 'delmas', name: 'Delmas', department: 'Lwès', value: 4.2, count: 3 }], notEnough: 2, waiting: [] });
+  response({ items: [], notEnough: 1, waiting: ['carrefour'] });
+  expect(await areaRanking('vote', 'week')).toMatchObject({ waiting: ['carrefour'] });
+  response({ items: [], notEnough: 1, waiting: ['<script>'] });
+  await expect(areaRanking('vote', 'week')).rejects.toMatchObject({ kind: 'unavailable' });
   response({ items: [{ communityId: 'delmas', name: 'Delmas', department: 'Lwès', value: 7, count: 3 }], notEnough: 0 });
   await expect(areaRanking('vote', 'week')).rejects.toMatchObject({ kind: 'unavailable' });
   response(detail);

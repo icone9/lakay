@@ -1,3 +1,4 @@
+import { AreaMap } from '../components/area-map';
 import { Link } from 'react-router';
 import type { Route } from './+types/area';
 import { Arrow, Emoji } from '../components/brand';
@@ -48,6 +49,10 @@ export default function Area({ loaderData: d }: Route.ComponentProps) {
         <li><span>Depo fatra ki mache</span><strong>{p.activeSites ? `${p.workingSites} / ${p.activeSites}` : '—'}</strong>{ratio(p.workingSites, p.activeSites)}</li>
       </ul></div>
       <aside className="area-vote"><Emoji name="broom"/><div><h3>Ou rete {a.name}?</h3><p>Bay zòn ou yon nòt pwòpte chak semèn nan aplikasyon an. Se sèlman moun ki rete nan zòn nan ki ka vote pou li.</p></div><AppAction path={`communities/${a.id}`} label="Bay nòt nan aplikasyon an"/></aside>
+    </section>
+
+    <section className="area-section area-where" aria-labelledby="where-title"><div className="section-heading"><div><p className="eyebrow">SOU KAT LA</p><h2 id="where-title">Kote {a.name} ye</h2></div><Link className="text-link" to="/ranking">Kat klasman an <Arrow/></Link></div>
+      <AreaMap areaId={a.id} name={a.name}/>
     </section>
 
     <section className="area-section" aria-labelledby="album-title"><div className="section-heading"><div><p className="eyebrow">ANVAN. APRE.</p><h2 id="album-title">Albòm foto</h2></div>{photos.length ? <Link className="text-link" to={pageUrl('/impact', { communityId: a.id })}>Tout foto yo <Arrow/></Link> : null}</div>

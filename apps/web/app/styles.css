@@ -1096,3 +1096,32 @@ p { text-wrap: pretty; }
 .haiti-map-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .haiti-map figcaption { margin-top: 6px; font-size: 11px; color: #A3A69F; }
 @media (prefers-reduced-motion: reduce) { .haiti-map-view, .haiti-map-view path { transition: none; } }
+
+/* Ranking with its map: list left, map right and sticky; on a phone the map comes first. */
+.ranking-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 40px; align-items: start; }
+.ranking-split > section { grid-column: 1; grid-row: 1; }
+.ranking-map-side { grid-column: 2; grid-row: 1; position: sticky; top: 96px; }
+.ranking-map { display: grid; gap: 12px; }
+.map-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 12px; color: #6B6E68; }
+.map-legend-scale { display: inline-flex; align-items: center; gap: 8px; flex: 1 1 220px; }
+.map-legend-scale > span { display: flex; flex: 1; height: 12px; border-radius: 999px; overflow: hidden; }
+.map-legend-scale i { flex: 1; }
+.map-legend small { font-size: 12px; white-space: nowrap; }
+.map-legend-swatch { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend-swatch i { width: 12px; height: 12px; border-radius: 4px; border: 1px solid #D2CDC2; }
+.map-hint { margin: 0; font-size: 13px; color: #6B6E68; }
+.area-where .haiti-map { max-width: 720px; }
+@media (max-width: 900px) {
+  .ranking-split { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .ranking-map-side { grid-column: 1; position: static; }
+  .ranking-split > section { grid-row: 2; }
+}
+.area-where-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 32px; align-items: start; }
+.area-where .haiti-map { max-width: none; }
+.area-around h3 { margin: 0 0 12px; font: 800 18px/1.2 var(--font-display); }
+.area-around ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.area-around a { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--paper); color: var(--color-ink); font-weight: 700; text-decoration: none; box-shadow: var(--shadow-soft); transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+.area-around a:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.area-around a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.area-around small { color: #6B6E68; font-weight: 600; font-size: 12px; }
+@media (max-width: 900px) { .area-where-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }

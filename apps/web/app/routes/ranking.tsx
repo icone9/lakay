@@ -1,6 +1,7 @@
 import { Link, useNavigation } from 'react-router';
 import type { Route } from './+types/ranking';
 import { Arrow, Emoji } from '../components/brand';
+import { RankingMap } from '../components/area-map';
 import { DirectoryIssue, EmptyDirectory } from '../components/directories';
 import { formatValue, methods, periods, rankingUrl, readRanking, type Method, type Period } from '../lib/areas';
 import { areaRanking } from '../lib/areas.server';
@@ -12,7 +13,7 @@ export const headers = publicHeaders;
 export async function loader({ request }: Route.LoaderArgs) {
   const base = { ...readRanking(request.url), origin: siteOrigin() };
   try { return { ...base, ...await areaRanking(base.method, base.period), issue: null }; }
-  catch (error) { return unavailable({ ...base, items: [], notEnough: 0, issue: failedList(error) }); }
+  catch (error) { return unavailable({ ...base, items: [], notEnough: 0, waiting: [] as string[], issue: failedList(error) }); }
 }
 export function meta({ loaderData: d }: Route.MetaArgs) { return pageMeta('Klasman zòn yo', 'Ki zòn ki pi aktif, ki pi pwòp dapre moun ki rete ladan yo, ak ki zòn ki fè plis pwogrè kont fatra.', d?.origin ?? null, '/ranking', !d || !!d.issue || d.method !== 'points' || d.period !== 'month'); }
 const medals = ['🥇', '🥈', '🥉'];
@@ -25,6 +26,8 @@ export default function Ranking({ loaderData: d }: Route.ComponentProps) {
       <nav className="directory-tabs period-tabs" aria-label="Peryòd">{(Object.keys(periods) as Period[]).map(k => <Link key={k} aria-current={d.period === k ? 'page' : undefined} to={rankingUrl(d.method, k)}>{periods[k]}</Link>)}</nav>
     </div>
     <p className="ranking-explain">{m.explain}</p>
+    <div className={d.issue ? undefined : 'ranking-split'}>
+    {d.issue ? null : <aside className="ranking-map-side" aria-label="Kat klasman an"><RankingMap method={d.method} items={d.items} waiting={d.waiting}/></aside>}
     <section aria-label="Zòn yo, nan lòd" aria-busy={navigation.state !== 'idle'}>
       {d.issue ? <DirectoryIssue kind={d.issue} retry={rankingUrl(d.method, d.period)}/> : d.items.length === 0 ? <EmptyDirectory title={d.method === 'vote' ? 'Okenn zòn poko gen 3 vòt pou peryòd sa a.' : d.method === 'progress' ? 'Okenn zòn poko gen ase done pou yon nòt pwogrè.' : 'Pa gen pwen ankò pou peryòd sa a.'}>Ouvri aplikasyon Lakay pou rapòte fatra, òganize yon netwayaj oswa bay nòt pou zòn ou.</EmptyDirectory> :
         <ol className="ranking-list">{d.items.map((a, i) => <li key={a.communityId} className={i < 3 ? 'ranking-top' : undefined}>
@@ -36,6 +39,7 @@ export default function Ranking({ loaderData: d }: Route.ComponentProps) {
         </li>)}</ol>}
       {!d.issue && d.notEnough > 0 ? <p className="results-note">{d.notEnough} lòt zòn poko gen ase done pou yo klase.</p> : null}
     </section>
+    </div>
     <section className="ranking-method" aria-labelledby="method-title">
       <div className="section-heading"><div><p className="eyebrow">KIJAN NOU KALKILE</p><h2 id="method-title">Twa mezi, pa youn.</h2></div></div>
       <div className="ranking-method-grid">

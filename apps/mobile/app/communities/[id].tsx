@@ -3,9 +3,11 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { Emoji } from "~/components/emoji";
+import { HaitiMap } from "~/components/haiti-map";
+import { neighboursOf } from "@lakay/db/haiti-map";
 import { SiteLine } from "~/components/sites";
 import { TeamCard } from "~/components/teams";
-import { Body, Button, Card, Header, Loading, Notice, ProgressBar, Screen, Section, SeeAll, Text, Title } from "~/components/ui";
+import { Body, Button, Card, Chip, Header, Loading, Notice, ProgressBar, Screen, Section, SeeAll, Text, Title } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { resolveMediaUrl } from "~/lib/config";
 import { formatDay, formatNumber, formatWhen } from "~/lib/format";
@@ -35,6 +37,7 @@ export default function AreaScreen() {
 
   const photos = album.data?.pages.flatMap((p) => p.items).filter((c) => c.beforeUrl || c.afterUrl) ?? [];
   const p = d.progress;
+  const around = neighboursOf(d.id);
   const refresh = async () => { await Promise.all([area.refetch(), album.refetch(), upcoming.refetch(), teams.refetch(), providers.refetch(), sites.refetch()]); };
 
   return (
@@ -64,6 +67,18 @@ export default function AreaScreen() {
         <Signal label={t("area.openTrash")} value={formatNumber(p.openReports)} ratio={null} />
         <Signal label={t("area.sitesWorking")} value={p.activeSites ? `${p.workingSites} / ${p.activeSites}` : t("area.none")} ratio={p.activeSites ? p.workingSites / p.activeSites : null} />
       </Card>
+
+      <Section title={t("area.where")}>
+        <HaitiMap selected={d.id} height={220} onSelect={(slug) => { if (slug !== d.id) router.push(`/communities/${slug}`); }} />
+        {around.length ? (
+          <View className="gap-2">
+            <Text className="text-[13px] font-bold text-muted">{t("area.around")}</Text>
+            <View className="flex-row flex-wrap gap-2">
+              {around.map((s) => <Chip key={s.id} label={s.name} onPress={() => router.push(`/communities/${s.id}`)} />)}
+            </View>
+          </View>
+        ) : null}
+      </Section>
 
       <Rate areaId={d.id} areaName={d.name} onVoted={() => { void area.refetch(); }} />
 

@@ -33,6 +33,8 @@ export type HaitiMapProps = {
   onSelect?: (slug: string) => void;
   /** Height of the drawing; the width is the screen's. Default: the country's own shape. */
   height?: number;
+  /** The department shown first when nothing is selected; it follows when it changes. */
+  startIn?: Department | null;
   /** Write names on the map (department names on the whole country, else commune names). */
   names?: boolean;
 };
@@ -47,10 +49,15 @@ const DEPARTMENT_SIZE = 12;
  * screen that uses it keeps a list of the same places beside it, for search and for screen
  * readers.
  */
-export function HaitiMap({ colorOf, selected = null, onSelect, height, names = true }: HaitiMapProps) {
+export function HaitiMap({ colorOf, selected = null, onSelect, startIn = null, height, names = true }: HaitiMapProps) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const chosen = communeShape(selected);
-  const [department, setDepartment] = useState<Department | null>(chosen?.department ?? null);
+  const [department, setDepartment] = useState<Department | null>(chosen?.department ?? startIn);
+  useEffect(() => {
+    if (!chosen && startIn) setDepartment(startIn);
+    // Only when the department to start in changes (a new ranking), not on every selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startIn]);
   // A selection made elsewhere (the list) brings its department into view.
   useEffect(() => {
     if (chosen) setDepartment(chosen.department);

@@ -16,8 +16,10 @@ function rank(v: unknown): Rank { if (v === null) return null;const r = row(v);r
 export async function areaRanking(method: Method, period: Period) {
   const r = row(await publicApi('communities.ranking', { method, period }));
   const max = method === 'vote' ? 5 : method === 'progress' ? 100 : 1e12;
-  const items: Standing[] = array(r.items, 100).map(v => { const x = row(v);return { communityId: id(x.communityId), name: text(x.name), department: text(x.department, 80), value: num(x.value, max), count: int(x.count) }; });
-  return { items, notEnough: int(r.notEnough, 10_000) };
+  const items: Standing[] = array(r.items, 200).map(v => { const x = row(v);return { communityId: id(x.communityId), name: text(x.name), department: text(x.department, 80), value: num(x.value, max), count: int(x.count) }; });
+  // Areas with some activity, not yet enough to rank: grey on the map. An older API has none.
+  const waiting = r.waiting === undefined ? [] : array(r.waiting, 200).map(id);
+  return { items, notEnough: int(r.notEnough, 10_000), waiting };
 }
 export async function areaDetail(areaId: string): Promise<AreaDetail> {
   const r = row(await publicApi('communities.get', { id: areaId })), p = row(r.progress), v = row(r.vote), pt = row(r.points), rk = row(r.ranks), t = row(r.totals);

@@ -475,6 +475,14 @@ const ht = {
     },
     notEnough: "{n} lòt zòn poko gen ase done pou yo klase.",
     voteCta: "Bay nòt pwòpte zòn ou",
+    view: { list: "Lis", map: "Kat" },
+    mapHint: "Peze yon depatman, epi yon komin pou wè plas li.",
+    legendWaiting: "Poko ase done",
+    legendNone: "Pa gen aktivite",
+    placeOf: "#{place} sou {of}",
+    waiting: "Gen aktivite, men poko ase pou klase l.",
+    none: "Poko gen aktivite pou peryòd sa a.",
+    openArea: "Louvri zòn nan",
   },
   haitiMap: {
     label: "Kat Ayiti. Peze yon depatman, epi yon komin.",
@@ -482,6 +490,8 @@ const ht = {
   },
   area: {
     title: "Zòn",
+    where: "Kote zòn nan ye",
+    around: "Zòn vwazen yo",
     rank: "#{place} sou {of}",
     unranked: "Poko klase",
     progress: "Pwogrè",

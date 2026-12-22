@@ -24,6 +24,8 @@ export type HaitiMapProps = {
   selected?: string | null;
   /** A commune was clicked, in the department being shown. */
   onSelect?: (slug: string) => void;
+  /** The department shown first when nothing is selected; it follows when it changes. */
+  startIn?: Department | null;
   /** Width over height of the box; default the country's own shape. */
   aspect?: number;
   names?: boolean;
@@ -41,11 +43,16 @@ const GUESS = 640;
  * Haiti drawn by us, as in the app: the whole country, then a department, then its
  * communes. No map service is called. Click a department to open it, then a commune.
  */
-export function HaitiMap({ colorOf, selected = null, onSelect, aspect, names = true, label, className = '' }: HaitiMapProps) {
+export function HaitiMap({ colorOf, selected = null, onSelect, startIn = null, aspect, names = true, label, className = '' }: HaitiMapProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(GUESS);
   const chosen = communeShape(selected);
-  const [department, setDepartment] = useState<Department | null>(chosen?.department ?? null);
+  const [department, setDepartment] = useState<Department | null>(chosen?.department ?? startIn);
+  useEffect(() => {
+    if (!chosen && startIn) setDepartment(startIn);
+    // Only when the department to start in changes (a new ranking), not on every selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startIn]);
   useEffect(() => {
     if (chosen) setDepartment(chosen.department);
   }, [chosen]);

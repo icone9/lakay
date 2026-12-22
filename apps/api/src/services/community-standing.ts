@@ -123,14 +123,22 @@ export function progressOf(s: Signals, communityId: string, period: Period): Pro
 }
 
 /** Ranked areas, best first, and how many areas have some data but not enough to rank. */
-export async function ranking(db: Db, method: Method, period: Period, now = Date.now()): Promise<{ items: Standing[]; notEnough: number }> {
-  if (method === "points") return { items: (await points(db, since(period, now))).slice(0, 100), notEnough: 0 };
+/** Haiti has 140 communes: every ranked area fits, so the map can colour them all. */
+const MAX_ITEMS = 200;
+
+/**
+ * Ranked areas, best first, and `waiting`: areas with some activity that is not yet enough
+ * to rank them (`notEnough` is how many).
+ */
+export async function ranking(db: Db, method: Method, period: Period, now = Date.now()): Promise<{ items: Standing[]; notEnough: number; waiting: string[] }> {
+  if (method === "points") return { items: (await points(db, since(period, now))).slice(0, MAX_ITEMS), notEnough: 0, waiting: [] };
   if (method === "vote") {
     const rows = await votes(db, firstWeek(period, now));
     const items = rows.filter((r) => r.voters >= MIN_VOTERS)
       .map((r) => ({ communityId: r.communityId, name: r.name, department: r.department, value: Math.round(r.average * 10) / 10, count: r.voters }))
       .sort((a, b) => b.value - a.value || b.count - a.count);
-    return { items: items.slice(0, 100), notEnough: rows.length - items.length };
+    const waiting = rows.filter((r) => r.voters < MIN_VOTERS).map((r) => r.communityId);
+    return { items: items.slice(0, MAX_ITEMS), notEnough: waiting.length, waiting };
   }
   const s = await signals(db, since(period, now));
   const ids = new Set([...s.reported.keys(), ...s.verified.keys()]);
@@ -141,7 +149,9 @@ export async function ranking(db: Db, method: Method, period: Period, now = Date
     if (p.score !== null) items.push({ communityId: c.id, name: c.name, department: c.department, value: p.score, count: p.reported + p.verifiedCleanups });
   }
   items.sort((a, b) => b.value - a.value || b.count - a.count);
-  return { items: items.slice(0, 100), notEnough: names.length - items.length };
+  const ranked = new Set(items.map((i) => i.communityId));
+  const waiting = names.filter((c) => !ranked.has(c.id)).map((c) => c.id);
+  return { items: items.slice(0, MAX_ITEMS), notEnough: waiting.length, waiting };
 }
 
 /** One area's numbers for its page: this month's progress, votes, points and ranks. */
