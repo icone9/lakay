@@ -3,6 +3,7 @@ import { distanceM } from "@lakay/db/rules";
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Flame, LocateFixed, Users, X } from "lucide-react-native";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -16,6 +17,7 @@ import { formatDistance, formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { type Coords, currentPosition, currentPositionIfAllowed, lastKnownPosition } from "~/lib/location";
 import { colors } from "~/lib/theme";
+import { everyLoaded, useOnline } from "~/lib/offline-cache";
 import { trpc } from "~/lib/trpc";
 
 type Filter = "all" | "hotspots" | "cleanups" | "sites" | "cleaned";
@@ -50,9 +52,12 @@ export default function MapScreen() {
   const [here, setHere] = useState<Coords | null>(null);
   const [heat, setHeat] = useState(false);
 
-  const reports = trpc.reports.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
-  const cleanups = trpc.cleanups.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
-  const sites = trpc.sites.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
+  // Without a connection, every place already seen (kept between launches) stands in.
+  const queryClient = useQueryClient();
+  const online = useOnline();
+  const reports = trpc.reports.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev ?? everyLoaded(queryClient, "reports.inBounds") });
+  const cleanups = trpc.cleanups.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev ?? everyLoaded(queryClient, "cleanups.inBounds") });
+  const sites = trpc.sites.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev ?? everyLoaded(queryClient, "sites.inBounds") });
 
   // Instant guess from the last fix, then a fresh one if location is already allowed.
   useEffect(() => {
@@ -150,6 +155,11 @@ export default function MapScreen() {
             </View>
           ))}
         </ScrollView>
+        {!online ? (
+          <View style={shadow} className="mx-4 mt-2 self-start rounded-full bg-ink px-4 py-2">
+            <Text className="text-[13px] font-bold text-card">{t("mapX.offline")}</Text>
+          </View>
+        ) : null}
       </SafeAreaView>
 
       {/* Bottom: locate + selected card */}

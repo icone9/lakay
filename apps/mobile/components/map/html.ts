@@ -156,6 +156,7 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
 
   window.lakay = function (cmd) {
     if (typeof cmd === "string") cmd = JSON.parse(cmd);
+    if (cmd.type === "pins" || cmd.type === "outline" || cmd.type === "heatmap") last[cmd.type] = cmd;
     if (cmd.type === "flyTo" || cmd.type === "me" || loaded) run(cmd); else queue.push(cmd);
   };
   window.addEventListener("message", function (e) {
@@ -183,15 +184,34 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
     }
     send({ type: "tap", point: { lat: e.lngLat.lat, lng: e.lngLat.lng } });
   });
-  map.on("load", function () {
+  // Every style (the street style, or the plain one without a connection) gets our layers,
+  // then the last pins, outline and heatmap again: a new style starts empty.
+  var last = {};
+  map.on("style.load", function () {
     lakayColours();
     addIcons();
     addLayers();
-    loaded = true;
-    queue.splice(0).forEach(run);
-    send({ type: "ready" });
-    emitRegion();
+    Object.keys(last).forEach(function (type) { run(last[type]); });
+    if (!loaded) {
+      loaded = true;
+      queue.splice(0).forEach(run);
+      send({ type: "ready" });
+      emitRegion();
+    }
   });
+
+  // No connection: the street style never comes. Pins and the area's outline still show on
+  // plain ground; the streets come back with the connection, at the next opening.
+  var plain = false;
+  function plainGround() {
+    if (loaded || plain) return;
+    plain = true;
+    map.setStyle({ version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": "#F5F3EE" } }] });
+  }
+  // Without signal the style request fails at once; this only catches one that never answers.
+  var waitForStyle = setTimeout(plainGround, 20000);
+  map.on("error", function () { if (!map.isStyleLoaded()) plainGround(); });
+  map.on("load", function () { clearTimeout(waitForStyle); });
 </script>
 </body></html>`;
 }

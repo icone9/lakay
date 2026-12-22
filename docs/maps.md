@@ -30,15 +30,14 @@ Lakay's colours. Shared look: `packages/db/src/street-map.ts`.
 | | Without a connection |
 | --- | --- |
 | MapLibre itself | Works: it is inside the app. |
-| Street tiles | Need the network. Tiles seen recently may come from the WebView's cache, but nothing guarantees it. |
-| Pins (reports, cleanups, depo) | Need the network. Lists the app already loaded stay while it is open, and are lost when it restarts. |
+| Street tiles | Need the network. Tiles seen recently may come from the WebView's cache, but nothing guarantees it. Without the street style, the map falls back to plain ground so pins and the area's outline still show. |
+| Pins (reports, cleanups, depo) | The last ones seen are kept on the phone for 3 days (`apps/mobile/lib/offline-cache.ts`) and shown without a connection, with a notice. Public browsing only; nothing about the user is kept. |
 | Your position | Works: GPS needs no connection. |
 | Reporting trash | Works: the report and its photo are kept on the phone and sent when there is signal (`apps/mobile/lib/queue.ts`). |
 
 ## Next steps for offline
 
-1. **Keep loaded lists across restarts** (no new build needed): save the query cache on the
-   phone, so the last pins, cleanups and areas seen still show without a connection.
+1. Done: loaded public lists are kept across restarts (see the table).
 2. **Download an area's streets** (needs a development build): switch the app's street map
    to native MapLibre (`@maplibre/maplibre-react-native`), which can save an area for
    offline use ("save Delmas for offline"). It no longer runs in Expo Go, so it waits for

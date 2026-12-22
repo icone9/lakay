@@ -144,6 +144,7 @@ const ht = {
   },
   mapX: {
     heatmap: "Kat chalè fatra: kote ki gen plis rapò",
+    offline: "Pa gen koneksyon: w ap wè dènye sa ou te wè",
     all: "Tout",
     hotspots: "Fatra",
     cleanups: "Netwayaj",
