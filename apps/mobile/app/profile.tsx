@@ -2,7 +2,7 @@ import type { PointReason } from "@lakay/db/rules";
 import { LEVELS } from "@lakay/db/rules";
 import { router } from "expo-router";
 import { Lock, MapPin } from "lucide-react-native";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Emoji, type EmojiName } from "~/components/emoji";
 import { Text } from "~/components/text";
 import { Button, Card, Divider, EmptyState, Header, Loading, Notice, ProgressBar, Row, Screen, Section, StatTile } from "~/components/ui";
@@ -64,10 +64,15 @@ export default function Profile() {
                   <Text className="text-[12px] font-bold text-ink">{t(`levels.${level.key}`)}</Text>
                 </View>
                 <Text className="font-display text-[34px] leading-[36px] text-ink" numberOfLines={2}>{m.name}</Text>
-                <View className="flex-row items-center gap-1">
+                <Pressable
+                  onPress={() => router.push("/area")}
+                  accessibilityRole="button"
+                  accessibilityHint={t("changeArea.title")}
+                  className="flex-row items-center gap-1 self-start py-1 active:opacity-70"
+                >
                   <MapPin color={colors.muted} size={14} strokeWidth={2.5} />
-                  <Text className="flex-1 text-[14px] font-semibold text-ink/80">{m.communityName}</Text>
-                </View>
+                  <Text className="text-[14px] font-semibold text-ink/80 underline">{m.communityName ?? t("changeArea.title")}</Text>
+                </Pressable>
               </View>
               <View className="h-[104px] w-[104px] items-center justify-center rounded-[26px] bg-white">
                 <Text className="font-display text-[40px] text-pink">{initials}</Text>

@@ -119,7 +119,7 @@ export default function Leaderboard() {
                 <Chip key={p} label={t(`leaderboard.${p}`)} selected={period === p} onPress={() => setPeriod(p)} />
               ))}
             </View>
-            {tab === "communities" && method === "vote" ? <Button small variant="secondary" label={t("leaderboard.voteCta")} onPress={() => me.data?.communityId ? router.push(`/communities/${me.data.communityId}`) : router.push("/profile")} /> : null}
+            {tab === "communities" && method === "vote" ? <Button small variant="secondary" label={t("leaderboard.voteCta")} onPress={() => me.data?.communityId ? router.push(`/communities/${me.data.communityId}`) : router.push("/area")} /> : null}
 
             {query.isPending ? <ActivityIndicator color={colors.ink} className="py-8" /> : null}
             {query.error ? <><Notice tone="red">{errorText(query.error)}</Notice><Button label={t("common.retry")} variant="secondary" onPress={() => { void query.refetch(); }} /></> : null}

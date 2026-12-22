@@ -2,14 +2,17 @@ import {
   cleanupParticipants,
   cleanups,
   communities,
+  communityVotes,
   pointTransactions,
   reports,
   users,
 } from "@lakay/db";
 import { levelFor } from "@lakay/db/rules";
-import { and, count, desc, eq, isNotNull } from "drizzle-orm";
+import { haitiDate } from "@lakay/db/recurrence";
+import { and, count, desc, eq, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { fail, protectedProcedure, router } from "../lib/trpc";
+import { weekOf } from "../services/community-standing";
 import { balance } from "../services/points";
 
 export const meRouter = router({
@@ -84,6 +87,11 @@ export const meRouter = router({
           .from(communities)
           .where(eq(communities.id, input.communityId));
         if (!community) fail("BAD_REQUEST", "community_invalid");
+        // Someone who moves no longer rates the area they left this week; past weeks stay,
+        // they lived there then. They may vote for the new area.
+        await ctx.db
+          .delete(communityVotes)
+          .where(and(eq(communityVotes.userId, ctx.user.id), eq(communityVotes.week, weekOf(haitiDate())), ne(communityVotes.communityId, input.communityId)));
       }
       await ctx.db
         .update(users)

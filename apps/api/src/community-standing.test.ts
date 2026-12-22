@@ -46,6 +46,14 @@ describe("area ranking", () => {
     expect(await k.db.select().from(communityVotes).where(eq(communityVotes.userId, a.id))).toHaveLength(1);
     expect(await api.ranking({ method: "vote", period: "week" })).toEqual({ items: [], notEnough: 2, waiting: expect.arrayContaining(["delmas", "carrefour"]) });
 
+    // Changing area in the app removes this week's vote for the old one; keeping the area keeps it.
+    const d = await resident("D", "petion-ville");
+    await k.as(d).communities.vote({ score: 2 });
+    await k.as(d).me.update({ communityId: "petion-ville" });
+    expect(await k.db.select().from(communityVotes).where(eq(communityVotes.userId, d.id))).toHaveLength(1);
+    await k.as(d).me.update({ communityId: "kenscoff" });
+    expect(await k.db.select().from(communityVotes).where(eq(communityVotes.userId, d.id))).toHaveLength(0);
+
     // Last month's votes count for the month and all time, not for this week.
     await k.db.insert(communityVotes).values({ userId: a.id, week: weekOf("2026-01-05"), communityId: "delmas", score: 1 });
     expect((await api.ranking({ method: "vote", period: "all" })).items[0]).toMatchObject({ communityId: "delmas", count: 3 });

@@ -230,6 +230,19 @@ const ht = {
     invalidPhone: "Mete yon nimewo ayisyen 8 chif.",
     invalidCode: "Kòd la pa bon. Tcheke l epi eseye ankò.",
   },
+  areaPicker: {
+    locate: "Jwenn zòn mwen ak pozisyon telefòn nan",
+    locationDenied: "Lakay pa gen dwa wè pozisyon ou. Chwazi zòn ou sou kat la oswa nan lis la.",
+    locationFailed: "Nou pa jwenn pozisyon ou kounye a. Chwazi zòn ou sou kat la oswa nan lis la.",
+    mapHint: "Peze depatman ou, epi komin ou.",
+  },
+  changeArea: {
+    title: "Chanje zòn ou",
+    hint: "Se zòn kote ou rete a. Pwen ou yo ap konte pou li, epi se pou li sèlman ou ka vote.",
+    voteNote: "Si ou te bay ansyen zòn ou yon nòt semèn sa a, nòt sa a ap retire. Ou ka bay nouvo zòn ou an yon nòt.",
+    save: "Anrejistre",
+    same: "Se deja zòn ou.",
+  },
   onboarding: {
     title: "Ann fè konesans",
     nameLabel: "Ki jan pou n rele w?",
