@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, FlatList, RefreshControl, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Emoji } from "~/components/emoji";
 import { Text } from "~/components/text";
@@ -12,7 +12,8 @@ import { trpc } from "~/lib/trpc";
 
 type Period = "week" | "month" | "all";
 type Tab = "communities" | "people";
-type Entry = { key: string; name: string; sub: string; points: number; mine: boolean };
+type Method = "points" | "vote" | "progress";
+type Entry = { key: string; name: string; sub: string; value: string; unit: string; mine: boolean; href?: `/communities/${string}` };
 
 /** Podium order is 2 · 1 · 3, with a crown for the leader. */
 const PODIUM = [
@@ -27,27 +28,32 @@ export default function Leaderboard() {
   const columnWidth = (Math.min(width, 680) - 40) / 3;
   const [tab, setTab] = useState<Tab>("communities");
   const [period, setPeriod] = useState<Period>("month");
+  const [method, setMethod] = useState<Method>("points");
   const me = trpc.me.get.useQuery();
-  const communities = trpc.leaderboard.communities.useQuery({ period }, { enabled: tab === "communities" });
+  const communities = trpc.communities.ranking.useQuery({ method, period }, { enabled: tab === "communities" });
   const people = trpc.leaderboard.people.useQuery({ period }, { enabled: tab === "people" });
   const query = tab === "communities" ? communities : people;
 
   const rows: Entry[] =
     tab === "communities"
-      ? (communities.data ?? []).map((r) => ({
+      ? (communities.data?.items ?? []).map((r) => ({
           key: r.communityId,
           name: r.name,
-          sub: `${t("leaderboard.contributors", { n: r.contributors })} · ${t("leaderboard.perMember", { n: r.perMember })}`,
-          points: r.points,
+          sub: `${r.department} · ${t(`leaderboard.count.${method}`, { n: r.count })}`,
+          value: method === "vote" ? r.value.toFixed(1) : formatNumber(r.value),
+          unit: t(`leaderboard.unit.${method}`),
           mine: r.communityId === me.data?.communityId,
+          href: `/communities/${r.communityId}` as const,
         }))
       : (people.data ?? []).map((r) => ({
           key: r.userId,
           name: r.name || "—",
           sub: r.communityName ?? "",
-          points: r.points,
+          value: formatNumber(r.points),
+          unit: t("common.points"),
           mine: r.userId === me.data?.id,
         }));
+  const notEnough = tab === "communities" ? communities.data?.notEnough ?? 0 : 0;
 
   const top = rows.slice(0, 3);
   const rest = rows.slice(3);
@@ -78,15 +84,26 @@ export default function Leaderboard() {
               value={tab}
               onChange={setTab}
             />
+            {tab === "communities" ? (
+              <View className="gap-2">
+                <View className="flex-row flex-wrap gap-2">
+                  {(["points", "vote", "progress"] as const).map((m) => (
+                    <Chip key={m} label={t(`leaderboard.method.${m}`)} selected={method === m} onPress={() => setMethod(m)} />
+                  ))}
+                </View>
+                <Text className="text-[13px] leading-[18px] text-muted">{t(`leaderboard.explain.${method}`)}</Text>
+              </View>
+            ) : null}
             <View className="flex-row gap-2">
               {(["week", "month", "all"] as const).map((p) => (
                 <Chip key={p} label={t(`leaderboard.${p}`)} selected={period === p} onPress={() => setPeriod(p)} />
               ))}
             </View>
+            {tab === "communities" && method === "vote" ? <Button small variant="secondary" label={t("leaderboard.voteCta")} onPress={() => me.data?.communityId ? router.push(`/communities/${me.data.communityId}`) : router.push("/profile")} /> : null}
 
             {query.isPending ? <ActivityIndicator color={colors.ink} className="py-8" /> : null}
             {query.error ? <><Notice tone="red">{errorText(query.error)}</Notice><Button label={t("common.retry")} variant="secondary" onPress={() => { void query.refetch(); }} /></> : null}
-            {!query.isPending && !query.error && rows.length === 0 ? <EmptyState emoji="trophy" message={t("leaderboard.empty")} /> : null}
+            {!query.isPending && !query.error && rows.length === 0 ? <EmptyState emoji="trophy" message={t(tab === "communities" ? `leaderboard.emptyMethod.${method}` : "leaderboard.empty")} /> : null}
 
             {top.length > 0 ? (
               <View className="flex-row items-start pt-1">
@@ -95,7 +112,7 @@ export default function Leaderboard() {
                   if (!e) return <View key={place} className="flex-1" />;
                   const size = Math.min(baseSize, columnWidth - 20);
                   return (
-                    <View key={e.key} className="min-w-0 flex-1 items-center px-1">
+                    <Pressable key={e.key} disabled={!e.href} onPress={() => e.href && router.push(e.href)} accessibilityRole={e.href ? "button" : undefined} className="min-w-0 flex-1 items-center px-1 active:opacity-80">
                       <View style={{ height: 146, paddingBottom: 12 }} className="w-full items-center justify-end">
                         {place === 1 ? <View style={{ position: "absolute", bottom: size + 22 }}><Emoji name="crown" size={32} /></View> : null}
                         <View style={{ borderColor: ring, borderWidth: 3, borderRadius: 999, padding: 3 }}>
@@ -104,8 +121,8 @@ export default function Leaderboard() {
                         <View className="absolute bottom-0"><Emoji name={medal} size={28} /></View>
                       </View>
                       <Text className={`mt-1 w-full text-center text-[14px] leading-[18px] font-bold ${e.mine ? "text-lime-deep" : "text-ink"}`} style={{ minHeight: 38 }} numberOfLines={2}>{e.name}</Text>
-                      <Text className="text-center text-[13px] leading-5 text-muted">{formatNumber(e.points)} {t("common.points")}</Text>
-                    </View>
+                      <Text className="text-center text-[13px] leading-5 text-muted">{e.value} {e.unit}</Text>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -113,6 +130,7 @@ export default function Leaderboard() {
           </View>
         }
         renderItem={({ item, index }) => <Line entry={item} rank={index + 4} badge={badge(item, 44)} />}
+        ListFooterComponent={notEnough > 0 ? <Text className="pt-2 text-center text-[13px] leading-[18px] text-muted">{t("leaderboard.notEnough", { n: notEnough })}</Text> : undefined}
       />
       {myIndex > 6 ? (
         <View className="w-full max-w-[680px] self-center border-t border-border bg-background px-5 py-2">
@@ -125,7 +143,7 @@ export default function Leaderboard() {
 
 function Line({ entry, rank, badge }: { entry: Entry; rank: number; badge: React.ReactNode }) {
   return (
-    <View className={`flex-row items-center gap-2.5 rounded-[24px] px-3 py-3 ${entry.mine ? "bg-lime-soft" : "bg-card"}`}>
+    <Pressable disabled={!entry.href} onPress={() => entry.href && router.push(entry.href)} accessibilityRole={entry.href ? "button" : undefined} className={`flex-row items-center gap-2.5 rounded-[24px] px-3 py-3 active:opacity-80 ${entry.mine ? "bg-lime-soft" : "bg-card"}`}>
       <View className="h-8 w-8 items-center justify-center rounded-full bg-background">
         <Text className="text-[14px] font-bold text-muted">{rank}</Text>
       </View>
@@ -135,8 +153,8 @@ function Line({ entry, rank, badge }: { entry: Entry; rank: number; badge: React
         {entry.sub ? <Text className="mt-0.5 text-[13px] leading-[18px] text-muted" numberOfLines={2}>{entry.sub}</Text> : null}
       </View>
       <View className={`min-h-[44px] min-w-[52px] items-center justify-center rounded-full px-3 ${entry.mine ? "bg-lime" : "bg-background"}`}>
-        <Text className="font-display text-[16px] text-ink">{formatNumber(entry.points)}</Text>
+        <Text className="font-display text-[16px] text-ink">{entry.value}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }

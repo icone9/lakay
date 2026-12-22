@@ -120,7 +120,7 @@ Generate public reference data from the source constants, without reading local 
 ```
 
 Never run the demo seed against production or import a full local database. All
-migrations through `0019` are required for this release. Database migrations and
+migrations through `0020` are required for this release. Database migrations and
 Worker deployment are separate explicit operator actions.
 
 ## 4. Validate, deploy, and smoke-test

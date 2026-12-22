@@ -20,7 +20,7 @@ const planContent = z.object({ name: z.string().trim().min(3).max(80), descripti
   terms: z.string().trim().min(10).max(1500),
 }).refine(p => p.windowStart < p.windowEnd, { message: "provider_window" });
 type Provider = typeof providers.$inferSelect;
-const visible = sql`collection_providers.status = 'approved' AND EXISTS (SELECT 1 FROM users WHERE users.id = collection_providers.owner_id AND users.banned = 0)`;
+export const visible = sql`collection_providers.status = 'approved' AND EXISTS (SELECT 1 FROM users WHERE users.id = collection_providers.owner_id AND users.banned = 0)`;
 const publicFields = { version: providers.version, id: providers.id, name: providers.name, description: providers.description, disposalPolicy: providers.disposalPolicy, serviceAreas: providers.serviceAreas };
 async function load(db: Db, providerId: string) {
   const [p] = await db.select().from(providers).where(eq(providers.id, providerId));

@@ -141,6 +141,13 @@
       "when": 1797898706607,
       "tag": "0019_auto_renewals",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797946231818,
+      "tag": "0020_community_votes",
+      "breakpoints": true
     }
   ]
 }

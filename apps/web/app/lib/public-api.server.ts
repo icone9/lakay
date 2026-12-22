@@ -2,7 +2,7 @@ export class PublicApiError extends Error {
   constructor(public kind: 'unconfigured' | 'unavailable' | 'not-found') { super(kind); }
 }
 
-type Procedure = 'impact.summary' | 'communities.list' | 'cleanups.directory' | 'cleanups.publicGet' | 'teams.list' | 'teams.get' | 'providers.list' | 'providers.get';
+type Procedure = 'impact.summary' | 'communities.list' | 'communities.ranking' | 'communities.get' | 'communities.sites' | 'cleanups.directory' | 'cleanups.publicGet' | 'teams.list' | 'teams.get' | 'providers.list' | 'providers.get';
 /** Anonymous, bounded reads only. Incoming cookies and authorization are never forwarded. */
 export async function publicApi(procedure: Procedure, input?: unknown, api = process.env.LAKAY_API_URL): Promise<unknown> {
   if (!api) throw new PublicApiError('unconfigured');

@@ -8,6 +8,7 @@ const navigation = [
   ['Ekip yo', '/teams'],
   ['Koleksyon', '/providers'],
   ['Enpak', '/impact'],
+  ['Klasman', '/ranking'],
   ['Sou Lakay', '/about'],
 ] as const;
 
@@ -15,7 +16,7 @@ export default function SiteLayout() {
   const menu = useRef<HTMLDetailsElement>(null);
   const location = useLocation();
   const navigationState = useNavigation();
-  function isCurrent(href: string) { return href.startsWith('/#') ? location.pathname === '/' && location.hash === href.slice(1) : location.pathname === href || location.pathname.startsWith(href + '/') || href === '/cleanups' && location.pathname.startsWith('/cleanup/'); }
+  function isCurrent(href: string) { return href.startsWith('/#') ? location.pathname === '/' && location.hash === href.slice(1) : location.pathname === href || location.pathname.startsWith(href + '/') || href === '/cleanups' && location.pathname.startsWith('/cleanup/') || href === '/ranking' && location.pathname.startsWith('/areas/'); }
   // Sections ease in as they scroll into view. Without JavaScript nothing is hidden.
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;

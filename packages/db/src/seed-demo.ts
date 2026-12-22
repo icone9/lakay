@@ -8,11 +8,13 @@
 import { copyFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { localDb } from "./local";
+import { haitiDate } from "./recurrence";
 import { like, or } from "drizzle-orm";
 import type { SQLiteTable, SQLiteInsertValue } from "drizzle-orm/sqlite-core";
 import {
   cleanupParticipants,
   cleanups,
+  communityVotes,
   photos,
   pointTransactions,
   reports,
@@ -46,6 +48,7 @@ try {
   await db.delete(sites).where(like(sites.id, "demo-%"));
   await db.delete(reports).where(like(reports.id, "demo-%"));
   await db.delete(photos).where(like(photos.id, "demo-%"));
+  await db.delete(communityVotes).where(like(communityVotes.userId, "demo-%"));
   await db.delete(sessions).where(like(sessions.userId, "demo-%"));
   await db.delete(users).where(like(users.id, "demo-%"));
 
@@ -231,6 +234,22 @@ try {
       createdAt: new Date(now - p.daysAgo * DAY),
     })),
   );
+
+  // ─── Cleanliness votes ─────────────────────────────────────────────────────────
+  // Delmas has 3 voters this week (ranked); Kafou only 2 (not enough). The demo user
+  // has not voted, so the vote can be tried from Delmas' page.
+  const monday = (daysAgo: number) => {
+    const ms = Date.parse(`${haitiDate(now - daysAgo * DAY)}T12:00:00Z`);
+    return new Date(ms - ((new Date(ms).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10);
+  };
+  await insertRows(communityVotes, [
+    { userId: "demo-jean", week: monday(0), communityId: "delmas", score: 4 },
+    { userId: "demo-marie", week: monday(0), communityId: "delmas", score: 3 },
+    { userId: "demo-wood", week: monday(0), communityId: "delmas", score: 4 },
+    { userId: "demo-jean", week: monday(7), communityId: "delmas", score: 3 },
+    { userId: "demo-rose", week: monday(0), communityId: "carrefour", score: 2 },
+    { userId: "demo-kervens", week: monday(0), communityId: "carrefour", score: 3 },
+  ]);
 
   console.log(`Demo data ready in local D1. Sign in with +509 3700 0001.`);
 

@@ -874,3 +874,24 @@ export const autoRenewals = sqliteTable("auto_renewals", {
 
 /** The id of the locked account that stands for Lakay's automatic actions (renewals). */
 export const SYSTEM_USER_ID = "system";
+
+/**
+ * "How clean is your area this week?" A resident rates the area they live in, 1 (very
+ * dirty) to 5 (very clean). One vote per person per week (`week` = that Monday's Haiti
+ * date), so moving between areas cannot vote twice; it can be changed until the week ends.
+ */
+export const communityVotes = sqliteTable(
+  "community_votes",
+  {
+    userId: text("user_id").notNull().references(() => users.id),
+    week: text("week").notNull(),
+    communityId: text("community_id").notNull().references(() => communities.id),
+    score: integer("score").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.week] }),
+    index("community_votes_community_week_idx").on(t.communityId, t.week),
+  ],
+);
