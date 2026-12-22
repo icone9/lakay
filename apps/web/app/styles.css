@@ -1076,3 +1076,23 @@ p { text-wrap: pretty; }
   .ranking-value strong { font-size: 20px; }
   .ranking-method { margin-top: 60px; border-radius: 28px; }
 }
+
+/* Haiti map: our own drawing of communes and departments (components/haiti-map.tsx). */
+.haiti-map { margin: 0; }
+.haiti-map-box { position: relative; width: 100%; overflow: hidden; border-radius: 24px; background: #DDF2F9; }
+.haiti-map-box > svg { display: block; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
+.haiti-map-view { transition: transform .55s var(--ease-out); }
+.haiti-map-view path { fill: #fff; stroke: #D2CDC2; stroke-linejoin: round; transition: fill .25s ease, opacity .25s ease; }
+.haiti-map-view path.is-away { opacity: .45; }
+.haiti-map-view path:hover:not(.haiti-map-border):not(.haiti-map-chosen) { filter: brightness(.94); }
+.haiti-map-view .haiti-map-border { fill: none; stroke: var(--color-ink); stroke-opacity: .45; stroke-linecap: round; pointer-events: none; }
+.haiti-map-view .haiti-map-chosen { fill: none; stroke: var(--color-ink); pointer-events: none; }
+.haiti-map-names text { font-family: var(--font-body); font-weight: 600; fill: var(--color-ink); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgba(255, 255, 255, .85); stroke-width: .28em; stroke-linejoin: round; }
+.haiti-map-names text.is-chosen { font-weight: 800; }
+.haiti-map-back { position: absolute; top: 12px; left: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 8px 14px 8px 10px; border-radius: 999px; background: #fff; color: var(--color-ink); font: 700 13px/1 var(--font-body); box-shadow: var(--shadow-soft); transition: transform .2s var(--ease-out); }
+.haiti-map-back:hover { transform: translateY(-1px); }
+.haiti-map-back:active { transform: scale(.97); }
+.haiti-map-back:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.haiti-map-back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.haiti-map figcaption { margin-top: 6px; font-size: 11px; color: #A3A69F; }
+@media (prefers-reduced-motion: reduce) { .haiti-map-view, .haiti-map-view path { transition: none; } }

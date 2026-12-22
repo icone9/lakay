@@ -247,6 +247,9 @@ importers:
       '@fontsource/plus-jakarta-sans':
         specifier: ^5.2.0
         version: 5.3.0
+      '@lakay/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@react-router/node':
         specifier: 8.5.3
         version: 8.5.3(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@5.9.3)

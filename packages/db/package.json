@@ -9,6 +9,7 @@
     "./constants": "./src/constants.ts",
     "./communities": "./src/communities.ts",
     "./places": "./src/places.ts",
+    "./haiti-map": "./src/haiti-map.ts",
     "./recurrence": "./src/recurrence.ts",
     "./company-billing": "./src/company-billing.ts"
   },

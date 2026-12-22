@@ -476,6 +476,10 @@ const ht = {
     notEnough: "{n} lòt zòn poko gen ase done pou yo klase.",
     voteCta: "Bay nòt pwòpte zòn ou",
   },
+  haitiMap: {
+    label: "Kat Ayiti. Peze yon depatman, epi yon komin.",
+    whole: "Tout Ayiti",
+  },
   area: {
     title: "Zòn",
     rank: "#{place} sou {of}",

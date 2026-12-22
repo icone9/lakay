@@ -16,12 +16,13 @@
   "dependencies": {
     "@fontsource/bricolage-grotesque": "^5.2.0",
     "@fontsource/plus-jakarta-sans": "^5.2.0",
+    "@lakay/db": "workspace:*",
     "@react-router/node": "8.5.3",
     "@react-router/serve": "8.5.3",
+    "isbot": "^5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "react-router": "8.5.3",
-    "isbot": "^5"
+    "react-router": "8.5.3"
   },
   "devDependencies": {
     "@react-router/dev": "8.5.3",
