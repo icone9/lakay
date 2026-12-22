@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigation } from 'react-router';
 import { Arrow, LogoMark } from './brand';
 
@@ -15,6 +15,15 @@ export default function SiteLayout() {
   const location = useLocation();
   const navigationState = useNavigation();
   function isCurrent(href: string) { return href.startsWith('/#') ? location.pathname === '/' && location.hash === href.slice(1) : location.pathname === href || location.pathname.startsWith(href + '/') || href === '/cleanups' && location.pathname.startsWith('/cleanup/'); }
+  // Sections ease in as they scroll into view. Without JavaScript nothing is hidden.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const targets = document.querySelectorAll<HTMLElement>('main .section-heading, main .step, main .community-scene, main .community-copy, main .team-inner, main .impact-stats > div, main .impact-message, main .collection-section, main .faq-list details, main .join-section, main .directory-card, main .collection-plan, main .detail-columns > *, main .provider-overview > *');
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    targets.forEach(el => { el.classList.add('reveal'); el.style.transitionDelay = `${Array.from(el.parentElement?.children ?? []).indexOf(el) % 4 * 90}ms`; observer.observe(el); });
+    document.documentElement.classList.add('reveal-ready');
+    return () => observer.disconnect();
+  }, [location.pathname, location.search]);
   function closeMenu() { if (menu.current) menu.current.open = false; }
   return <>
     <a className="skip-link" href="#kontni">Ale nan kontni an</a>
@@ -38,6 +47,7 @@ export default function SiteLayout() {
         <nav aria-label="Enfòmasyon sou Lakay"><span className="eyebrow">ANN KÒMANSE</span><Link to="/download">Aplikasyon Lakay</Link><Link to="/#kesyon">Kesyon ou ka genyen</Link><Link to="/#kijan">Kijan sa mache</Link></nav>
         <div className="footer-note"><span className="haiti" aria-hidden="true">🇭🇹</span><p>Fèt pou moun ki kwè<br/>katye yo ka pi bèl.</p></div>
       </div>
+      <div className="container footer-giant" aria-hidden="true"><span>Lakay</span></div>
       <div className="container footer-bottom"><span>© {new Date().getFullYear()} Lakay</span><span>Yon ti aksyon ka kòmanse yon gwo chanjman.</span><a href="#kontni">Monte anlè ↑</a></div>
     </footer>
   </>;

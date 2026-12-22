@@ -39,7 +39,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </div>
     </section>
 
-    <div className="mission-band"><div className="container"><span>Yon katye pi pwòp</span><span aria-hidden="true">✳</span><span>Yon kominote pi fò</span><span aria-hidden="true">✳</span><span>Yon Ayiti pi bèl</span><span aria-hidden="true">✳</span></div></div>
+    <div className="mission-band"><div className="mission-track">{[0, 1, 2, 3].map(copy => <div key={copy} aria-hidden={copy > 0 ? true : undefined}><span>Yon katye pi pwòp</span><span aria-hidden="true">✳</span><span>Yon kominote pi fò</span><span aria-hidden="true">✳</span><span>Yon Ayiti pi bèl</span><span aria-hidden="true">✳</span><span>Lakay se nou</span><span aria-hidden="true">✳</span></div>)}</div></div>
 
     <section className="container section how-section" id="kijan" aria-labelledby="how-title">
       <div className="section-heading"><div><p className="eyebrow">PA BEZWEN TANN. ANN KÒMANSE.</p><h2 id="how-title">Gwo chanjman.<br/>Twa ti pa.</h2></div><p>Ou pa bezwen fè tout bagay poukont ou.<br/>Se pou sa Lakay la.</p></div>
