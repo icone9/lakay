@@ -1,3 +1,4 @@
+import { communeOutline } from "@lakay/db/places";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
@@ -13,7 +14,7 @@ export type { Bounds, LakayMapHandle, Pin } from "./types";
  * the visible area).
  */
 export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function LakayMap(props, ref) {
-  const { center, zoom = 15, pins = [], activeId = null, me = null, interactive = true, style } = props;
+  const { center, zoom = 15, pins = [], activeId = null, me = null, interactive = true, heatmap = false, outline = null, style } = props;
   const web = useRef<WebView<object>>(null);
   const [ready, setReady] = useState(false);
 
@@ -53,6 +54,12 @@ export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function Lakay
   useEffect(() => {
     if (ready) post({ type: "me", me });
   }, [ready, me, post]);
+  useEffect(() => {
+    if (ready) post({ type: "heatmap", on: heatmap });
+  }, [ready, heatmap, post]);
+  useEffect(() => {
+    if (ready) post({ type: "outline", rings: communeOutline(outline) });
+  }, [ready, outline, post]);
 
   // Previews follow their centre (e.g. once GPS arrives on the "new cleanup" form).
   useEffect(() => {

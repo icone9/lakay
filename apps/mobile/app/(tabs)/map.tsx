@@ -2,7 +2,7 @@ import { communeBySlug } from "@lakay/db/places";
 import { distanceM } from "@lakay/db/rules";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { LocateFixed, Users, X } from "lucide-react-native";
+import { Flame, LocateFixed, Users, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -48,6 +48,7 @@ export default function MapScreen() {
   const [filter, setFilter] = useState<Filter>("all");
   const [selected, setSelected] = useState<Selected>(null);
   const [here, setHere] = useState<Coords | null>(null);
+  const [heat, setHeat] = useState(false);
 
   const reports = trpc.reports.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
   const cleanups = trpc.cleanups.inBounds.useQuery(bounds!, { enabled: Boolean(bounds), placeholderData: (prev) => prev });
@@ -130,6 +131,8 @@ export default function MapScreen() {
         pins={pins}
         activeId={selected ? `${PREFIX[selected.kind]}:${selected.id}` : null}
         me={here}
+        heatmap={heat}
+        outline={me.data?.communityId ?? null}
         onMapPress={() => setSelected(null)}
         onPinPress={(id) => {
           const [prefix, raw] = id.split(":") as [string, string];
@@ -151,6 +154,16 @@ export default function MapScreen() {
 
       {/* Bottom: locate + selected card */}
       <View className="absolute bottom-0 left-0 right-0 gap-3 p-4" pointerEvents="box-none">
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={t("mapX.heatmap")}
+          accessibilityState={{ checked: heat }}
+          onPress={() => setHeat((on) => !on)}
+          style={shadow}
+          className={`h-12 w-12 items-center justify-center self-end rounded-full active:opacity-80 ${heat ? "bg-red" : "bg-card"}`}
+        >
+          <Flame color={heat ? colors.card : colors.ink} size={22} />
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           onPress={locate}

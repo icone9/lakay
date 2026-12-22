@@ -4,3 +4,5 @@
 
 expo-env.d.ts
 # @end expo-cli
+# MapLibre inside the app, written after install by scripts/vendor-maplibre.mjs
+components/map/maplibre.generated.js

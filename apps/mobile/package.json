@@ -11,6 +11,7 @@
     "web": "EXPO_NO_DEV_MENU=1 expo start --web --port 8082",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
+    "postinstall": "node scripts/vendor-maplibre.mjs",
     "build:android:preview": "npx eas-cli@28.2.0 build --platform android --profile preview",
     "build:android:production": "npx eas-cli@28.2.0 build --platform android --profile production"
   },
@@ -66,6 +67,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "~19.3.3",
+    "maplibre-gl": "5.24.2",
     "tailwindcss": "^3.4.17",
     "typescript": "5.9.3",
     "vitest": "^4.1.10"

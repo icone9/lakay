@@ -143,6 +143,7 @@ const ht = {
     level: "Nivo ou",
   },
   mapX: {
+    heatmap: "Kat chalè fatra: kote ki gen plis rapò",
     all: "Tout",
     hotspots: "Fatra",
     cleanups: "Netwayaj",

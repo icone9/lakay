@@ -63,6 +63,11 @@ export function nearestCommune(point: Point): CommuneSeed {
   return best;
 }
 
+/** A commune's outline, as flat [lng, lat, …] rings (simplified); none for an unknown slug. */
+export function communeOutline(slug: string | null | undefined): number[][] {
+  return slug ? (COMMUNE_SHAPES[slug] ?? []) : [];
+}
+
 export function communeBySlug(slug: string | null | undefined): CommuneSeed | undefined {
   return slug ? COMMUNITIES.find((c) => c.slug === slug) : undefined;
 }

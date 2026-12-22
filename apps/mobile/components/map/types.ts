@@ -17,6 +17,10 @@ export type LakayMapProps = {
   activeId?: string | null;
   /** The viewer's position, drawn as a blue dot. */
   me?: LatLng | null;
+  /** Trash reports as a heatmap under the pins. */
+  heatmap?: boolean;
+  /** A commune (community id) outlined on the map, e.g. the viewer's own area. */
+  outline?: string | null;
   /** False for small previews: no panning, zooming or tapping. */
   interactive?: boolean;
   onPinPress?: (id: string) => void;
@@ -42,4 +46,7 @@ export type MapEvent =
 export type MapCommand =
   | { type: "pins"; pins: Pin[]; activeId: string | null }
   | { type: "me"; me: LatLng | null }
-  | { type: "flyTo"; to: LatLng; zoom?: number };
+  | { type: "flyTo"; to: LatLng; zoom?: number }
+  | { type: "heatmap"; on: boolean }
+  /** Rings as flat [lng, lat, lng, lat, …] arrays; none clears the outline. */
+  | { type: "outline"; rings: number[][] };

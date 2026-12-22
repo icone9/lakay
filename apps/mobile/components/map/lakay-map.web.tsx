@@ -1,3 +1,4 @@
+import { communeOutline } from "@lakay/db/places";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { mapHtml } from "./html";
@@ -7,7 +8,7 @@ export type { Bounds, LakayMapHandle, Pin } from "./types";
 
 /** Web preview: the same map page, in an iframe. */
 export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function LakayMap(props, ref) {
-  const { center, zoom = 15, pins = [], activeId = null, me = null, interactive = true, style } = props;
+  const { center, zoom = 15, pins = [], activeId = null, me = null, interactive = true, heatmap = false, outline = null, style } = props;
   const frame = useRef<HTMLIFrameElement | null>(null);
   const [ready, setReady] = useState(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,6 +45,12 @@ export const LakayMap = forwardRef<LakayMapHandle, LakayMapProps>(function Lakay
   useEffect(() => {
     if (ready) post({ type: "me", me });
   }, [ready, me, post]);
+  useEffect(() => {
+    if (ready) post({ type: "heatmap", on: heatmap });
+  }, [ready, heatmap, post]);
+  useEffect(() => {
+    if (ready) post({ type: "outline", rings: communeOutline(outline) });
+  }, [ready, outline, post]);
   useEffect(() => {
     if (ready && !interactive) post({ type: "flyTo", to: center, zoom });
   }, [ready, interactive, center.lat, center.lng, zoom, post, center]);
