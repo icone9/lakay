@@ -1,3 +1,4 @@
+import { GuideSteps } from '../components/sections';
 import { pageMeta } from '../lib/directories';
 import { Link, useNavigation } from 'react-router';
 import type { Route } from './+types/cleanups';
@@ -27,5 +28,11 @@ export default function Cleanups({ loaderData: d }: Route.ComponentProps) {
     <section aria-label="Rezilta netwayaj yo" aria-busy={navigation.state !== 'idle'}>
       {d.issue ? <DirectoryIssue kind={d.issue} retry={pageUrl('/cleanups', { communityId: d.communityId, scope: d.scope })}/> : <><p className="results-note" role="status">{d.items.length} netwayaj sou paj sa a · {d.scope === 'verified' ? 'Dènye verifikasyon yo an premye' : 'Dat ki pi pre yo an premye'} · Lè Ayiti</p>{d.items.length ? <div className="directory-grid">{d.items.map(c => <CleanupCard key={c.id} cleanup={c}/>)}</div> : <EmptyDirectory title={d.cursor ? 'Pa gen lòt netwayaj sou paj sa a.' : 'Pa gen netwayaj nan lis sa a pou kounye a.'}>Eseye yon lòt komin oswa yon lòt kategori. Nou pa konte aktivite ki poko verifye kòm travay ki fini.</EmptyDirectory>}<Pager path="/cleanups" communityId={d.communityId} scope={d.scope} nextCursor={d.nextCursor} hasCursor={!!d.cursor}/></>}
     </section>
+    <GuideSteps id="organize-title" eyebrow="OU VLE ÒGANIZE YOUN?" title="Kijan pou w òganize yon netwayaj." intro="Ou pa bezwen yon gwo ekip pou kòmanse. Ou bezwen yon kote, yon dat, ak kèk vwazen." action={{ to: '/download', label: 'Kòmanse nan aplikasyon an' }} steps={[
+      { emoji: 'world-map', title: 'Chwazi kote a', text: 'Sèvi ak yon kote ki siyale deja sou kat la, oswa siyale l ou menm ak yon foto.' },
+      { emoji: 'calendar', title: 'Fikse yon dat', text: 'Mete lè rankont lan ak sa moun dwe pote. Vwazen ki swiv kote a ap resevwa yon notifikasyon.' },
+      { emoji: 'camera', title: 'Pran foto yo', text: 'Foto anvan an, foto apre a, ak kantite sak nou ranmase.' },
+      { emoji: 'check-mark-button', title: 'Fè l verifye', text: 'Moun ki te la konfime prezans yo. Lè sa a travay la konte nan enpak katye a.' },
+    ]}/>
   </div>;
 }

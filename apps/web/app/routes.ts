@@ -10,6 +10,7 @@ export default [
     route('providers', 'routes/providers.tsx'),
     route('providers/:id', 'routes/provider.tsx'),
     route('impact', 'routes/impact.tsx'),
+    route('about', 'routes/about.tsx'),
     route('download', 'routes/download.tsx'),
     route('*', 'routes/not-found.tsx'),
   ]),

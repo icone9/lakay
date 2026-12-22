@@ -8,6 +8,7 @@ const navigation = [
   ['Ekip yo', '/teams'],
   ['Koleksyon', '/providers'],
   ['Enpak', '/impact'],
+  ['Sou Lakay', '/about'],
 ] as const;
 
 export default function SiteLayout() {
@@ -18,7 +19,7 @@ export default function SiteLayout() {
   // Sections ease in as they scroll into view. Without JavaScript nothing is hidden.
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const targets = document.querySelectorAll<HTMLElement>('main .section-heading, main .step, main .community-scene, main .community-copy, main .team-inner, main .impact-stats > div, main .impact-message, main .collection-section, main .faq-list details, main .join-section, main .directory-card, main .collection-plan, main .detail-columns > *, main .provider-overview > *');
+    const targets = document.querySelectorAll<HTMLElement>('main .section-heading, main .step, main .community-scene, main .community-copy, main .team-inner, main .impact-stats > div, main .impact-message, main .collection-section, main .faq-list details, main .join-section, main .directory-card, main .collection-plan, main .detail-columns > *, main .provider-overview > *, main .bento-card, main .audience-list li, main .principles, main .guide-steps li, main .about-quote, main .about-problem-copy, main .about-verify > *, main .download-features li');
     const observer = new IntersectionObserver(entries => entries.forEach(entry => { if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target); } }), { rootMargin: '0px 0px -8% 0px' });
     targets.forEach(el => { el.classList.add('reveal'); el.style.transitionDelay = `${Array.from(el.parentElement?.children ?? []).indexOf(el) % 4 * 90}ms`; observer.observe(el); });
     document.documentElement.classList.add('reveal-ready');

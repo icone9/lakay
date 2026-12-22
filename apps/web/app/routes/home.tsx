@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { Route } from './+types/home';
 import { Arrow, Emoji, LogoMark } from '../components/brand';
+import { Audiences, FeatureBento, Principles } from '../components/sections';
 import { downloadUrl, publicImpact, siteOrigin } from '../lib/site.server';
 
 export async function loader() {
@@ -46,6 +47,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       <div className="steps">{steps.map(step => <article className={`step step-${step.tone}`} key={step.number}><div className="step-top"><span>{step.number}</span><Emoji name={step.emoji}/></div><h3>{step.title}</h3><p>{step.text}</p></article>)}</div>
     </section>
 
+    <FeatureBento/>
+
     <section className="container section community-section" id="netwayaj" aria-labelledby="community-title">
       <div className="community-scene" aria-hidden="true">
         <span className="scene-caption">NOU GEN PLAS POU OU.</span>
@@ -60,6 +63,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
     <section className="team-section" id="ekip" aria-labelledby="teams-title"><div className="container team-inner"><div><p className="eyebrow">YON FWA SE BYEN. ANSANM SE PI BON.</p><h2 id="teams-title">Jwenn moun pa ou.<br/>Fè ekip pou katye ou.</h2></div><div><p>Kreye yon ekip ak vwazen ou. Òganize netwayaj regilyèman, pataje efò a, epi kontinye pran swen menm kote yo.</p><Link className="text-link" to="/teams">Dekouvri ekip yo <Arrow diagonal/></Link></div><Emoji name="house" className="team-house"/></div></section>
 
+    <Audiences/>
+
     <section className="container section impact-section" id="enpak" aria-labelledby="impact-title"><div className="section-heading"><div><p className="eyebrow">TRAVAY KI FÈT. REZILTA KI VERIFYE.</p><h2 id="impact-title">Nou fè l.<br/>Nou montre l.</h2></div><div><p>Chak netwayaj gen yon istwa.<br/>Prèv yo fè pati istwa a.</p><Link className="text-link" to="/impact">Gade tout rezilta yo <Arrow/></Link></div></div>
       {impact.status === 'ready' ? <div className="impact-stats">{([['Netwayaj verifye', impact.summary.cleanups], ['Sak ranmase', impact.summary.bags], ['Moun ki patisipe', impact.summary.people], ['Komin', impact.summary.communes]] as const).map(([label, value]) => <div key={label}><strong>{new Intl.NumberFormat('fr-HT').format(value)}</strong><span>{label}</span></div>)}</div> : <div className="impact-message"><Emoji name="seedling"/><div><h3>Chak ti efò konte.</h3><p>{impact.status === 'unavailable' ? 'Rezilta yo pa disponib pou moman an. Sa pa vle di pa gen travay ki fèt. Tanpri retounen pita.' : 'Rezilta kominote a ap parèt isit la lè done piblik yo disponib. Se sèlman netwayaj verifye n ap konte.'}</p></div></div>}
       <div className="verification-list"><div><span className="check" aria-hidden="true">✓</span><span>Foto anvan ak apre</span></div><div><span className="check" aria-hidden="true">✓</span><span>Prezans sou plas</span></div><div><span className="check" aria-hidden="true">✓</span><span>Travay verifye ansanm</span></div></div>
@@ -67,10 +72,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
     <section className="container collection-section" id="koleksyon" aria-labelledby="collection-title"><div className="collection-copy"><p className="eyebrow">EPI APRE NETWAYAJ LA?</p><h2 id="collection-title">Fatra a bezwen<br/>yon kote pou l ale.</h2><p>Dekouvri konpayi koleksyon ki sèvi zòn ou. Gade jou pasaj yo, pri plan yo ak kalite fatra yo pran.</p><Link className="button button-ink" to="/providers">Dekouvri sèvis koleksyon <Arrow diagonal/></Link><p className="small-note">Apwobasyon yon pwofil pa yon lisans ni yon garanti sèvis.</p></div><div className="collection-art" aria-hidden="true"><Emoji name="delivery-truck"/><span className="collection-pin"><Emoji name="round-pushpin"/></span><svg viewBox="0 0 360 170" fill="none"><path d="M25 140h185c120 0 100-110 28-110h-43" stroke="currentColor" strokeWidth="3" strokeDasharray="8 9" strokeLinecap="round"/></svg></div></section>
 
+    <Principles/>
+
     <section className="container section faq-section" id="kesyon" aria-labelledby="faq-title"><div><p className="eyebrow">ANN KLARIFYE KÈK BAGAY.</p><h2 id="faq-title">Ou gen<br/>{' '}kesyon?</h2></div><div className="faq-list">{[
       ['Kisa Lakay ye?', 'Lakay se yon aplikasyon pou moun ki vle pran swen katye yo. Ou ka siyale kote ki sal, òganize oswa patisipe nan netwayaj, fè ekip ak vwazen ou, epi wè travay ki verifye yo.'],
       ['Èske mwen bezwen yon kont pou li paj sa a?', 'Non. Ou ka dekouvri Lakay sou sit sa a san kont. Pou patisipe, òganize oswa mande yon sèvis koleksyon, sèvi ak kont ou nan aplikasyon an.'],
       ['Èske aplikasyon an disponib pou telechaje?', loaderData.androidAvailable ? 'Wi. Paj aplikasyon an gen yon lyen pou premye pilòt Android la ak enfòmasyon pou enstale l. Vèsyon iPhone ak lyen magazen yo poko anonse.' : 'Nou ap prepare premye pilòt Android la. Paj aplikasyon an ap montre lyen telechajman an lè yon vèsyon pare. Pa gen lyen App Store oswa Google Play ki anonse pou kounye a.'],
+      ['Kisa yon depo fatra ye?', 'Se yon kote fatra katye a ka ale: yon kwen pou poubèl, kote kamyon an ka pase. Nan aplikasyon an, vwazen yo ka pwopoze yon depo, vin gadyen l epi montre foto pou swiv eta l.'],
+      ['Kijan yon konpayi koleksyon parèt sou Lakay?', 'Konpayi a kreye pwofil li nan aplikasyon an, ak zòn li sèvi ak plan li yo, epi yon administratè Lakay revize l. Apwobasyon an pa yon lisans ni yon garanti sèvis.'],
       ['Kijan nou verifye yon netwayaj?', 'Lakay sèvi ak foto anvan ak apre, prezans sou plas ak konfimasyon moun ki patisipe oswa revizyon yon administratè endepandan. Yon aktivite ki sèlman anonse pa konte kòm yon netwayaj verifye.'],
     ].map(([question, answer]) => <details key={question}><summary>{question}<span aria-hidden="true">+</span></summary><p>{answer}</p></details>)}</div></section>
 
