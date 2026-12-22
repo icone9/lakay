@@ -1,5 +1,5 @@
 import { rankColors, rankLegend, WAITING_COLOR, type RankMethod } from '@lakay/db/area-colors';
-import { neighboursOf } from '@lakay/db/haiti-map';
+import { busiestDepartment, neighboursOf } from '@lakay/db/haiti-map';
 import { communeBySlug } from '@lakay/db/places';
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -52,5 +52,20 @@ export function AreaMap({ areaId, name }: { areaId: string; name: string }) {
         <ul>{around.map(s => <li key={s.id}><Link to={`/areas/${s.id}`}><span>{s.name}</span><small>{s.department}</small></Link></li>)}</ul>
       </nav> : null}
     </div>
+  );
+}
+
+/** Where a collection company works: its communes filled; one opens that area. */
+export function ServiceMap({ areaIds, name }: { areaIds: readonly string[]; name: string }) {
+  const navigate = useNavigate();
+  const served = new Set(areaIds);
+  return (
+    <HaitiMap
+      label={`Kat zòn kote ${name} bay sèvis. Lis la anba a gen menm zòn yo.`}
+      colorOf={slug => (served.has(slug) ? '#C6F135' : undefined)}
+      startIn={busiestDepartment(areaIds)}
+      onSelect={slug => navigate(`/areas/${slug}`)}
+      aspect={1.4}
+    />
   );
 }

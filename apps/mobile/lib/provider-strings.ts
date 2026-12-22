@@ -5,7 +5,7 @@ export const providerStrings = {
   mineEmpty: "Ou poko kreye yon sèvis koleksyon. Prepare pwofil biznis ou pou revizyon.", all: "Tout komin yo",
   name: "Non sèvis la", description: "Prezante sèvis ou a", phone: "Telefòn biznis (+509 ak 8 chif)",
   privatePhone: "Telefòn sa a rete prive: se ou menm ak administratè yo ki ka wè li.",
-  disposal: "Ki kote ak kijan ou depoze fatra yo?", areas: "Zòn sèvis yo", areaHint: "Chwazi komin yo epi presize katye oswa limit w ap sèvi. Sa pa vle di ou sèvi tout komin nan.",
+  disposal: "Ki kote ak kijan ou depoze fatra yo?", areas: "Zòn sèvis yo", mapToggle: "Peze yon komin sou kat la pou ajoute l oswa retire l. Oswa chèche l anba a.", areaHint: "Chwazi komin yo epi presize katye oswa limit w ap sèvi. Sa pa vle di ou sèvi tout komin nan.",
   search: "Chèche yon komin", areaDetails: "Katye oswa limit sèvis la", remove: "Retire", add: "Ajoute zòn sa a", selected: "{n} zòn sou 20",
   save: "Sove bouyon an", cancel: "Anile", edit: "Modifye pwofil la", submit: "Voye pou apwobasyon",
   editWarning: "Lè ou sove yon chanjman nan pwofil oswa zòn yo, sèvis la retounen nan bouyon. Pwofil ak plan yo kache jiskaske yon administratè apwouve l ankò.",

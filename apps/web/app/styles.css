@@ -1125,3 +1125,6 @@ p { text-wrap: pretty; }
 .area-around a:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 .area-around small { color: #6B6E68; font-weight: 600; font-size: 12px; }
 @media (max-width: 900px) { .area-where-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
+.provider-map { margin: 8px 0 12px; }
+.provider-areas h3 a { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--color-lime); }
+.provider-areas h3 a:hover { text-decoration-color: currentColor; }

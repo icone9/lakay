@@ -1,7 +1,10 @@
+import { busiestDepartment } from "@lakay/db/haiti-map";
 import { communeBySlug, searchCommunes } from "@lakay/db/places";
 import { useState } from "react";
 import { View } from "react-native";
+import { HaitiMap } from "./haiti-map";
 import { Body, Button, Chip, Field, Notice, Section } from "./ui";
+import { colors } from "~/lib/theme";
 import { useI18n } from "~/lib/i18n";
 import { providerStrings } from "~/lib/provider-strings";
 import { parseClaimAmount } from "./claim-form";
@@ -22,6 +25,17 @@ export function ProviderForm({ initial, busy, onSave, onCancel }: { initial?: Pr
         <Field label={t("providers.areaDetails")} value={a.details} maxLength={200} editable={!busy} onChangeText={details => setDraft({ ...draft, serviceAreas: draft.serviceAreas.map((x, i) => i === index ? { ...x, details } : x) })} />
         <Button small variant="ghost" label={`${t("providers.remove")} · ${communeBySlug(a.communityId)?.name ?? a.communityId}`} disabled={busy} onPress={() => setDraft({ ...draft, serviceAreas: draft.serviceAreas.filter((_, i) => i !== index) })} />
       </View>)}
+      <HaitiMap
+        colorOf={(slug) => (draft.serviceAreas.some(a => a.communityId === slug) ? colors.lime : undefined)}
+        startIn={busiestDepartment(draft.serviceAreas.map(a => a.communityId))}
+        onSelect={(slug) => {
+          if (busy) return;
+          const served = draft.serviceAreas.some(a => a.communityId === slug);
+          if (served) setDraft({ ...draft, serviceAreas: draft.serviceAreas.filter(a => a.communityId !== slug) });
+          else if (draft.serviceAreas.length < 20) setDraft({ ...draft, serviceAreas: [...draft.serviceAreas, { communityId: slug, details: "" }] });
+        }}
+      />
+      <Body muted>{t("providers.mapToggle")}</Body>
       <Body muted>{t("providers.selected", { n: draft.serviceAreas.length })}</Body>
       {draft.serviceAreas.length < 20 ? <><Field label={t("providers.search")} value={search} onChangeText={setSearch} editable={!busy} />
         {search.trim() ? <View className="gap-2">{searchCommunes(search).filter(c => !draft.serviceAreas.some(a => a.communityId === c.slug)).slice(0, 8).map(c => <Chip key={c.slug} label={`${c.name} · ${c.department}`} onPress={() => { if (!busy) { setDraft({ ...draft, serviceAreas: [...draft.serviceAreas, { communityId: c.slug, details: "" }] }); setSearch(""); } }} />)}</View> : null}</> : null}

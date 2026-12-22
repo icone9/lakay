@@ -1,7 +1,9 @@
+import { busiestDepartment } from "@lakay/db/haiti-map";
 import { communeBySlug } from "@lakay/db/places";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
+import { HaitiMap } from "~/components/haiti-map";
 import { PlanForm, ProviderForm, type PlanDraft } from "~/components/provider-forms";
 import { Body, Button, Card, Field, Header, Loading, Notice, Pill, Screen, Section, Text, Title } from "~/components/ui";
 import { authClient } from "~/lib/auth";
@@ -9,6 +11,7 @@ import { formatWhen } from "~/lib/format";
 import { useI18n } from "~/lib/i18n";
 import { providerStrings } from "~/lib/provider-strings";
 import { newClientId } from "~/lib/queue-policy";
+import { colors } from "~/lib/theme";
 import { trpc } from "~/lib/trpc";
 
 type PlanEdit = { clientId: string } | (PlanDraft & { id: string; version: number });
@@ -42,7 +45,9 @@ function Detail({ id, accountId }: { id: string; accountId: string | null }) {
   return <Screen footer={error ? <Notice tone="red">{error}</Notice> : undefined}>
     <Header title={t("providers.title")} /><View className="gap-3"><Title>{d.name}</Title>{p ? <Pill label={t(`providers.status.${p.status}`)} tone={p.status === 'approved' ? 'green' : p.status === 'suspended' ? 'red' : 'amber'} /> : <Pill label={t("providers.status.approved")} tone="green" />}</View>
     <Body>{d.description}</Body><Body muted>{t("providers.reviewHint")}</Body>
-    <Section title={t("providers.areas")}><Body muted>{t("providers.areaHint")}</Body>{d.serviceAreas.map(a => <View key={a.communityId} className="gap-1"><Text className="text-[17px] font-bold text-ink">{communeBySlug(a.communityId)?.name ?? a.communityId}</Text><Body>{a.details}</Body></View>)}</Section>
+    <Section title={t("providers.areas")}><Body muted>{t("providers.areaHint")}</Body>
+      <HaitiMap colorOf={(slug) => (d.serviceAreas.some(a => a.communityId === slug) ? colors.lime : undefined)} startIn={busiestDepartment(d.serviceAreas.map(a => a.communityId))} onSelect={(slug) => router.push(`/communities/${slug}`)} />
+      {d.serviceAreas.map(a => <View key={a.communityId} className="gap-1"><Text className="text-[17px] font-bold text-ink">{communeBySlug(a.communityId)?.name ?? a.communityId}</Text><Body>{a.details}</Body></View>)}</Section>
     <Section title={t("providers.disposal")}><Body>{d.disposalPolicy}</Body></Section>
     {p ? <Section title={t("providers.privateDetails")}><Body>{t("providers.owner")}: {d.ownerName}</Body><Body>{t("providers.phone")}: {p.contactPhone}</Body><Body muted>{t("providers.privatePhone")}</Body>
       {p.history.at(-1)?.note ? <Notice tone="amber">{p.history.at(-1)!.note}</Notice> : null}

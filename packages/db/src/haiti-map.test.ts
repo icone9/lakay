@@ -5,6 +5,7 @@ import {
   communeShapes,
   departmentShape,
   departmentShapes,
+  busiestDepartment,
   frameFor,
   neighboursOf,
   inView,
@@ -103,5 +104,14 @@ describe("neighbours", () => {
     expect(around).not.toContain("delmas");
     expect(around).not.toContain("cap-haitien");
     expect(neighboursOf("nowhere")).toEqual([]);
+  });
+});
+
+describe("busiest department", () => {
+  it("is where most of the communes are", () => {
+    expect(busiestDepartment(["delmas", "carrefour", "cap-haitien"])).toBe("Lwès");
+    expect(busiestDepartment(["cap-haitien"])).toBe("Nò");
+    expect(busiestDepartment(["nowhere"])).toBeNull();
+    expect(busiestDepartment([])).toBeNull();
   });
 });

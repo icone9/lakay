@@ -425,3 +425,15 @@ export function neighboursOf(slug: string): MapShape[] {
     .filter((s) => s.parts.some((part) => points.some(([x, y]) => distanceToEdge(part, x, y) < NEAR)))
     .sort((a, b2) => Math.hypot(a.x - self.x, a.y - self.y) - Math.hypot(b2.x - self.x, b2.y - self.y));
 }
+
+/** The department holding most of these communes: where a map of them opens. Null for none. */
+export function busiestDepartment(slugs: readonly string[]): Department | null {
+  const count = new Map<Department, number>();
+  for (const slug of slugs) {
+    const shape = communeShape(slug);
+    if (shape) count.set(shape.department, (count.get(shape.department) ?? 0) + 1);
+  }
+  let best: Department | null = null;
+  for (const [department, n] of count) if (!best || n > count.get(best)!) best = department;
+  return best;
+}
