@@ -148,6 +148,7 @@ export default function Profile() {
       <Button label={t("funds.mine")} variant="secondary" onPress={() => router.push("/payouts")} />
       <Button label={t("claims.mine")} variant="secondary" onPress={() => router.push("/claims")} />
       <Button label={t("funds.giveLakay")} variant="secondary" onPress={() => router.push("/give")} />
+      <Button label={t("billing.number")} variant="secondary" onPress={() => router.push("/payout-number")} />
       {m?.role === "admin" ? <Button label={t("admin.open")} variant="secondary" onPress={() => router.push("/admin")} /> : null}
 
       <Button label={t("profile.signOut")} variant="secondary" onPress={signOut} />

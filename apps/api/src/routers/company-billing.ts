@@ -9,6 +9,7 @@ import { adminProcedure, protectedProcedure, router, fail } from '../lib/trpc';
 import { notifyAdminsPaymentReported, notifyAdminsPayoutRequested, notifyCompanyPayoutChanged, notifyInvoiceChanged, notifyPaymentReviewed } from '../services/notices';
 import { referenceKey, isUniqueConflict } from '../services/funds';
 import { invoiceOpenForOnline, openInvoiceAttempt } from '../services/online-payments';
+import { assertNoTransfer } from '../services/payouts';
 import { availableCompany, billingEvent, canReadInvoice, companyBalance, current, documentIds, loadCompanyPayout, loadInvoice, loadPayment, loadPickup, providerReady } from '../services/company-billing';
 const id=z.string().min(1).max(64),version=z.number().int().positive(),amount=z.number().int().min(1).max(100_000_000);
 const revision=z.object({id,version}),account=z.object({accountId:id}),note=z.string().trim().min(10).max(700);
@@ -175,12 +176,12 @@ export const companyBillingRouter=router({
   }),
   reviewPayout:adminProcedure.input(revision.extend({action:z.enum(['approved','rejected','cancelled']),note})).mutation(async({ctx,input})=>{
     const p=await loadCompanyPayout(ctx.db,input.id);current(p.version,input.version);if(ctx.user.id===p.recipientId||input.action==='approved'&&ctx.user.id===p.createdBy)fail('FORBIDDEN','billing_independent');
-    const rows=await ctx.db.update(payouts).set({status:input.action,approvedBy:input.action==='approved'?ctx.user.id:p.approvedBy,version:p.version+1,history:[...p.history,billingEvent(p.version+1,ctx.user.id,input.action,input.note)]})
+    if(input.action==='cancelled')await assertNoTransfer(ctx.db,'company',p.id);const rows=await ctx.db.update(payouts).set({status:input.action,approvedBy:input.action==='approved'?ctx.user.id:p.approvedBy,version:p.version+1,history:[...p.history,billingEvent(p.version+1,ctx.user.id,input.action,input.note)]})
       .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),input.action==='cancelled'?sql`${payouts.status} IN ('requested','approved')`:eq(payouts.status,'requested'),input.action==='approved'?providerReady(p.providerId):sql`1=1`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_changed');notifyCompanyPayoutChanged(ctx,p.id,ctx.user.id);return rows[0]!;
   }),
   markSent:adminProcedure.input(revision.extend({...paymentFields,note})).mutation(async({ctx,input})=>{
     const p=await loadCompanyPayout(ctx.db,input.id);if(ctx.user.id===p.recipientId)fail('FORBIDDEN','billing_independent');
-    if(['sent','confirmed','disputed'].includes(p.status)&&p.method===input.method&&p.providerKey===referenceKey(input.provider)&&p.referenceKey===referenceKey(input.reference)&&p.paidAt?.getTime()===input.paidAt)return {id:p.id};current(p.version,input.version);
+    if(['sent','confirmed','disputed'].includes(p.status)&&p.method===input.method&&p.providerKey===referenceKey(input.provider)&&p.referenceKey===referenceKey(input.reference)&&p.paidAt?.getTime()===input.paidAt)return {id:p.id};current(p.version,input.version);await assertNoTransfer(ctx.db,'company',p.id);
     try{const rows=await ctx.db.update(payouts).set({status:'sent',method:input.method,provider:input.provider,providerKey:referenceKey(input.provider),reference:input.reference,referenceKey:referenceKey(input.reference),paidAt:new Date(input.paidAt),version:p.version+1,history:[...p.history,billingEvent(p.version+1,ctx.user.id,'sent',input.note)]})
       .where(and(eq(payouts.id,p.id),eq(payouts.version,input.version),eq(payouts.status,'approved'),providerReady(p.providerId),sql`EXISTS(SELECT 1 FROM company_documents WHERE kind='payout' AND target_id=${p.id})`)).returning({id:payouts.id});if(!rows.length)fail('CONFLICT','billing_evidence');notifyCompanyPayoutChanged(ctx,p.id,ctx.user.id);return rows[0]!;}catch(e){return uniqueError(e);}
   }),

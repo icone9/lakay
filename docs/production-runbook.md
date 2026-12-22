@@ -72,8 +72,10 @@ Run from `apps/api`, using secure CLI prompts rather than command-line secret va
 Payments go through a **Lakay-only Icone Pay app** (never KMarkets'): its API key and its
 webhook Signing Secret (`whsec_…`, Settings → Integration). Production always uses live
 mode; leave `ICONE_PAY_MODE` unset or `live`. In the Icone Pay dashboard set the webhook
-URL to `https://api.lakay.app/api/webhooks/icone-pay` with the events `payment.success`
-and `payment.failed`. Online money that can't be applied appears in the admin
+URL to `https://api.lakay.app/api/webhooks/icone-pay` with the events `payment.success`,
+`payment.failed`, `payout.paid` and `payout.failed`, and ask Icone Pay to turn on the payout
+API for Lakay's app (MonCash payouts to providers and campaign recipients). Payouts draw on
+Icone Pay's `available` balance; money still in its holding period can't be sent yet. Online money that can't be applied appears in the admin
 `payments.unapplied` queue: refund it in the Icone Pay dashboard, then mark it refunded.
 
 Generate a new random authentication secret of at least 32 characters, store it in
@@ -114,7 +116,7 @@ Generate public reference data from the source constants, without reading local 
 ```
 
 Never run the demo seed against production or import a full local database. All
-migrations through `0017` are required for this release. Database migrations and
+migrations through `0018` are required for this release. Database migrations and
 Worker deployment are separate explicit operator actions.
 
 ## 4. Validate, deploy, and smoke-test

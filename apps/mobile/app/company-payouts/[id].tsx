@@ -2,6 +2,7 @@ import {useLocalSearchParams} from 'expo-router';
 import {useState} from 'react';
 import {HouseholdGate} from '~/components/household-gate';
 import {BillingHistory,CompanyProofs,companyMoney} from '~/components/company-billing';
+import {MoncashTransfer} from '~/components/moncash-payout';
 import {initialPaymentDetails,PaymentFields,paymentTimestamp,validPayment} from '~/components/funds';
 import {Body,Button,Card,Field,Header,Loading,Notice,Screen,Title} from '~/components/ui';
 import {useI18n} from '~/lib/i18n';
@@ -21,6 +22,7 @@ function Detail({id,accountId}:{id:string;accountId:string}){
  return <Screen><Header/><Body muted>{p.companyName}</Body><Title>{companyMoney(p.amountMinor)}</Title><Body>{t(`billing.status.${p.status}`)}</Body><Notice>{t('billing.manual')}</Notice><Body muted>{t('billing.payoutHint')}</Body>
  <CompanyProofs kind="payout" targetId={id} accountId={accountId} version={p.version} proofs={p.proofs} canUpload={admin&&p.status==='approved'} onUploaded={()=>utils.companyBilling.invalidate()}/>
  {p.provider&&p.reference?<Body>{p.provider} · {p.reference}</Body>:null}
+ <MoncashTransfer kind="company" payoutId={id} canSend={admin&&p.status==='approved'} recipientWaiting={p.isRecipient&&['requested','approved'].includes(p.status)} onChanged={()=>utils.companyBilling.invalidate()}/>
  {!action?<>
  {admin&&p.status==='requested'?<>{p.canApprove?<Button label={t('billing.approvePayout')} variant="lime" disabled={busy} onPress={()=>choose('approved')}/>:null}<Button label={t('billing.rejectPayout')} variant="secondary" disabled={busy} onPress={()=>choose('rejected')}/></>:null}
  {admin&&p.status==='approved'?<><Button label={t('billing.markSent')} disabled={busy||!p.proofs.length} onPress={()=>choose('sent')}/><Button label={t('billing.cancelPayout')} variant="secondary" onPress={()=>choose('cancelled')}/></>:null}

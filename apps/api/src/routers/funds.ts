@@ -4,6 +4,7 @@ import { nanoid } from "nanoid";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, publicProcedure, fail, router } from "../lib/trpc";
 import { notifyFundPayoutSent } from "../services/notices";
+import { assertNoTransfer } from "../services/payouts";
 import { assertTeamOrganizer } from "../services/teams";
 import { canReadClaim, loadClaim, verifiedClaimGuard } from "../services/claims";
 import { availableFunds, fundBalance, fundHistory, fundScope, isUniqueConflict, loadPayout, referenceKey, remainingAllocation } from "../services/funds";
@@ -124,7 +125,7 @@ export const fundsRouter=router({
     return {items:rows.slice(0,20),nextCursor:rows.length>20?rows[19]!.id:null};
   }),
   cancelPayout:adminProcedure.input(revision.extend({note:z.string().trim().min(10).max(700)})).mutation(async({ctx,input})=>{
-    const p=await loadPayout(ctx.db,input.id); current(p.version,input.version);
+    const p=await loadPayout(ctx.db,input.id); current(p.version,input.version); await assertNoTransfer(ctx.db,'fund',p.id);
     const rows=await ctx.db.update(manualPayouts).set({status:'cancelled',version:input.version+1,history:[...p.history,fundHistory(input.version+1,ctx.user.id,'cancelled',input.note)]})
       .where(and(eq(manualPayouts.id,p.id),eq(manualPayouts.version,input.version),eq(manualPayouts.status,'draft'))).returning({id:manualPayouts.id});
     if(!rows.length) fail('CONFLICT','fund_changed'); return rows[0]!;
@@ -132,7 +133,7 @@ export const fundsRouter=router({
   markSent:adminProcedure.input(revision.extend({method,provider,reference,paidAt:past,note:z.string().trim().min(10).max(700)})).mutation(async({ctx,input})=>{
     const p=await loadPayout(ctx.db,input.id),providerKey=referenceKey(input.provider),refKey=referenceKey(input.reference);
     if(p.status!=='draft'&&p.status!=='cancelled'&&p.method===input.method&&p.providerKey===providerKey&&p.referenceKey===refKey&&p.paidAt?.getTime()===input.paidAt) return {id:p.id};
-    current(p.version,input.version);
+    current(p.version,input.version); await assertNoTransfer(ctx.db,'fund',p.id);
     if(p.recipientId===ctx.user.id) fail('FORBIDDEN','fund_self_payout');
     if(!await ctx.db.get(sql`SELECT id FROM payment_proofs WHERE payout_id=${p.id} LIMIT 1`)) fail('BAD_REQUEST','fund_proof_required');
     try {

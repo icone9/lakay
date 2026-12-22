@@ -2,7 +2,7 @@
 
 **Status:** Phase 1 (invoice payments, API) built and tested against a fake gateway; not
 yet run against Icone Pay's test endpoint (needs Lakay's keys). Phase 2 (mobile) built;
-not yet tried on a phone. Phase 3 (online donations) built. Phases 4–5 to do.
+not yet tried on a phone. Phase 3 (online donations) and phase 4 (MonCash payouts) built. Phase 5 needs a decision.
 **Date:** 2026-12-21.
 **Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
 subscription management go through Icone Pay. Cash and bank stay possible as a manual
@@ -161,21 +161,36 @@ New error codes for the app's strings: `billing_online_pending`, `billing_paymen
   - `app/give.tsx` (Sipòte Lakay, linked from the profile) gives to operations.
 - The admin `recordContribution` stays for cash and bank gifts.
 
-## Phase 4 — MonCash payouts
+## Phase 4 — MonCash payouts — built
 
-- `payout_destinations`: `userId`, `msisdn`, `confirmedAt`. Confirmed with an SMS code
-  through the existing `sms.ts`.
-- After approval (`reviewPayout` for providers, `reservePayout` for claims), an admin
-  taps **Voye ak MonCash**. The API then:
-  1. checks `getBalance().available`
-  2. calls `requestPayout({ amount, receiver, idempotencyKey: payoutId })` and
-     `transferPayout(id)`
-  3. stores the Icone Pay payout id, with status `sending`
-- `payout.paid` → `sent`, with `reference: moncashTransactionId`. That is the proof, so no
-  upload is needed. `payout.failed` → back to `approved`, with the reason, and the admin
-  is told.
-- The recipient still confirms receipt (`confirmPayout` / `respond`), as today.
-- Manual `markSent` stays for cash.
+- **Destination** (`payout_destinations`, `services/payouts.ts`):
+  - `payments.setDestination` takes a Haitian number (8 digits, or 509 + 8).
+  - The phone the user signed in with (already proven by OTP) is confirmed at once. Any
+    other number gets a 6-digit SMS code, valid for 10 minutes, with 5 tries and a resend
+    at most once a minute. The code is stored hashed.
+  - App: `app/payout-number.tsx`, linked from the profile and from a waiting payout.
+- **Sending:** `payments.sendPayout({ kind: "company" | "fund", payoutId })`:
+  - Who and what: an admin who isn't the recipient, for an `approved` company payout or a
+    `draft` (reserved) fund payout, to a confirmed number.
+  - It checks `getBalance().available`, records a `gateway_payouts` row, then calls
+    `requestPayout` (idempotency key = that row) and `transferPayout`.
+  - **Paid:** the payout becomes `sent` with `method: "online"`, `provider: "Icone Pay"`,
+    and the MonCash transaction id as reference; the recipient is notified. No photo is
+    needed: the MonCash id is the proof.
+  - **Failed:** admins are told and can try again.
+  - **Still processing:** the payout stays locked until Icone Pay answers.
+  - The recipient still confirms receipt or disputes, as before.
+- **Reconciliation:** the payload of `payout.paid` / `payout.failed` isn't documented, so on
+  any signed payout event Lakay asks Icone Pay (`getPayout`) about every transfer still in
+  flight. Admins can also tap **Mete estati a ajou** (`payments.refreshPayouts`).
+- **Database guards** (migration `0018`):
+  - A transfer row must match an approved payout's amount and recipient, can't be made
+    by the recipient, and never changes identity.
+  - An `online` send needs its paid transfer.
+  - While a transfer is in flight or done, the payout can't be cancelled or marked sent by
+    hand.
+- App: `components/moncash-payout.tsx` on both payout screens (**Voye ak MonCash**, status,
+  refresh). Manual send with a proof stays for cash and bank.
 
 ## Phase 5 — Automatic renewal (needs your decision)
 

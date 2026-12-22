@@ -1,6 +1,6 @@
 import {
   campaignClaims, cleanupCampaigns, cleanupHelpOffers, cleanupParticipants, cleanups, collectionProviders,
-  companyInvoices, companyPayments, companyPayouts, fundContributions, manualPayouts, notificationCursors, paymentAttempts, teamMembers, teams, placeFollows, placeUpdates, reports, users,
+  companyInvoices, companyPayments, companyPayouts, fundContributions, gatewayPayouts, manualPayouts, notificationCursors, paymentAttempts, teamMembers, teams, placeFollows, placeUpdates, reports, users,
   type Db, type PlaceUpdateKind,
 } from "@lakay/db";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -267,6 +267,22 @@ export function notifyContributionReceived(ctx: Ctx, contributionId: string) {
       title: "Yon nouvo kontribisyon", body: `Yon moun bay fon kanpay ${c.title} yon kontribisyon.`,
       path, data: { campaignId: c.id }, key: `contribution:team:${f.id}`,
     }, f.recordedBy)];
+  });
+}
+
+/** A MonCash transfer failed, or left but its payout changed meanwhile: an admin must look. */
+export function notifyAdminsPayoutFailed(ctx: Ctx, transferId: string) {
+  notify(ctx, async () => {
+    const [g] = await ctx.db.select().from(gatewayPayouts).where(eq(gatewayPayouts.id, transferId));
+    if (!g || (g.status !== "failed" && g.status !== "paid")) return [];
+    const left = g.status === "paid";
+    return one({
+      kind: "admin_payout_failed", recipients: await adminIds(ctx.db),
+      title: left ? "Transfè MonCash fèt, men peman an chanje" : "Yon transfè MonCash echwe",
+      body: left ? "Lajan an soti nan Icone Pay men peman an pa t ka make voye. Verifye l alamen." : "Verifye nimewo MonCash benefisyè a epi eseye ankò.",
+      path: g.kind === "company" ? `/company-payouts/${g.payoutId}` : `/payouts/${g.payoutId}`,
+      data: { payoutId: g.payoutId }, key: `payout-transfer:${g.id}:${g.status}`,
+    }, g.createdBy);
   });
 }
 

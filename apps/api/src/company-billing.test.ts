@@ -1,5 +1,5 @@
 import {beforeEach,describe,expect,it,vi} from 'vitest';
-import {companyInvoices,companyPayments,companyPickups,companyPayouts,companyDocuments,collectionProviders,collectionPlans,collectionRequests,householdAddresses,manualPayouts,fundContributions} from '@lakay/db';
+import {companyInvoices,companyPayments,companyPickups,companyPayouts,companyDocuments,collectionProviders,collectionPlans,collectionRequests,householdAddresses,manualPayouts,fundContributions,users} from '@lakay/db';
 import {haitiDate} from '@lakay/db/recurrence';
 import {eq,sql} from 'drizzle-orm';
 import {testKit,type TestKit} from './test-kit';
@@ -30,6 +30,19 @@ async function setup() {
  return {customer,owner,admin,adminB,other,c,p,aApi,bApi,request,invoice,issueInput,read,app,upload,consent,paid,earnOne};
 }
 describe('separate commercial billing ledger',()=>{
+ it('sends an approved company payout through MonCash without an uploaded proof',async()=>{
+  const s=await setup();await s.paid();const j=await s.earnOne();
+  const payout=await s.p.companyBilling.requestPayout({providerId:'company',amountMinor:j.companyMinor,clientId:'moncash-payout',note});
+  await expect(s.aApi.payments.sendPayout({kind:'company',payoutId:payout.id})).rejects.toThrow('wrong_status');
+  await s.bApi.companyBilling.reviewPayout({id:payout.id,version:1,action:'approved',note});
+  await k.db.update(users).set({phoneNumber:'+50937009999',phoneNumberVerified:true}).where(eq(users.id,s.owner.id));
+  await s.p.payments.setDestination({msisdn:'+509 3700 9999'});
+  expect(await s.aApi.payments.sendPayout({kind:'company',payoutId:payout.id})).toMatchObject({status:'paid',receiver:'•••• 9999'});
+  const sent=await s.p.companyBilling.getPayout({id:payout.id,accountId:s.owner.id});
+  expect(sent).toMatchObject({status:'sent',method:'online',provider:'Icone Pay'});
+  await expect(s.aApi.companyBilling.markSent({...details('outgoing-twice'),id:payout.id,version:sent.version})).rejects.toThrow();
+  await s.p.companyBilling.confirmPayout({id:payout.id,version:sent.version,decision:'confirmed',note});
+ });
  it('requires company fee agreement and customer consent before a full payment can be reported',async()=>{
   const s=await setup();const i=await s.read();expect(i.grossMinor).toBe(100001);expect(i.feeMinor).toBe(10000);expect(i.companyMinor).toBe(90001);
   expect(await s.aApi.companyBilling.issue(s.issueInput)).toEqual(s.invoice);

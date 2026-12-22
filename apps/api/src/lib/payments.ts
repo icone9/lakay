@@ -28,6 +28,13 @@ export type GatewayEvent = {
 
 export type GatewayTransaction = { status: "pending" | "success" | "failed"; referenceId: string; amountMinor: number; currency: string };
 
+export type GatewayPayout = {
+  id: number;
+  status: "requested" | "approved" | "processing" | "paid" | "failed" | "cancelled";
+  moncashTransactionId: string | null;
+  failureReason: string | null;
+};
+
 export interface Payments {
   kind: "icone" | "dev";
   /** Returns the hosted checkout URL. Throws when the gateway refuses. */
@@ -36,8 +43,20 @@ export interface Payments {
   transaction(orderId: string): Promise<GatewayTransaction | null>;
   /** Checks the webhook signature over the RAW body; throws when it does not match. */
   verify(rawBody: string, signature: string | null): GatewayEvent;
+  /** Money out. What can be paid out right now, in centimes. */
+  availableMinor(): Promise<number>;
+  /** Reserves a MonCash payout; a repeat with the same key returns the same payout. */
+  requestPayout(r: { idempotencyKey: string; amountMinor: number; receiver: string; description: string }): Promise<GatewayPayout>;
+  /** Executes a requested payout (idempotent: a paid one stays paid). */
+  transferPayout(id: number): Promise<GatewayPayout>;
+  payoutStatus(id: number): Promise<GatewayPayout | null>;
 }
 
+const asPayout = (p: { id: number; status: GatewayPayout["status"]; moncashTransactionId: string | null; failureReason: string | null }): GatewayPayout =>
+  ({ id: p.id, status: p.status, moncashTransactionId: p.moncashTransactionId, failureReason: p.failureReason });
+
+/** How Icone Pay appears as `provider` on Lakay's money records. */
+export const PROVIDER_NAME = "Icone Pay";
 export const REFERENCE_PREFIX = "lk_";
 export const reference = (attemptId: string) => `${REFERENCE_PREFIX}${attemptId}`;
 export const attemptIdOf = (referenceId: string) =>
@@ -88,6 +107,25 @@ export function iconePayments(apiKey: string, secret: string, mode: "test" | "li
       const e = verifyWebhook(rawBody, signature, secret);
       return { event: e.event, status: e.status, orderId: String(e.orderId), referenceId: String(e.referenceId), amountMinor: toMinor(Number(e.amount)), currency: String(e.currency) };
     },
+    async availableMinor() {
+      const res = await sdk().getBalance();
+      if (res.error || !res.balance) throw new Error(`Icone Pay balance unavailable: ${res.message}`);
+      return toMinor(res.balance.available);
+    },
+    async requestPayout(r) {
+      const res = await sdk().requestPayout({ amount: r.amountMinor / 100, receiver: r.receiver, description: r.description, idempotencyKey: r.idempotencyKey });
+      if (res.error || !res.payout) throw new Error(`Icone Pay refused the payout: ${res.message}`);
+      return asPayout(res.payout);
+    },
+    async transferPayout(id) {
+      const res = await sdk().transferPayout(id);
+      if (res.error || !res.payout) throw new Error(`Icone Pay transfer failed: ${res.message}`);
+      return asPayout(res.payout);
+    },
+    async payoutStatus(id) {
+      const res = await sdk().getPayout(id);
+      return res.error || !res.payout ? null : asPayout(res.payout);
+    },
   };
 }
 
@@ -96,11 +134,17 @@ export function iconePayments(apiKey: string, secret: string, mode: "test" | "li
  * (`/pay/dev/:attemptId`) with Pay and Cancel. Paying settles the attempt directly,
  * like a verified webhook would. Never used in production (createPayments throws).
  */
+let devPayoutSeq = Date.now() % 1_000_000;
 export function devPayments(appUrl: string): Payments {
   return {
     kind: "dev",
     async checkout(r) { return `${appUrl}/pay/dev/${encodeURIComponent(r.attemptId)}`; },
     async transaction() { return null; },
     verify() { throw new Error("The development gateway has no webhooks"); },
+    // Payouts "succeed" at once, with a fake MonCash id. No money moves.
+    async availableMinor() { return 1_000_000_000; },
+    async requestPayout() { const id = ++devPayoutSeq; return { id, status: "requested", moncashTransactionId: null, failureReason: null }; },
+    async transferPayout(id) { return { id, status: "paid", moncashTransactionId: `dev-moncash-${id}`, failureReason: null }; },
+    async payoutStatus(id) { return { id, status: "paid", moncashTransactionId: `dev-moncash-${id}`, failureReason: null }; },
   };
 }

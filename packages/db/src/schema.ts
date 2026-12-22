@@ -485,7 +485,7 @@ export const manualPayouts = sqliteTable("manual_payouts", {
   clientId: text("client_id").notNull(),
   amountMinor: integer("amount_minor").notNull(),
   status: text("status", { enum: ["draft", "sent", "confirmed", "disputed", "cancelled"] }).notNull().default("draft"),
-  method: text("method", { enum: ["cash", "bank", "mobile_money", "other"] }),
+  method: text("method", { enum: ["cash", "bank", "mobile_money", "other", "online"] }),
   provider: text("provider"),
   providerKey: text("provider_key"),
   reference: text("reference"),
@@ -814,4 +814,44 @@ export const paymentAttempts = sqliteTable("payment_attempts", {
   uniqueIndex("payment_attempts_order_idx").on(t.orderId).where(sql`${t.orderId} IS NOT NULL`),
   index("payment_attempts_target_idx").on(t.purpose, t.targetId, t.status),
   index("payment_attempts_status_idx").on(t.status, t.id),
+]);
+
+/**
+ * Where a recipient's MonCash payouts go. Confirmed when it is the phone they signed in
+ * with (already proven by OTP), or with an SMS code sent to the new number.
+ */
+export const payoutDestinations = sqliteTable("payout_destinations", {
+  userId: text("user_id").primaryKey().references(() => users.id),
+  /** 509 + 8 digits. */
+  msisdn: text("msisdn").notNull(),
+  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+  codeHash: text("code_hash"),
+  codeExpiresAt: integer("code_expires_at", { mode: "timestamp_ms" }),
+  attempts: integer("attempts").notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/**
+ * One MonCash transfer through Icone Pay for a company payout or a campaign (fund)
+ * payout. The payout is marked sent only once Icone Pay says this transfer is paid.
+ */
+export const gatewayPayouts = sqliteTable("gateway_payouts", {
+  id: id(),
+  kind: text("kind", { enum: ["company", "fund"] }).notNull(),
+  payoutId: text("payout_id").notNull(),
+  recipientId: text("recipient_id").notNull().references(() => users.id),
+  msisdn: text("msisdn").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  /** Icone Pay's payout id, once it accepted the request. */
+  gatewayId: integer("gateway_id"),
+  status: text("status", { enum: ["requested", "processing", "paid", "failed"] }).notNull().default("requested"),
+  moncashTransactionId: text("moncash_transaction_id"),
+  failureReason: text("failure_reason").notNull().default(""),
+  createdBy: text("created_by").notNull().references(() => users.id),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, t => [
+  uniqueIndex("gateway_payouts_open_idx").on(t.kind, t.payoutId).where(sql`${t.status} != 'failed'`),
+  index("gateway_payouts_status_idx").on(t.status, t.id),
 ]);

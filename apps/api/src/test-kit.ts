@@ -6,7 +6,7 @@ import { afterEach } from "vitest";
 import { migrate } from "drizzle-orm/d1/migrator";
 import type { Context, SessionUser } from "./lib/context";
 import type { Notice, Notifier } from "./lib/notifications";
-import { toMinor, type CheckoutRequest, type GatewayTransaction, type Payments } from "./lib/payments";
+import { toMinor, type CheckoutRequest, type GatewayPayout, type GatewayTransaction, type Payments } from "./lib/payments";
 import { appRouter } from "./routers";
 
 let dispose: (() => Promise<void>) | undefined;
@@ -48,7 +48,13 @@ export async function testKit() {
    * A fake Icone Pay: checkouts are recorded, `transactions` is what "asking Icone Pay
    * again" answers, and a webhook is valid when its signature is the string "valid".
    */
-  const gateway = { checkouts: [] as CheckoutRequest[], transactions: new Map<string, GatewayTransaction>(), refuse: false };
+  const gateway = {
+    checkouts: [] as CheckoutRequest[], transactions: new Map<string, GatewayTransaction>(), refuse: false,
+    /** Money out: balance, every requested payout by key, and what a transfer answers. */
+    availableMinor: 1_000_000_000, payouts: new Map<string, GatewayPayout & { amountMinor: number; receiver: string }>(),
+    transferAs: "paid" as GatewayPayout["status"], refusePayout: false,
+  };
+  let payoutSeq = 0;
   const payments: Payments = {
     kind: "icone",
     async checkout(r) { if (gateway.refuse) throw new Error("refused"); gateway.checkouts.push(r); return `https://pay.test/checkout/${r.attemptId}`; },
@@ -58,6 +64,23 @@ export async function testKit() {
       const e = JSON.parse(raw);
       return { event: e.event, status: e.status, orderId: e.orderId, referenceId: e.referenceId, amountMinor: toMinor(e.amount), currency: e.currency };
     },
+    async availableMinor() { return gateway.availableMinor; },
+    async requestPayout(r) {
+      if (gateway.refusePayout) throw new Error("refused");
+      const known = gateway.payouts.get(r.idempotencyKey);
+      if (known) return known;
+      const p = { id: ++payoutSeq, status: "requested" as const, moncashTransactionId: null, failureReason: null, amountMinor: r.amountMinor, receiver: r.receiver };
+      gateway.payouts.set(r.idempotencyKey, p);
+      return p;
+    },
+    async transferPayout(id) {
+      const p = [...gateway.payouts.values()].find((x) => x.id === id)!;
+      p.status = gateway.transferAs;
+      if (p.status === "paid") p.moncashTransactionId = `mc-${id}`;
+      if (p.status === "failed") p.failureReason = "Receiver wallet not found";
+      return { ...p };
+    },
+    async payoutStatus(id) { const p = [...gateway.payouts.values()].find((x) => x.id === id); return p ? { ...p } : null; },
   };
   const pending: Promise<unknown>[] = [];
   /** Waits for the background work (notifications) of every call so far. */

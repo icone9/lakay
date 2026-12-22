@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ReceiptPreview } from "~/components/claims";
 import { campaignMoney } from "~/components/campaigns";
 import { initialPaymentDetails, PaymentFields, paymentTimestamp, validPayment } from "~/components/funds";
+import { MoncashTransfer } from "~/components/moncash-payout";
 import { Body, Button, Card, Field, Header, Loading, Notice, Screen, Section, Text, Title } from "~/components/ui";
 import { authClient } from "~/lib/auth";
 import { formatWhen } from "~/lib/format";
@@ -45,6 +46,7 @@ export default function PayoutDetail() {
     </Section>
     <Section title={t("campaigns.history")}>{[...p.history].reverse().map(h => <Card key={h.version} className="gap-1"><Text className="text-[15px] font-bold text-ink">{t(`funds.action.${h.action}` as Parameters<typeof t>[0])} · {formatWhen(h.at)}</Text>{h.note && h.action !== "proof_added" ? <Body>{h.note}</Body> : null}</Card>)}</Section>
     {!action ? <>
+      <MoncashTransfer kind="fund" payoutId={id} canSend={p.isAdmin && !p.isRecipient && p.status === "draft"} recipientWaiting={p.isRecipient && p.status === "draft"} onChanged={() => utils.funds.invalidate()} />
       {p.isAdmin && p.status === "draft" ? <><Button label={t("funds.markSent")} disabled={busy || !p.proofs.length || p.isRecipient} onPress={() => begin("sent")} /><Button variant="secondary" label={t("funds.cancelPayout")} disabled={busy} onPress={() => begin("cancelled")} /></> : null}
       {p.isRecipient && ["sent", "confirmed", "disputed"].includes(p.status) ? <>{p.status !== "confirmed" ? <Button variant="lime" label={t("funds.confirmReceipt")} disabled={busy} onPress={() => begin("confirmed")} /> : null}{p.status !== "disputed" ? <Button variant="secondary" label={t("funds.reportProblem")} disabled={busy} onPress={() => begin("disputed")} /> : null}</> : null}
       {p.isAdmin ? <Button variant="ghost" label={t("funds.addNote")} disabled={busy} onPress={() => begin("note")} /> : null}

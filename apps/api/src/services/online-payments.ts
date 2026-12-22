@@ -4,7 +4,8 @@ import { nanoid } from "nanoid";
 import { TRPCError } from "@trpc/server";
 import type { Config } from "../lib/config";
 import type { NotifyContext } from "../lib/notifications";
-import { attemptIdOf, type Payments } from "../lib/payments";
+import { attemptIdOf, PROVIDER_NAME, type Payments } from "../lib/payments";
+import { reconcilePayouts } from "./payouts";
 import { fail } from "../lib/trpc";
 import { referenceKey } from "./funds";
 import { notifyAdminsPaymentUnapplied, notifyContributionReceived, notifyPaymentReviewed, notifyPaymentUnapplied } from "./notices";
@@ -27,7 +28,6 @@ export const PENDING_MS = 30 * 60_000;
 /** No checkout this close to the first pickup: a slow payment would land too late. */
 export const DEADLINE_MARGIN_MS = 30 * 60_000;
 
-export const PROVIDER_NAME = "Icone Pay";
 /** The attempt target for a contribution to Lakay operations (no campaign). */
 export const OPERATIONS = "lakay";
 /** Online donations: 50 HTG to 1 000 000 HTG, in centimes. */
@@ -245,7 +245,10 @@ export async function handleWebhook(ctx: Ctx, rawBody: string, signature: string
   if (!payments || payments.kind !== "icone") return 404;
   let event;
   try { event = payments.verify(rawBody, signature); } catch { return 400; }
-  const attemptId = attemptIdOf(event.referenceId);
+  // Payout events: the payload's shape isn't documented, so ask Icone Pay about every
+  // transfer still in flight instead of trusting it.
+  if (event.event === "payout.paid" || event.event === "payout.failed") { await reconcilePayouts(ctx); return 200; }
+  const attemptId = attemptIdOf(event.referenceId ?? "");
   if (!attemptId) return 200;
   if (event.event === "payment.failed") { await failAttempt(ctx.db, attemptId, event.orderId); return 200; }
   if (event.event !== "payment.success" || event.status !== "successful") return 200;
