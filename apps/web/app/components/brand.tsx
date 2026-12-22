@@ -15,5 +15,5 @@ export function Arrow({ diagonal = false, ...props }: SVGProps<SVGSVGElement> & 
 }
 
 export function Emoji({ name, className = '' }: { name: string; className?: string }) {
-  return <img src={`/emoji/${name}.png`} alt="" width="160" height="160" className={`emoji ${className}`} loading="lazy" decoding="async"/>;
+  return <img src={`/emoji/${name}.svg`} alt="" width="160" height="160" className={`emoji ${className}`} loading="lazy" decoding="async"/>;
 }

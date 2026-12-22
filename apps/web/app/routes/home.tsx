@@ -32,7 +32,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       </div>
       <div className="hero-art" role="img" aria-label="Yon jèn plant, yon bale, resiklaj ak yon kay sou koulè vivan Lakay yo.">
         <div className="art-circle art-purple"/><div className="art-circle art-orange"/><div className="art-circle art-pink"/>
-        <img className="art-seedling" src="/emoji/seedling.png" width="240" height="240" alt="" fetchPriority="high"/>
+        <img className="art-seedling" src="/emoji/seedling.svg" width="240" height="240" alt="" fetchPriority="high"/>
         <Emoji name="broom" className="art-broom"/><Emoji name="recycling-symbol" className="art-recycle"/><Emoji name="house" className="art-house"/><Emoji name="sparkles" className="art-sparkles"/>
         <span className="art-note art-note-top">Se lakay nou.</span><span className="art-note art-note-bottom">Ann pran swen l.</span>
         <span className="art-stamp"><LogoMark/><span>TI AKSYON.<br/>GWO CHANJMAN.</span></span>

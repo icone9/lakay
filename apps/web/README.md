@@ -42,7 +42,7 @@ values are shown as zero. Public data should contain real records; fictional dem
 records must remain in staging. A production URL is not evidence the backend is
 ready. The page does not fabricate counts, testimonials or before/after photographs.
 
-Emoji artwork and logo paths are reused from the mobile app. Emoji artwork is Microsoft Fluent Emoji (MIT), as documented in the root README.
+Emoji artwork is Microsoft Fluent Emoji (MIT), as documented in the root README. The website uses the vector "Color" SVGs (the same artwork as the mobile app's 3D PNGs) so the large illustrations stay sharp at any size and screen density.
 The MIT notice is included in `public/emoji/LICENSE`. Self-hosted font licenses are included in `public/fonts/` and the Fontsource dependencies.
 
 Before publishing: configure a real canonical origin; verify download availability,
