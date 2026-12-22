@@ -1,37 +1,6 @@
+import { HIDDEN_LAYERS, LAKAY_PAINT, PIN_ICONS, STYLE_URL } from "@lakay/db/street-map";
 import { MAPLIBRE_CSS, MAPLIBRE_JS } from "./maplibre.generated";
 import type { LatLng } from "./types";
-
-/**
- * Map style: OpenFreeMap "liberty" (OpenStreetMap data, vector tiles). Free, no API key,
- * no usage limits — https://openfreemap.org. To switch provider, change STYLE_URL only;
- * LAKAY_PAINT names its layers and is skipped where a layer is missing.
- */
-export const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-
-/** The base map in Lakay's colours: warm ground, soft green, clear water, quiet buildings. */
-const LAKAY_PAINT: Record<string, Record<string, string>> = {
-  background: { "background-color": "#F5F3EE" },
-  park: { "fill-color": "#DCEFD0" },
-  landcover_grass: { "fill-color": "#DCEFD0" },
-  landcover_wood: { "fill-color": "#CFE8C0" },
-  landuse_residential: { "fill-color": "#EEEAE2" },
-  water: { "fill-color": "#BFE6F3" },
-  waterway_river: { "line-color": "#9FD6EA" },
-  waterway_other: { "line-color": "#9FD6EA" },
-  building: { "fill-color": "#E7E2D8" },
-};
-/** Shops and minor places compete with our pins: hidden. */
-const HIDDEN = ["poi_r20", "poi_r7"];
-
-const ICONS: Record<string, string> = {
-  trash:
-    '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-  users:
-    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
-  recycle:
-    '<path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5"/><path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12"/><path d="m14 16-3 3 3 3"/><path d="M8.293 13.596 7.196 9.5 3.1 10.598"/><path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843"/><path d="m13.378 9.633 4.096 1.098 1.097-4.096"/>',
-};
 
 /**
  * One self-contained page: MapLibre (inside the app, never from a CDN) and our pins as map
@@ -54,9 +23,9 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
 </style>
 </head><body><div id="map"></div>
 <script>
-  var ICONS = ${JSON.stringify(ICONS)};
+  var ICONS = ${JSON.stringify(PIN_ICONS)};
   var PAINT = ${JSON.stringify(LAKAY_PAINT)};
-  var HIDDEN = ${JSON.stringify(HIDDEN)};
+  var HIDDEN = ${JSON.stringify(HIDDEN_LAYERS)};
   function send(msg) {
     var s = JSON.stringify(msg);
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s);
@@ -135,7 +104,7 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
     map.addLayer({ id: "pins", type: "circle", source: "pins", filter: ["!", ["has", "point_count"]], paint: {
       "circle-color": ["get", "color"], "circle-radius": 16, "circle-stroke-width": 3, "circle-stroke-color": "#fff",
     } });
-    map.addLayer({ id: "pin-icons", type: "symbol", source: "pins", filter: ["!", ["has", "point_count"]],
+    map.addLayer({ id: "pin-icons", type: "symbol", source: "pins", filter: ["all", ["!", ["has", "point_count"]], ["!=", ["get", "icon"], "dot"]],
       layout: { "icon-image": ["get", "icon"], "icon-size": 0.75, "icon-allow-overlap": true, "icon-ignore-placement": true } });
 
     // The chosen pin, apart so a group never hides it, larger and on top.
@@ -143,7 +112,7 @@ export function mapHtml(opts: { center: LatLng; zoom: number; interactive: boole
     map.addLayer({ id: "active", type: "circle", source: "active", paint: {
       "circle-color": ["get", "color"], "circle-radius": 21, "circle-stroke-width": 4, "circle-stroke-color": "#fff",
     } });
-    map.addLayer({ id: "active-icon", type: "symbol", source: "active",
+    map.addLayer({ id: "active-icon", type: "symbol", source: "active", filter: ["!=", ["get", "icon"], "dot"],
       layout: { "icon-image": ["get", "icon"], "icon-size": 0.95, "icon-allow-overlap": true, "icon-ignore-placement": true } });
   }
 

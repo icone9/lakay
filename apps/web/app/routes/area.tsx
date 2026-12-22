@@ -1,3 +1,7 @@
+import { useMemo } from 'react';
+import { communeBySlug, communeOutline } from '@lakay/db/places';
+import { StreetMap } from '../components/street-map';
+import { areaBounds, depotSpots, trashSpots } from '../lib/street.server';
 import { AreaMap } from '../components/area-map';
 import { Link } from 'react-router';
 import type { Route } from './+types/area';
@@ -23,12 +27,15 @@ export async function loader({ params }: Route.LoaderArgs) {
     optional(cleanupDirectory({ communityId: area.id, scope: 'verified' })), optional(cleanupDirectory({ communityId: area.id, scope: 'upcoming' })),
     optional(teamDirectory({ communityId: area.id })), optional(providerDirectory({ communityId: area.id })), optional(areaSites(area.id)),
   ]);
-  return { area, album, upcoming, teams, providers, sites, origin: siteOrigin() };
+  // The street map: open trash and depo inside the area's box; a map that fails is left out.
+  const box = areaBounds(area.id);
+  const spots = box ? await optional(Promise.all([trashSpots(box), depotSpots(box)]).then(([t, s]) => [...t, ...s])) : null;
+  return { area, album, upcoming, teams, providers, sites, spots, origin: siteOrigin() };
 }
 export function meta({ loaderData: d }: Route.MetaArgs) { return pageMeta(d ? `${d.area.name} · Zòn` : 'Zòn pa disponib', d ? `Foto anvan/apre, netwayaj, ekip ak konpayi fatra nan ${d.area.name} (${d.area.department}).` : 'Retounen nan klasman an pou wè lòt zòn.', d?.origin ?? null, d ? `/areas/${d.area.id}` : '/ranking', !d); }
 const tones: Record<Method, string> = { progress: 'tone-lime', vote: 'tone-cyan', points: 'tone-orange' };
 export default function Area({ loaderData: d }: Route.ComponentProps) {
-  const a = d.area, p = a.progress, photos = d.album?.items.filter(c => c.beforeUrl || c.afterUrl) ?? [];
+  const a = d.area, outline = useMemo(() => communeOutline(a.id), [a.id]), p = a.progress, photos = d.album?.items.filter(c => c.beforeUrl || c.afterUrl) ?? [];
   const scores: [Method, string, string][] = [
     ['progress', p.score === null ? '—' : `${p.score}`, p.score === null ? 'Poko gen ase done' : 'sou 100'],
     ['vote', a.vote.month === null ? '—' : formatValue('vote', a.vote.month), `sou 5 · ${count(a.vote.monthVoters)} vòt`],
@@ -54,6 +61,12 @@ export default function Area({ loaderData: d }: Route.ComponentProps) {
     <section className="area-section area-where" aria-labelledby="where-title"><div className="section-heading"><div><p className="eyebrow">SOU KAT LA</p><h2 id="where-title">Kote {a.name} ye</h2></div><Link className="text-link" to="/ranking">Kat klasman an <Arrow/></Link></div>
       <AreaMap areaId={a.id} name={a.name}/>
     </section>
+
+    {d.spots ? <section className="area-section" aria-labelledby="street-title"><div className="section-heading"><div><p className="eyebrow">NAN LARI YO</p><h2 id="street-title">Fatra ak depo sou kat la</h2></div></div>
+      <StreetMap center={communeBySlug(a.id) ?? { lat: 18.54, lng: -72.34 }} zoom={13} pins={d.spots} outline={outline} fitOutline label={`Kat lari ${a.name}: fatra ki rapòte ak depo fatra yo.`}/>
+      <ul className="street-legend"><li><i style={{ background: '#F0443A' }}/>Fatra rapòte</li><li><i style={{ background: '#FF8A1F' }}/>Netwayaj planifye</li><li><i style={{ background: '#22A45D' }}/>Depo ki mache</li><li><i style={{ background: '#7C5CFF' }}/>Depo plen oswa fèmen</li><li><i style={{ background: '#A3A69F' }}/>Depo pwopoze</li></ul>
+      {d.spots.length === 0 ? <p className="results-note">Pa gen fatra louvri ni depo anrejistre nan zòn sa a.</p> : null}
+    </section> : null}
 
     <section className="area-section" aria-labelledby="album-title"><div className="section-heading"><div><p className="eyebrow">ANVAN. APRE.</p><h2 id="album-title">Albòm foto</h2></div>{photos.length ? <Link className="text-link" to={pageUrl('/impact', { communityId: a.id })}>Tout foto yo <Arrow/></Link> : null}</div>
       {!d.album ? <p className="results-note">Nou pa ka chaje foto yo kounye a.</p> : photos.length ? <div className="area-album">{photos.map(c => <figure key={c.id}><BeforeAfter cleanup={c} compact/><figcaption><Link to={`/cleanup/${c.id}`}>{c.title}</Link><span>{c.verifiedAt ? when(c.verifiedAt, true) : ''}{c.bagsCollected !== null ? ` · ${count(c.bagsCollected)} sak` : ''}</span></figcaption></figure>)}</div> : <p className="results-note">Poko gen netwayaj verifye ak foto nan zòn sa a.</p>}

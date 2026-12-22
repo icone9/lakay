@@ -1,3 +1,7 @@
+import { communeOutline } from '@lakay/db/places';
+import { useMemo } from 'react';
+import { StreetMap } from '../components/street-map';
+import type { StreetPin } from '../lib/street';
 import { pageMeta } from '../lib/directories';
 import { Link } from 'react-router';
 import type { Route } from './+types/cleanup';
@@ -26,6 +30,8 @@ const explanations = {
 export default function Cleanup({ loaderData: { cleanup: c } }: Route.ComponentProps) {
   const done = c.status === 'verified', open = c.status === 'active' || c.status === 'planned' && c.startsAt > Date.now();
   const map = `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=17/${c.lat}/${c.lng}`;
+  const outline = useMemo(() => communeOutline(c.communityId), [c.communityId]);
+  const meeting = useMemo<StreetPin[]>(() => [{ id: 'meeting', lat: c.lat, lng: c.lng, color: '#121412', icon: 'users', label: `Pwen rankont · ${c.title}` }], [c.lat, c.lng, c.title]);
   return <div className="container detail-page"><nav className="breadcrumbs" aria-label="Chemen paj la"><Link to="/cleanups">← Netwayaj yo</Link>{c.teamId && c.teamName ? <Link to={`/teams/${c.teamId}`}>{c.teamName} ↗</Link> : null}</nav>
     <header className="detail-heading"><CleanupStatus status={c.status}/><h1>{c.title}</h1><p>{c.communityName ?? 'Ayiti'} · Òganize pa {c.organizerName}</p></header>
     <div className={`event-notice notice-${c.status}`}>{explanations[c.status]}</div>
@@ -35,6 +41,9 @@ export default function Cleanup({ loaderData: { cleanup: c } }: Route.ComponentP
       {done && c.verifiedAt ? <p className="small-note">Verifye {when(c.verifiedAt)} · Lè Ayiti</p> : null}
       {c.teamId && c.teamName ? <div className="linked-team"><p className="eyebrow">EKIP KI METE MEN AN</p><Link to={`/teams/${c.teamId}`}>{c.teamName}<Arrow diagonal/></Link></div> : null}
     </section><aside className="event-info"><h2>Randevou katye a</h2><dl><div><dt>Ki lè?</dt><dd><time dateTime={new Date(c.startsAt).toISOString()}>{when(c.startsAt)}</time><span>Lè Ayiti</span></dd></div><div><dt>Ki kote?</dt><dd>{c.communityName ?? 'Ayiti'}<a className="text-link" href={map} target="_blank" rel="noopener noreferrer">Gade pwen rankont la <Arrow diagonal/></a></dd></div></dl><AppAction path={`cleanup/${c.id}`} label={open ? 'Patisipe nan aplikasyon an' : 'Gade nan aplikasyon an'}/></aside></div>
+    <section className="event-map" aria-labelledby="meet-title"><p className="eyebrow">SOU KAT LA</p><h2 id="meet-title">Pwen rankont la</h2>
+      <StreetMap center={c} zoom={16} pins={meeting} outline={outline} label={`Kat ki montre pwen rankont netwayaj la nan ${c.communityName ?? 'Ayiti'}.`}/>
+    </section>
     <div className="detail-back"><Link className="text-link" to="/cleanups">← Dekouvri lòt netwayaj</Link></div>
   </div>;
 }
