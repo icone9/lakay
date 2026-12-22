@@ -1,6 +1,6 @@
 import {
   campaignClaims, cleanupCampaigns, cleanupHelpOffers, cleanupParticipants, cleanups, collectionProviders,
-  companyInvoices, companyPayments, companyPayouts, fundContributions, gatewayPayouts, manualPayouts, notificationCursors, paymentAttempts, teamMembers, teams, placeFollows, placeUpdates, reports, users,
+  collectionRequests, companyInvoices, companyPayments, companyPayouts, fundContributions, gatewayPayouts, manualPayouts, notificationCursors, paymentAttempts, teamMembers, teams, placeFollows, placeUpdates, reports, users,
   type Db, type PlaceUpdateKind,
 } from "@lakay/db";
 import { and, asc, eq, gt } from "drizzle-orm";
@@ -283,6 +283,41 @@ export function notifyAdminsPayoutFailed(ctx: Ctx, transferId: string) {
       path: g.kind === "company" ? `/company-payouts/${g.payoutId}` : `/payouts/${g.payoutId}`,
       data: { payoutId: g.payoutId }, key: `payout-transfer:${g.id}:${g.status}`,
     }, g.createdBy);
+  });
+}
+
+/** Renewal: next month's invoice is ready and agreed; the household pays it. */
+export function notifyRenewalReady(ctx: Ctx, invoiceId: string) {
+  notify(ctx, async () => {
+    const [i] = await ctx.db.select().from(companyInvoices).where(eq(companyInvoices.id, invoiceId));
+    if (!i || i.status !== "accepted") return [];
+    const [p] = await ctx.db.select({ ownerId: collectionProviders.ownerId }).from(collectionProviders).where(eq(collectionProviders.id, i.providerId));
+    return [
+      ...one({ kind: "renewal_ready", recipients: [i.customerId], title: "Abònman ou renouvle", body: "Fakti pwochen peryòd la pare. Peye l ak MonCash anvan premye pasaj la.",
+        path: `/invoices/${i.id}`, data: { invoiceId: i.id }, key: `renewal:ready:${i.id}` }, "system"),
+      ...one({ kind: "renewal_issued", recipients: [p?.ownerId], title: "Yon abònman renouvle", body: "Fakti pwochen peryòd la prepare. Pasaj yo ap pwograme lè kliyan an peye.",
+        path: `/invoices/${i.id}`, data: { invoiceId: i.id }, key: `renewal:issued:${i.id}` }, "system"),
+    ];
+  });
+}
+
+const PAUSED: Record<string, string> = {
+  plan_changed: "Plan an chanje depi abònman an te kòmanse. Fè yon nouvo demann pou nouvo plan an.",
+  provider_unavailable: "Konpayi an pa disponib kounye a. Lakay ap swiv sa.",
+  customer_unavailable: "Kont kliyan an pa disponib kounye a.",
+  no_pickups: "Pa gen pasaj ki ka pwograme pou pwochen peryòd la. Kontakte Lakay.",
+};
+
+/** Renewal couldn't happen: both sides are told why, once per reason and period. */
+export function notifyRenewalPaused(ctx: Ctx, requestId: string, reason: string, periodEnd: string) {
+  notify(ctx, async () => {
+    const [r] = await ctx.db.select().from(collectionRequests).where(eq(collectionRequests.id, requestId));
+    if (!r) return [];
+    const [p] = await ctx.db.select({ ownerId: collectionProviders.ownerId }).from(collectionProviders).where(eq(collectionProviders.id, r.providerId));
+    return one({
+      kind: "renewal_paused", recipients: [r.customerId, p?.ownerId], title: "Abònman an pa t ka renouvle",
+      body: PAUSED[reason] ?? PAUSED.no_pickups!, path: `/households/${r.id}`, data: { requestId: r.id }, key: `renewal:paused:${r.id}:${periodEnd}:${reason}`,
+    }, "system");
   });
 }
 

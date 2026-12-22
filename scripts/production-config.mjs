@@ -16,6 +16,7 @@ export function validateProductionConfig(c) {
   for(const key of ['AUTH_SECRET','TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','TWILIO_FROM','BEEPER_PROJECT_ID','BEEPER_SERVER_KEY','ICONE_PAY_API_KEY','ICONE_PAY_SIGNING_SECRET']) {
     if(Object.hasOwn(c.vars,key)||!c.secrets?.required?.includes(key)) throw new Error(`${key} must be a required Worker secret, never a config variable.`);
   }
+  if(!c.triggers?.crons?.length) throw new Error('The daily cron (subscription renewals) is required.');
   if(c.vars.ICONE_PAY_MODE!==undefined&&c.vars.ICONE_PAY_MODE!=='live') throw new Error('Production takes real payments: ICONE_PAY_MODE must be live or unset.');
   if(c.vars.WEB_APP_URL) { const u=new URL(c.vars.WEB_APP_URL);if(u.protocol!=='https:'||u.origin!==c.vars.WEB_APP_URL) throw new Error('WEB_APP_URL must be an HTTPS origin.'); }
   return c;

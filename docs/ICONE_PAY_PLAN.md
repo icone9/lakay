@@ -2,7 +2,7 @@
 
 **Status:** Phase 1 (invoice payments, API) built and tested against a fake gateway; not
 yet run against Icone Pay's test endpoint (needs Lakay's keys). Phase 2 (mobile) built;
-not yet tried on a phone. Phase 3 (online donations) and phase 4 (MonCash payouts) built. Phase 5 needs a decision.
+not yet tried on a phone. Phases 3 (online donations), 4 (MonCash payouts) and 5 (automatic renewal) built.
 **Date:** 2026-12-21.
 **Decision (owner, 2026-12-21):** every payment in the app, money in and money out, and
 subscription management go through Icone Pay. Cash and bank stay possible as a manual
@@ -192,13 +192,25 @@ New error codes for the app's strings: `billing_online_pending`, `billing_paymen
 - App: `components/moncash-payout.tsx` on both payout screens (**Voye ak MonCash**, status,
   refresh). Manual send with a proof stays for cash and bank.
 
-## Phase 5 — Automatic renewal (needs your decision)
+## Phase 5 — Automatic renewal — built (owner said yes, 2026-12-21)
 
-Today an admin issues each month's invoice, and the provider and the customer both accept
-it. Renewal could become automatic: if both sides agreed to auto-renew when the
-subscription started, the next invoice is issued and pre-accepted 7 days before the
-period ends, and the customer gets a "pay for next month" notification. Without that,
-"manage subscription" covers paying and cancelling only.
+- **Consent:** each side opts in for itself with `companyBilling.setAutoRenew`, after a
+  consent checkbox. The household agrees to each new period's invoice at the plan's price
+  and still pays each month itself (nothing is charged automatically). The company agrees
+  to the 10% fee. Either can turn it off at any time. State lives in `auto_renewals`.
+- **Daily run** (`services/renewals.ts`): the Worker cron at 12:00 UTC (Node dev: at start
+  and hourly; admins: `companyBilling.runRenewals`) looks at every subscription with both
+  consents. When the latest invoice is paid, ends within 7 days, and nothing is open, it
+  issues the next period's invoice already agreed by both (`issued → company_accepted →
+  accepted`, history by `system`). Same database rules as an admin's issue.
+  - The creator is the locked `system` account (migration `0019`).
+  - The household gets "Abònman ou renouvle", with a pay link; the company is told.
+  - It is idempotent: the invoice id and client id are fixed per request and period.
+- **Paused:** a changed plan version, an unavailable provider or customer, or no pickup
+  window in the period. Both sides are told once per reason and period; the screen shows
+  why.
+- **App:** a "Renouvèlman otomatik chak mwa" section on the subscription screen, for both
+  the household and the company.
 
 ## Tests
 

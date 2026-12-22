@@ -10,6 +10,7 @@ import { notifyAdminsPaymentReported, notifyAdminsPayoutRequested, notifyCompany
 import { referenceKey, isUniqueConflict } from '../services/funds';
 import { invoiceOpenForOnline, openInvoiceAttempt } from '../services/online-payments';
 import { assertNoTransfer } from '../services/payouts';
+import { autoRenewOf, runRenewals, setAutoRenew } from '../services/renewals';
 import { availableCompany, billingEvent, canReadInvoice, companyBalance, current, documentIds, loadCompanyPayout, loadInvoice, loadPayment, loadPickup, providerReady } from '../services/company-billing';
 const id=z.string().min(1).max(64),version=z.number().int().positive(),amount=z.number().int().min(1).max(100_000_000);
 const revision=z.object({id,version}),account=z.object({accountId:id}),note=z.string().trim().min(10).max(700);
@@ -36,8 +37,18 @@ export const companyBillingRouter=router({
     const [owner]=await ctx.db.select({banned:users.banned}).from(users).where(eq(users.id,p.ownerId));
     // At most one invoice is open per request (issue refuses a second): the subscription's next step.
     const [openInvoice]=await ctx.db.select({id:invoices.id,status:invoices.status,periodStart:invoices.periodStart,periodEnd:invoices.periodEnd,grossMinor:invoices.grossMinor}).from(invoices).where(and(eq(invoices.requestId,r.id),sql`${invoices.status} IN ('issued','company_accepted','accepted')`)).limit(1);
-    return {providerAvailable:p.status==='approved'&&!!owner&&!owner.banned,items:rows.slice(0,20),open:openInvoice??null,nextCursor:rows.length>20?rows[19]!.id:null,activePaid:activePaid??null,latestPaid:latestPaid??null,isAdmin:ctx.user.role==='admin'&&ctx.user.id!==r.customerId&&ctx.user.id!==p.ownerId};
+    return {providerAvailable:p.status==='approved'&&!!owner&&!owner.banned,items:rows.slice(0,20),open:openInvoice??null,autoRenew:await autoRenewOf(ctx.db,r.id),nextCursor:rows.length>20?rows[19]!.id:null,activePaid:activePaid??null,latestPaid:latestPaid??null,isAdmin:ctx.user.role==='admin'&&ctx.user.id!==r.customerId&&ctx.user.id!==p.ownerId};
   }),
+  /** Automatic monthly renewal: the household or the company turns its own consent on or off. */
+  setAutoRenew:protectedProcedure.input(z.object({requestId:id,on:z.boolean(),consent:z.boolean().default(false)})).mutation(async({ctx,input})=>{
+    const [r]=await ctx.db.select().from(requests).where(eq(requests.id,input.requestId));if(!r)fail('NOT_FOUND','not_found');
+    const [p]=await ctx.db.select().from(providers).where(eq(providers.id,r.providerId));
+    const side=ctx.user.id===r.customerId?'customer':ctx.user.id===p?.ownerId?'provider':null;if(!side)fail('NOT_FOUND','not_found');
+    if(input.on&&!input.consent)fail('BAD_REQUEST','billing_consent');if(input.on&&r.status!=='awaiting_payment')fail('CONFLICT','wrong_status');
+    await setAutoRenew(ctx.db,r.id,side,input.on);return autoRenewOf(ctx.db,r.id);
+  }),
+  /** Runs renewals now (the daily cron does the same). */
+  runRenewals:adminProcedure.mutation(({ctx})=>runRenewals(ctx)),
   issue:adminProcedure.input(z.object({requestId:id,periodStart:z.string().refine(validDate,'billing_date'),paymentInstructions:z.string().trim().min(10).max(1000),clientId:z.string().min(8).max(64),note})).mutation(async({ctx,input})=>{
     const [prior]=await ctx.db.select({id:invoices.id,requestId:invoices.requestId,periodStart:invoices.periodStart,paymentInstructions:invoices.paymentInstructions}).from(invoices).where(and(eq(invoices.createdBy,ctx.user.id),eq(invoices.clientId,input.clientId)));
     if(prior){if(prior.requestId!==input.requestId||prior.periodStart!==input.periodStart||prior.paymentInstructions!==input.paymentInstructions)fail('CONFLICT','billing_changed');return {id:prior.id};}

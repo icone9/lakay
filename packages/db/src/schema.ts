@@ -855,3 +855,22 @@ export const gatewayPayouts = sqliteTable("gateway_payouts", {
   uniqueIndex("gateway_payouts_open_idx").on(t.kind, t.payoutId).where(sql`${t.status} != 'failed'`),
   index("gateway_payouts_status_idx").on(t.status, t.id),
 ]);
+
+/**
+ * Automatic monthly renewal of a household collection subscription. Both sides opt in;
+ * either can turn it off. With both on, a daily job issues the next period's invoice,
+ * already agreed by both, 7 days before the paid period ends. The household still pays
+ * each month itself (MonCash); nothing is charged automatically.
+ */
+export const autoRenewals = sqliteTable("auto_renewals", {
+  requestId: text("request_id").primaryKey().references(() => collectionRequests.id),
+  customerAt: integer("customer_at", { mode: "timestamp_ms" }),
+  providerAt: integer("provider_at", { mode: "timestamp_ms" }),
+  /** Why the last run could not renew ('' = nothing wrong). */
+  pausedReason: text("paused_reason").notNull().default(""),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+/** The id of the locked account that stands for Lakay's automatic actions (renewals). */
+export const SYSTEM_USER_ID = "system";

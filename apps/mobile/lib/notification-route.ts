@@ -13,6 +13,7 @@ const ALLOWED = [
   `/claims/${ID}`,
   `/providers/${ID}`,
   `/invoices/${ID}`,
+  `/households/${ID}`,
   `/company-payouts/${ID}`,
   `/payouts/${ID}`,
   `/admin/review/${ID}`,
